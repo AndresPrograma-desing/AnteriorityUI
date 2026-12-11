@@ -52,6 +52,8 @@ export default function ChatWindow({
   showContactsList = false,
   handleBackToList,
   isLoading = false,
+  loadingText = 'Cargando hilo...',
+  loadingProps = {},
   placeholder = "Escribe tu mensaje aquí...",
   accentColor,
   accentColorDark,
@@ -158,7 +160,7 @@ export default function ChatWindow({
       )}
 
       <div className={styles.chatMessages} ref={chatMessagesRef}>
-        {isLoading && <Loading size="medium" text="Cargando hilo..." />}
+        {isLoading && <Loading size="medium" text={loadingText} {...loadingProps} />}
 
         {messages.map((m) => {
           const isMe = m.from === currentUser?.id;

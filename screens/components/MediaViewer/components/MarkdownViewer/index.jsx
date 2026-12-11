@@ -27,6 +27,7 @@ const MarkdownViewer = ({
   bgColor = DEFAULT_MARKDOWN_BG_COLOR,
   loadingVariant = DEFAULT_LOADING_VARIANT,
   loadingSize = DEFAULT_LOADING_SIZE,
+  loadingProps = {},
 }) => {
   const [content, setContent] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -69,7 +70,7 @@ const MarkdownViewer = ({
         >
           {isLoading && (
             <div className={styles.loadingOverlay}>
-              <Loading variant={loadingVariant} size={loadingSize} color={accentColor} />
+              <Loading variant={loadingVariant} size={loadingSize} color={accentColor} {...loadingProps} />
             </div>
           )}
           {hasError && (

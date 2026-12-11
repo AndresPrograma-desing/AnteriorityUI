@@ -21,6 +21,8 @@ export default function PasswordResetPanel({
   pendingColor = DEFAULT_PENDING_COLOR,
   acceptedColor = DEFAULT_ACCEPTED_COLOR,
   expiredColor = DEFAULT_EXPIRED_COLOR,
+  loadingProps = {},
+  waitingLoadingProps = {},
   className,
   style,
 }) {
@@ -157,6 +159,7 @@ export default function PasswordResetPanel({
               size="large" 
               phrases={["Iniciando solicitud"]}
               variant=''
+              {...loadingProps}
             />
           </div>
         ) : pwdStep === 2 ? (
@@ -165,6 +168,8 @@ export default function PasswordResetPanel({
               size="large" 
               phrases={["Cargando", "Esperando la aceptación del usuario", "Verificando"]}
               variant='bounce'
+              {...loadingProps}
+              {...waitingLoadingProps}
             />
             <div style={{ textAlign: 'center', width: '100%' }}>
               <p style={{ margin: '0 0 8px 0', fontSize: '0.9rem', color: '#475569' }}>

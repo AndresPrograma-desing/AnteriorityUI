@@ -54,6 +54,7 @@ const DrawPanel = ({
   contentLoading = false,
   contentLoadingText,
   typeLoading = 'default',
+  contentLoadingProps = {},
   success = undefined,
   className = '',
   showCountdown = false,
@@ -257,7 +258,8 @@ const DrawPanel = ({
               variant={typeLoading?.toLowerCase?.() === 'skeleton' ? 'skeleton' : typeLoading}
               size='large'
               fullHeight
-              color={mutedTextColor} />
+              color={mutedTextColor}
+              {...contentLoadingProps} />
             </div>
           ) : (
             <>
@@ -298,6 +300,7 @@ const DrawPanel = ({
                   missingLabel={schemaMissingLabel}
                   textColor={textColor}
                   loadingColor={mutedTextColor}
+            loadingProps={contentLoadingProps}
                 />
               )}
               {descriptionPosition === 'body' && (markdown ? (

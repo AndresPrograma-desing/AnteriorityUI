@@ -78,6 +78,7 @@ export const ContentLoading = {
     width: '420px',
     contentLoading: true,
     contentLoadingText: 'Cargando información...',
+    contentLoadingProps: { variant: 'liquid-pulse', color: '#7c3aed', size: 'giant' },
     loading: false,
     children: (
       <p style={{ margin: 0 }}>Este contenido no se muestra mientras contentLoading es true.</p>

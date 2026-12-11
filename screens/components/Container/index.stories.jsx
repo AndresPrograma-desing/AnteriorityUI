@@ -6,6 +6,15 @@ export default {
   component: Container,
 };
 
+export const LoadingPersonalizado = {
+  args: {
+    loading: true,
+    loadingVariant: 'default',
+    loadingText: 'Preparando contenido...',
+    loadingProps: { variant: 'dna-helix', color: '#7c3aed', size: 'large' },
+  },
+};
+
 export const Default = {
   args: {
     children: <p>Contenido de ejemplo dentro del contenedor.</p>,

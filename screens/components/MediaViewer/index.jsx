@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Download, X, FilePlus } from 'lucide-react';
 import Button from '../Button/index';
+import ScrollBar from '../ScrollBar/index';
 import styles from './index.module.css';
 import {
   MEDIA_KIND,
@@ -132,6 +133,11 @@ const MediaViewerBase = ({
   downloadLabel = DEFAULT_DOWNLOAD_LABEL,
   openLabel = DEFAULT_OPEN_LABEL,
   zoomable = true,
+  imageZoomScale,
+  imageZoomed,
+  defaultImageZoomed = false,
+  onImageZoomChange,
+  imageMaxHeight,
   actionLabel,
   actionIcon: ActionIcon = Download,
   onAction,
@@ -148,6 +154,8 @@ const MediaViewerBase = ({
   videoRetryLabel = DEFAULT_RETRY_LABEL,
   videoLoadingVariant = DEFAULT_LOADING_VARIANT,
   videoLoadingSize = DEFAULT_LOADING_SIZE,
+  loadingProps = {},
+  videoLoadingProps = {},
   audioAccentColor = DEFAULT_AUDIO_ACCENT,
   audioControlsColor = DEFAULT_AUDIO_CONTROLS_COLOR,
   audioIconBgColor = DEFAULT_AUDIO_ICON_BG,
@@ -196,8 +204,46 @@ const MediaViewerBase = ({
   className = '',
   style,
 }) => {
-  const [zoomed, setZoomed] = useState(false);
+  const [internalImageZoomed, setInternalImageZoomed] = useState(defaultImageZoomed);
+  const [imageViewportHeight, setImageViewportHeight] = useState(null);
+  const imageViewportRef = useRef(null);
+  const isImageZoomControlled = imageZoomed !== undefined;
+  const resolvedImageZoomed = zoomable && (isImageZoomControlled ? imageZoomed : internalImageZoomed);
   const resolvedUrl = url || src;
+
+  useEffect(() => {
+    if (!isImageZoomControlled) setInternalImageZoomed(defaultImageZoomed);
+    setImageViewportHeight(null);
+  }, [resolvedUrl, defaultImageZoomed, isImageZoomControlled]);
+
+  useEffect(() => {
+    const viewport = imageViewportRef.current;
+    if (!viewport || resolvedImageZoomed) return undefined;
+
+    const rememberViewportHeight = () => {
+      const nextHeight = viewport.getBoundingClientRect().height;
+      setImageViewportHeight((previousHeight) =>
+        previousHeight !== null && Math.abs(previousHeight - nextHeight) < 0.5
+          ? previousHeight
+          : nextHeight
+      );
+    };
+
+    const resizeObserver = new ResizeObserver(rememberViewportHeight);
+    resizeObserver.observe(viewport);
+    rememberViewportHeight();
+    return () => resizeObserver.disconnect();
+  }, [resolvedImageZoomed, resolvedUrl, imageMaxHeight]);
+
+  const toggleImageZoom = () => {
+    if (!zoomable) return;
+    const nextZoomed = !resolvedImageZoomed;
+    if (nextZoomed && imageViewportRef.current) {
+      setImageViewportHeight(imageViewportRef.current.getBoundingClientRect().height);
+    }
+    if (!isImageZoomControlled) setInternalImageZoomed(nextZoomed);
+    onImageZoomChange?.(nextZoomed);
+  };
 
   const baseKind = resolveMediaKind({ type, mimeType, url: resolvedUrl, name });
   const hasExplicitType = Boolean(type || mimeType);
@@ -227,19 +273,38 @@ const MediaViewerBase = ({
   );
 
   if (kind === MEDIA_KIND.IMAGE) {
+    const zoomedImageStyle = resolvedImageZoomed && Number.isFinite(imageZoomScale) && imageZoomScale > 0
+      ? { width: `${imageZoomScale * 100}%` }
+      : undefined;
+    const imageStyle = resolvedImageZoomed
+      ? zoomedImageStyle
+      : imageMaxHeight !== undefined
+        ? { maxHeight: imageMaxHeight }
+        : undefined;
+    const imageWrapperStyle = {
+      ...(imageMaxHeight !== undefined ? { maxHeight: imageMaxHeight } : {}),
+      ...(resolvedImageZoomed && imageViewportHeight ? { height: imageViewportHeight } : {}),
+    };
     return (
-      <div className={className} style={wrapperStyle}>
-        <div
-          className={`${styles.wrapper} ${styles.imageWrapper} ${zoomed ? styles.imageWrapperZoomed : ''}`}
+      <div className={`${styles.mediaRoot} ${className}`.trim()} style={wrapperStyle}>
+        <ScrollBar
+          horizontal={resolvedImageZoomed}
+          vertical={resolvedImageZoomed}
+          maxHeight={imageMaxHeight}
+          scrollAreaRef={imageViewportRef}
+          className={`${styles.wrapper} ${styles.imageWrapper}`}
+          contentClassName={`${styles.imageViewport} ${resolvedImageZoomed ? styles.imageViewportZoomed : ''}`}
+          style={Object.keys(imageWrapperStyle).length ? imageWrapperStyle : undefined}
         >
           <img
             src={resolvedUrl}
             alt={alt || fileName}
-            className={`${styles.image} ${zoomable ? styles.imageZoomable : ''} ${zoomed ? styles.imageZoomed : ''}`}
+            className={`${styles.image} ${zoomable ? styles.imageZoomable : ''} ${resolvedImageZoomed ? styles.imageZoomed : ''}`}
+            style={imageStyle}
             onError={onError}
-            onClick={zoomable ? () => setZoomed((prev) => !prev) : undefined}
+            onClick={zoomable ? toggleImageZoom : undefined}
           />
-        </div>
+        </ScrollBar>
         {actionButton}
       </div>
     );
@@ -287,6 +352,7 @@ const MediaViewerBase = ({
             retryLabel={videoRetryLabel}
             loadingVariant={videoLoadingVariant}
             loadingSize={videoLoadingSize}
+            loadingProps={{ ...loadingProps, ...videoLoadingProps }}
             onError={onError}
           />
         </div>
@@ -366,6 +432,7 @@ const MediaViewerBase = ({
           accentColor={pdfAccentColor}
           textColor={pdfTextColor}
           bgColor={pdfBgColor}
+          loadingProps={loadingProps}
         />
       </div>
     );
@@ -383,6 +450,7 @@ const MediaViewerBase = ({
           accentColor={docxAccentColor}
           textColor={docxTextColor}
           bgColor={docxBgColor}
+          loadingProps={loadingProps}
         />
       </div>
     );
@@ -420,6 +488,7 @@ const MediaViewerBase = ({
           bgColor={xlsxBgColor}
           headerBgColor={xlsxHeaderBgColor}
           borderColor={xlsxBorderColor}
+          loadingProps={loadingProps}
         />
       </div>
     );
@@ -435,6 +504,7 @@ const MediaViewerBase = ({
           accentColor={markdownAccentColor}
           textColor={markdownTextColor}
           bgColor={markdownBgColor}
+          loadingProps={loadingProps}
         />
       </div>
     );

@@ -50,6 +50,7 @@ const Table = ({
   skeletonRows = DEFAULT_SKELETON_ROWS,
   error = null,
   onRetry,
+  errorLoadingProps = {},
   emptyIcon: EmptyIcon = Inbox,
   emptyMessage,
   expandable,
@@ -66,7 +67,7 @@ const Table = ({
   filterIconColor,
   filterActiveColor = DEFAULT_FILTER_ACTIVE_COLOR,
   stickyFirstColumn = false,
-  stickyHeader = false,
+  stickyHeader = true,
   maxHeight = DEFAULT_MAX_HEIGHT,
   width,
   scrollFooter = false,
@@ -202,7 +203,11 @@ const Table = ({
         <div className={styles.centerSection}>
           {isB ? (
             <div style={{ marginBottom: '16px' }}>
-              <Loading size="large" phrases={[error, 'Revisando conexión', 'Por favor, intenta de nuevo']} />
+              <Loading
+                size="large"
+                phrases={[error, 'Revisando conexión', 'Por favor, intenta de nuevo']}
+                {...errorLoadingProps}
+              />
             </div>
           ) : (
             <>

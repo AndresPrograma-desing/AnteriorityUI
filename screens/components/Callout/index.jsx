@@ -1,12 +1,14 @@
 import React from 'react';
 import { X } from 'lucide-react';
 import MarkdownContent from '../MarkdownContent/index';
+import ModalTooltip from '../ModalTooltip/ModalTooltip';
 import styles from './index.module.css';
-import { VARIANT_PALETTE, DEFAULT_VARIANT } from './constants';
+import { VARIANT_PALETTE, DEFAULT_VARIANT, DEFAULT_CLOSE_TEXT_BUTTON } from './constants';
 
 export const Callout = ({
   variant = DEFAULT_VARIANT,
   title,
+  closeTextButton,
   children,
   timestamp,
   icon,
@@ -21,6 +23,7 @@ export const Callout = ({
   borderColor,
   linkColor,
   markdownComponents,
+  tooltipBgColor,
   className = '',
   style,
 }) => {
@@ -98,6 +101,7 @@ export const Callout = ({
       </div>
 
       {onClose && (
+        <ModalTooltip text={closeTextButton} bgColor={tooltipBgColor}>
         <button
           type="button"
           className={styles.closeButton}
@@ -110,6 +114,7 @@ export const Callout = ({
         >
           <X size={16} />
         </button>
+        </ModalTooltip>
       )}
     </Tag>
   );

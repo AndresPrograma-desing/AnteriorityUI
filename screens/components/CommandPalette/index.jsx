@@ -46,6 +46,7 @@ function CommandPalette({
     isLoading = false,
     loadingType = DEFAULT_LOADING_TYPE,
     loadingVariant = DEFAULT_LOADING_VARIANT,
+    loadingProps = {},
     skeletonCount = DEFAULT_SKELETON_COUNT,
     clearQueryOnClose = false,
 }) {
@@ -191,7 +192,7 @@ function CommandPalette({
                                 </div>
                             ) : (
                                 <div className={styles.loadingWrapper}>
-                                    <Loading size="medium" variant={loadingVariant} />
+                                    <Loading size="medium" variant={loadingVariant} {...loadingProps} />
                                 </div>
                             )
                         ) : filteredItems.length === 0 ? (

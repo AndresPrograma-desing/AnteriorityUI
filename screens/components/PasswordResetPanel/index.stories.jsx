@@ -15,6 +15,8 @@ export const Open = {
   args: {
     isOpen: true,
     onClose: () => console.log('close panel'),
+    loadingProps: { color: '#7c3aed', text: 'Consultando solicitudes...' },
+    waitingLoadingProps: { variant: 'waveform', text: 'Esperando aprobación...' },
   },
 };
 

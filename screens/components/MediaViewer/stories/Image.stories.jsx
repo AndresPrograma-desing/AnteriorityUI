@@ -42,6 +42,23 @@ export const ImagenEnContenedorAngosto = {
   ],
 };
 
+export const ZoomFlexibleEnContenedorEstable = {
+  args: {
+    url: 'https://picsum.photos/seed/zoom-estable/720/1080',
+    alt: 'Comprobante vertical con zoom al doble',
+    imageZoomScale: 2,
+    imageMaxHeight: 420,
+    onImageZoomChange: (zoomed) => console.log('zoom', zoomed),
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 'min(100%, 620px)' }}>
+        <Story />
+      </div>
+    ),
+  ],
+};
+
 export const ImagenConBotonDeAccion = {
   args: {
     url: 'https://picsum.photos/seed/accion/480/854',

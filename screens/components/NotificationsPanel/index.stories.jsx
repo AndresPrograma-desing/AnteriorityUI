@@ -64,6 +64,7 @@ export const EmptyCustom = {
     emptyIconSize: 52,
     emptyIconColor: '#38bdf8',
     notifications: [],
+    notificacionCloseText: 'wehdiff',
   },
 };
 
@@ -107,6 +108,7 @@ export const LoadingSpinner = {
     isLoading: true,
     loadingType: 'spinner',
     loadingVariant: 'bars',
+    loadingProps: { variant: 'prism-3d', color: '#7c3aed', text: 'Actualizando avisos...' },
   },
 };
 
@@ -165,6 +167,7 @@ export const CustomColors = {
     itemBgColor: '#eff6ff',
     itemBorderColor: '#bfdbfe',
     textColor: '#1e3a8a',
+    notificacionCloseText: 'wehdiff',
   },
 };
 

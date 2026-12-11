@@ -91,6 +91,27 @@ export const ResultadosPersonalizadosCargando = {
   },
 };
 
+// El encabezado fijo está activo por defecto para que los nombres de columna no desaparezcan
+// al recorrer tablas largas. Se puede desactivar explícitamente con stickyHeader={false}.
+export const EncabezadoSiempreVisible = {
+  args: {
+    variant: 'results',
+    schema: resultsSchema,
+    uiSchema: resultsUiSchema,
+    maxHeight: 360,
+    data: Array.from({ length: 12 }, (_, index) => ({
+      id: index + 1,
+      muestra: `Muestra ${String(index + 1).padStart(2, '0')}`,
+      codigo: `LAB-${String(index + 42).padStart(3, '0')}`,
+      pureza: 88 + (index % 10),
+      ph: 6.4 + ((index % 7) * 0.1),
+      concentracion: 4.1 + (index * 1.7),
+      estado: index % 4 === 0 ? 'Revisar' : 'Óptimo',
+    })),
+    summary: { muestra: 'Total', pureza: 93.5, ph: 6.8, concentracion: 161.4, estado: '12 muestras' },
+  },
+};
+
 // Mismas funciones en ambas variantes: filas expandibles y badges también en la A.
 export const VarianteAConExpandibleYBadges = {
   args: {
@@ -134,6 +155,14 @@ export const ConFiltroYClick = {
 };
 
 export const Cargando = { args: { variant: 'A', columns: columnsA, loading: true } };
+export const ErrorConLoadingPersonalizado = {
+  args: {
+    variant: 'B',
+    columns: columnsB,
+    error: 'No se pudo cargar la tabla',
+    errorLoadingProps: { variant: 'dna-helix', color: '#b91c1c', text: 'Reintentando conexión...' },
+  },
+};
 export const Vacia = { args: { variant: 'B', columns: columnsA, data: [] } };
 
 // Tabla dinámica: las columnas salen de un JSON Schema (+ uiSchema opcional). El `type` se deduce

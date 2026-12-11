@@ -43,6 +43,7 @@ export const LoadingSpinnerVariant = {
     isLoading: true,
     loadingType: 'spinner',
     loadingVariant: 'bars',
+    loadingProps: { variant: 'cube-3d', color: '#7c3aed', text: 'Procesando...' },
     children: <p style={{ margin: 0 }}>Este contenido queda oculto mientras carga.</p>,
   },
 };
