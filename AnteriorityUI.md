@@ -637,7 +637,10 @@ import Button, { VARIANTS, SIZES, COLORS } from '../Button'; // export default +
 | `hoverColor` | string | `color-mix(in srgb, currentColor 10%, transparent)` | Fondo del hover. Por default se deriva de `currentColor`, así se adapta automáticamente al color de texto resultante (útil en botones `color="transparent"`/`ghost` cuyo fondo real lo define el contenedor, ej. filas de `Sidebar` o items de un popover oscuro — evita el hover blanco fijo de MUI sobre fondos de color) |
 | `activeColor` | string | `color-mix(in srgb, currentColor 16%, transparent)` | Fondo aplicado cuando `active={true}`. Mismo criterio de default que `hoverColor` |
 | `style` | object | `{}` | Estilos `sx` adicionales, se aplican al final (mayor prioridad) |
-| `loading` | boolean | `false` | Muestra un `CircularProgress` en lugar del contenido y deshabilita el botón |
+| `loading` | boolean | `false` | Deshabilita el botón (estado disabled, gris) manteniendo su contenido y tamaño; no muestra spinner |
+| `disabledBgColor` | string | — | Color de fondo en estado disabled/loading (default: gris disabled de MUI) |
+| `disabledTextColor` | string | — | Color de texto/ícono en estado disabled/loading |
+| `disabledBorderColor` | string | — | Color de borde en estado disabled/loading |
 | `success` | boolean \| undefined | `undefined` | Si es `false`, deshabilita el botón |
 | `circle` | boolean | `false` | Botón circular que muestra solo el ícono como children |
 | `ToolTip` | boolean \| string | `false` | Si es truthy, envuelve el botón en `ModalTooltip` (usa el string como texto, o `title` si es `true`) |
@@ -1230,6 +1233,8 @@ import ChatWindow from '../ChatWindow/index'; // export default
 | `showContactsList` | boolean | `false` | Declarado pero no usado en el render actual |
 | `handleBackToList` | function | — | Handler del botón "Volver" en modo móvil |
 | `isLoading` | boolean | `false` | Muestra el componente `Loading` en el área de mensajes |
+| `loadingText` | string | `'Cargando hilo...'` | Texto base del `Loading` del hilo. |
+| `loadingProps` | object | `{}` | Props adicionales para el `Loading` del hilo (`variant`, `size`, `phrases`, `color`, `className`, etc.); se aplican al final y prevalecen sobre `loadingText` y el tamaño interno. |
 | `placeholder` | string | `'Escribe tu mensaje aquí...'` | Placeholder del textarea de composición |
 | `accentColor` | string | — | Color de acento (`--chat-accent`) |
 | `accentColorDark` | string | — | Color de acento oscuro (`--chat-accent-dark`) |
@@ -1324,6 +1329,22 @@ const [color, setColor] = useState('#1717FF');
 
 ---
 
+### CommandPalette
+
+Paleta de comandos modal con búsqueda, navegación por teclado, agrupación por categoría y estados de carga mediante `Loading` o `Skeleton`.
+
+**Props de carga:**
+
+| Prop | Tipo | Default | Descripción |
+|---|---|---|---|
+| `isLoading` | boolean | `false` | Sustituye los resultados por el estado de carga. |
+| `loadingType` | `'spinner'` \| `'skeleton'` | `'spinner'` | Selecciona `Loading` o filas `Skeleton`. |
+| `loadingVariant` | string | `'default'` | Variante base del `Loading`. |
+| `loadingProps` | object | `{}` | Props adicionales para `Loading` (`size`, `text`, `phrases`, `color`, `className`, etc.); se aplican al final y prevalecen sobre la variante/tamaño internos. |
+| `skeletonCount` | number | `4` | Cantidad de filas cuando `loadingType="skeleton"`. |
+
+---
+
 ### Container
 
 Envoltorio de tarjeta genérico para secciones de contenido, con soporte opcional de paginación integrada (`Paginador` de Material-UI) de un indicador de pasos integrado (`Stepper`) y de un formulario generado desde un JSON Schema (`SchemaForm`). El formulario y el `Stepper` son independientes: funcionan juntos o por separado.
@@ -1374,7 +1395,7 @@ import Container from '../Container'; // export default (index.jsx)
 | `loadingVariant` | string | `'skeleton'` | `'skeleton'` (default): con `showStepper` y/o `schema` muestra un esqueleto con la forma del contenido (círculos con línea para el stepper y campos para el formulario, en las mismas columnas del `uiSchema`); sin ellos, las líneas del `Loading` `skeleton`. Cualquier otra variante se pasa al `Loading` (ver [Loading](#loading)). `loadingText` no se muestra en `skeleton`. |
 | `showFormSkeleton` | boolean | `showStepper \|\| !!schema` | Fuerza (o quita) los campos del esqueleto; útil si el `schema` llega recién con los datos y `showStepper` está apagado. |
 | `loadingColor` | string | — | Color del `Loading` (también el de la carga del módulo del formulario). |
-| `loadingProps` | object | `{}` | Props adicionales pasadas directo a `Loading` (`size`, `phrases`, etc.), spread al final. |
+| `loadingProps` | object | `{}` | Props adicionales pasadas directo a `Loading` (`size`, `phrases`, `color`, `className`, etc.), spread al final. También se reenvían al loading que aparece mientras se carga dinámicamente el módulo `SchemaForm`. |
 | `wattermarkText` | string | `'Desarrollado por AnteriorityUI'` | Texto del banner de marca de agua (solo con `wattermark`). |
 | `wattermarkProps` | object | `{}` | Props adicionales pasadas directo al banner (`Barnner`: `type`, `icon`, `textColor`, `borderColor`, `bgColor`, etc.), spread al final: gana sobre el `bgColor` por defecto (`'#e1ddecff'`). |
 | `schemaMissingLabel` | string | — | Mensaje que se muestra si no se pudo cargar el formulario (falta `@rjsf/core`). Sin prop, el de `ErrorState`. |
@@ -1695,6 +1716,7 @@ import DrawPanel from '../DrawPanel'; // export default (index.jsx)
 | `contentLoading` | boolean | `false` | Reemplaza `children` (y la descripción bottom) por un `Loading` centrado dentro del área de contenido |
 | `contentLoadingText` | string | — | Texto mostrado bajo el spinner cuando `contentLoading` está activo (pasado a `Loading` como `text`; ignorado si `typeLoading` es `'skeleton'`) |
 | `typeLoading` | string | `'default'` | Variante de `Loading` usada cuando `contentLoading` está activo. `'skeleton'`/`'Skeleton'` (sin distinguir mayúsculas) fuerza el placeholder de líneas; cualquier otro valor se pasa tal cual como `variant` a `Loading` (`'bars'`, `'bounce'`, `'box'`, o cualquier otro string, que cae al spinner `'default'` de `Loading` si no matchea ninguna variante) |
+| `contentLoadingProps` | object | `{}` | Props adicionales para el `Loading` del contenido (`size`, `text`, `phrases`, `variant`, `color`, `className`, etc.); se aplican al final y también llegan al loader del `SchemaForm` dinámico. |
 | `success` | boolean \| undefined | `undefined` | Pasado al `Button` de confirmar |
 | `className` | string | `''` | Clase adicional en el panel |
 | `showCountdown` | boolean | `false` | Muestra una `CountdownBar` dentro del header (debajo del título), pegada a la línea divisoria |
@@ -2200,6 +2222,7 @@ import Frame from '../Frame/index'; // export default, archivo index.jsx
 | isLoading | boolean | `false` | Muestra un overlay sobre el contenido (oculto con `visibility: hidden`, no desmontado) mientras carga. El tipo de overlay lo decide `loadingType`. |
 | loadingType | `'spinner'` \| `'skeleton'` | `'spinner'` | Con `isLoading`: `'spinner'` muestra `Loading` (`size="giant"`); `'skeleton'` muestra `skeletonCount` barras `Skeleton` genéricas apiladas. |
 | loadingVariant | string | `'default'` | Con `loadingType="spinner"`, se pasa tal cual como prop `variant` a `Loading` (`'default'` \| `'bars'` \| `'bounce'` \| `'box'`). |
+| loadingProps | object | `{}` | Props adicionales para `Loading` (`size`, `text`, `phrases`, `variant`, `color`, `className`, etc.); se aplican al final y prevalecen sobre `loadingVariant` y `size="giant"`. |
 | skeletonCount | number | `3` | Con `loadingType="skeleton"`, cantidad de barras `Skeleton` a mostrar. |
 | scrollable | boolean | `false` | Si es `true`, envuelve `children` con `ScrollBar` (scroll interno sin barra nativa, thumb delgado visible solo on hover/scroll). |
 | maxHeight | number \| string | — | Con `scrollable`, alto máximo del área scrolleable (pasa a `ScrollBar` como `maxHeight`). Sin `maxHeight`, el contenido crece libremente (el `ScrollBar` no limita el alto por sí solo). |
@@ -3217,7 +3240,12 @@ import MediaViewer from 'anteriority-ui/screens/components/MediaViewer'; // expo
 | autoPlay | bool | `false` | Autoplay nativo de `<video>`/`<audio>`. |
 | loop | bool | `false` | Loop nativo de `<video>`/`<audio>`. |
 | muted | bool | `false` | Mute nativo de `<video>`/`<audio>`. |
-| zoomable | bool | `true` | Si es imagen, permite hacer click para ampliarla a su tamaño natural manteniendo el contenedor en su alto normal (con scroll interno) — el componente no crece hacia afuera. Volver a hacer click la achica de nuevo. Cambia el cursor a `zoom-in`/`zoom-out`. |
+| zoomable | bool | `true` | Si es imagen, permite hacer click para ampliarla manteniendo estable el ancho y alto del contenedor. El desplazamiento ampliado usa el `ScrollBar` de la librería. Volver a hacer click restaura la vista. |
+| imageZoomScale | number | — | Escala usada al ampliar (`2` = 200% del ancho del viewport). Sin valor, conserva el comportamiento previo y usa el tamaño natural de la imagen. |
+| imageZoomed | boolean | — | Estado controlado del zoom. Debe actualizarse desde `onImageZoomChange`; si no se pasa, el componente mantiene su estado interno. |
+| defaultImageZoomed | boolean | `false` | Estado inicial del zoom no controlado. |
+| onImageZoomChange | function(boolean) | — | Se ejecuta al solicitar acercar o alejar la imagen. |
+| imageMaxHeight | number \| string | `480px` (`280px` en móvil) | Alto máximo configurable del viewport de imagen. El marco conserva este límite al cambiar el zoom. |
 | actionLabel | string | — | Texto de un botón genérico de ancho completo debajo del marco (imagen/video/audio). No tiene acción propia — es puramente de presentación; qué hace se define con `onAction`. Solo se renderiza si `onAction` está definido. |
 | actionIcon | component | `Download` (lucide-react) | Ícono (componente, no elemento) que se muestra junto a `actionLabel` en el botón. Pasar `null` para que el botón se vea sin ícono. |
 | onAction | function | — | Callback del botón genérico. Si no se pasa, el botón no se renderiza (no es exclusivo de "descargar" — se usa para cualquier acción, ej. abrir un visor externo, compartir, etc., según lo que pase el consumidor). |
@@ -3237,6 +3265,8 @@ import MediaViewer from 'anteriority-ui/screens/components/MediaViewer'; // expo
 | videoRetryLabel | string | `'Reintentar'` | Texto del botón de reintento en el overlay de error del reproductor de video custom. |
 | videoLoadingVariant | string | `'bars'` | `variant` pasado al componente `Loading` del overlay de buffering del reproductor de video custom (`'default'`, `'bars'`, `'bounce'`, `'box'`). |
 | videoLoadingSize | string | `'medium'` | `size` pasado al componente `Loading` del overlay de buffering del reproductor de video custom. |
+| loadingProps | object | `{}` | Props adicionales para los `Loading` internos de PDF, DOCX, Markdown, planillas y video (`text`, `phrases`, `variant`, `size`, `color`, `className`, etc.); se aplican al final. |
+| videoLoadingProps | object | `{}` | Overrides exclusivos del `Loading` de buffering de video. Se combinan después de `loadingProps`, por lo que prevalecen sobre las opciones compartidas y sobre `videoLoadingVariant`/`videoLoadingSize`. |
 | senderName | string | — | Solo audio: nombre de quién envió el audio. Si se pasa (o `senderAvatar`), la insignia con ícono de música del reproductor se reemplaza por el componente [Avatar](#avatar) (iniciales con color generado a partir del nombre). Sin ninguno de los dos queda el ícono de música. |
 | senderAvatar | string | — | Solo audio: URL de la foto del remitente, mostrada en el `Avatar` (si no carga, cae a las iniciales de `senderName`). |
 | avatarBgColor | string | color generado del nombre | Solo audio: color de fondo del `Avatar` del remitente (por default se genera a partir de `senderName`; con foto es transparente). |
@@ -3979,6 +4009,7 @@ import NotificationsPanel from '../NotificationsPanel/index'; // export default
 | `isLoading` | boolean | `false` | Muestra el overlay de carga de `Frame` (spinner o skeleton genérico) en vez de la lista. |
 | `loadingType` | `'spinner'` \| `'skeleton'` | `'spinner'` (default de `Frame`) | Tipo de loading cuando `isLoading` (pasa a `Frame`). |
 | `loadingVariant` | string | `'default'` (default de `Frame`) | Con `loadingType="spinner"`, variant de `Loading` (pasa a `Frame`). |
+| `loadingProps` | object | `{}` | Props adicionales reenviadas al `Loading` de `Frame`; se aplican al final y prevalecen sobre `loadingVariant` y el tamaño interno. |
 | `skeletonCount` | number | `3` (default de `Frame`) | Con `loadingType="skeleton"`, cantidad de barras `Skeleton` (pasa a `Frame`). |
 | `className` | string | `''` | Clase adicional en el `Frame` raíz. |
 | `bgColor` | string | — | Color de fondo del panel (pasa a `Frame` como `bgColor`). |
@@ -4060,6 +4091,8 @@ import PasswordResetPanel from 'screens/components/PasswordResetPanel';
 | `pendingColor` | `{ label, bg, text }` | `{ label: '#b45309', bg: '#fffbeb', text: '#92400e' }` | Colores para el estado "Pending" en la lista de solicitudes. |
 | `acceptedColor` | `{ label, bg, text }` | `{ label: '#16a34a', bg: '#f0fdf4', text: '#166534' }` | Colores para el estado "Accepted". |
 | `expiredColor` | `{ label, bg, text }` | `{ label: '#ef4444', bg: '#fef2f2', text: '#991b1b' }` | Colores para solicitudes expiradas. |
+| `loadingProps` | object | `{}` | Props compartidas por los `Loading` del flujo (`size`, `variant`, `text`, `phrases`, `color`, `className`, etc.); se aplican al final. |
+| `waitingLoadingProps` | object | `{}` | Overrides adicionales para el `Loading` de espera de aprobación; prevalecen sobre `loadingProps`. |
 
 **Ejemplos:**
 ```jsx
@@ -4239,6 +4272,8 @@ import Avatar from 'screens/components/Profile/Avatar/index';
 | `editable` | `boolean` | `false` | Si es `true`, envuelve el avatar en un `ModalTooltip` ("Cambiar Foto de Perfil") y muestra un overlay con icono de cámara al hover; el click dispara `onEditClick`. |
 | `onEditClick` | `function` | `() => {}` | Callback al hacer click cuando `editable` es `true`. |
 | `loading` | `boolean` | `false` | Muestra un spinner (`Loading`) en vez del avatar. |
+| `loadingBgColor` | `string` | `'#f3f4f6'` | Fondo circular del avatar mientras carga. |
+| `loadingProps` | object | `{}` | Props adicionales para el `Loading` interno (`variant`, `size`, `text`, `phrases`, `color`, `className`, etc.); se aplican al final y pueden sobrescribir `size="small"`. |
 | `viewable` | `boolean` | `false` | Si es `true` y hay `src`, permite abrir la imagen en un `AlertModal` a pantalla completa al hacer click. |
 | `isActive` | `boolean` \| `null` | `null` | Si no es `null`/`undefined`, muestra un punto de estado (activo/inactivo). |
 | `fallbackBgColor` | `string` | — | Color de fondo del fallback (`--avatar-fallback-bg`). |
@@ -5182,6 +5217,9 @@ import { Table } from 'anteriority-ui'; // o import Table from 'screens/componen
 | `alternateCellBgColor` | string | `'#f8fafc'` | Fondo de las filas alternas en `results`. Si se pasa `cellBgColor` como string y no esta prop, ambos fondos usan `cellBgColor`. |
 | `summaryBgColor` / `summaryTextColor` / `accentColor` | string | — | Colores de los resúmenes y del acento de cabecera. `surfaceColor`, `headerColor`, `headingColor`, `textColor`, `mutedTextColor`, `borderColor` y `hoverColor` también aplican. |
 | `resultsScrollBarProps` / `resultsSkeletonProps` | object | — | Props adicionales para `ScrollBar` y `Skeleton` de carga en `results`. Se reenvían al final; en `ScrollBar`, `className` y `style` se combinan con los del panel. |
+| `errorLoadingProps` | object | `{}` | En variante B, props adicionales para el `Loading` del estado de error (`variant`, `size`, `text`, `phrases`, `color`, `className`, etc.); se aplican al final. |
+| `stickyHeader` | `boolean` | `true` | Mantiene siempre visibles los nombres de columna. La tabla scrollea verticalmente por dentro hasta `maxHeight`; usar `false` solo cuando se prefiera que crezca con todo su contenido. |
+| `maxHeight` | `string` \| `number` | `'70vh'` | Alto máximo del área con scroll interno cuando `stickyHeader` está activo. |
 | `columns` | `Array` | `[]` | Acepta `header`/`accessor` (estilo A) o `label`/`key` (estilo B) en cualquier variante, además de `type: 'badge' \| 'actions'`, `render(row, index)`, `filter`, `align`, `width`. |
 | `keyExtractor` / `rowKey` | `function` / `string` | — / `'id'` | Clave de fila: `keyExtractor(row)` si existe, si no `row[rowKey]`, si no el índice. |
 | `expandable` | `{ expandedRowRender, rowExpandable? }` | — | Filas expandibles (también en la variante A). |
@@ -5320,7 +5358,7 @@ import TableA from 'screens/components/TableA';
 | `filterIconColor` | `string` | — | Color del ícono de embudo cuando la columna no tiene filtro activo. |
 | `filterActiveColor` | `string` | `'#10b981'` | Color del ícono de embudo cuando `col.filter.value` tiene un valor (filtro activo). |
 | `stickyFirstColumn` | `boolean` | `false` | Deja la primera columna fija a la izquierda mientras la tabla se desplaza en horizontal. Su celda necesita fondo opaco: por defecto usa `surfaceColor`; si pintás las filas con un tinte (`rowClassName`), el fondo de `td:first-child` debe seguir siendo opaco (ej. el tinte como `linear-gradient` sobre el color de superficie). |
-| `stickyHeader` | `boolean` | `false` | Encabezado siempre visible: la tabla pasa a scrollear en vertical por dentro (hasta `maxHeight`, sin barra vertical visible) y el `<th>` queda pegado arriba con `position: sticky`. Combina bien con `scrollFooter`, que queda siempre a la vista bajo la tabla. |
+| `stickyHeader` | `boolean` | `true` | Encabezado siempre visible por defecto: la tabla scrollea en vertical por dentro (hasta `maxHeight`, sin barra vertical visible) y el `<th>` queda pegado arriba con `position: sticky`. Pasar `false` permite que la tabla crezca con todo su contenido. Combina bien con `scrollFooter`, que queda siempre a la vista bajo la tabla. |
 | `maxHeight` | `string` \| `number` | `'70vh'` | Alto máximo del área de la tabla cuando `stickyHeader` está activo. |
 | `width` | `string` \| `number` | — | Ancho total de la tabla (`<table>`), ej. `'480px'` o `600`. Sin esta prop la tabla sigue ocupando el 100% del contenedor, igual que antes — es para el caso contrario, cuando se quiere que la tabla NO se estire a todo el ancho disponible. No afecta el ancho del contenedor/wrapper, que sigue siendo 100%. |
 | `scrollFooter` | `boolean` | `false` | Muestra un pie pegado al borde inferior de la pantalla (`position: sticky`) con un botón ◀, un slider y un botón ▶ para desplazar la tabla en horizontal sin bajar hasta su final. Solo aparece si la tabla es más ancha que su contenedor y reemplaza la barra de scroll horizontal propia de la tabla. Ningún ancestro de la tabla debe tener `overflow: hidden/auto` entre ella y el scroll de la página (usar `overflow: clip` si hace falta recortar). |
@@ -5444,7 +5482,7 @@ import TableB from 'screens/components/TableB';
 | `filterIconColor` | `string` | — | Color del ícono de embudo sin filtro activo. |
 | `filterActiveColor` | `string` | `'#10b981'` | Color del ícono de embudo con filtro activo. |
 | `stickyFirstColumn` | `boolean` | `false` | Deja la primera columna fija a la izquierda al desplazar en horizontal. Su celda usa `surfaceColor` como fondo opaco (si pintás las filas con un tinte, el fondo de `td:first-child` debe seguir siendo opaco). Las celdas con colSpan (vacío, error, fila expandida) no se fijan. |
-| `stickyHeader` | `boolean` | `false` | Encabezado siempre visible: la tabla pasa a scrollear en vertical por dentro (hasta `maxHeight`, sin barra vertical visible) y el `<th>` queda pegado arriba con `position: sticky`. Combina bien con `scrollFooter`, que queda siempre a la vista bajo la tabla. |
+| `stickyHeader` | `boolean` | `true` | Encabezado siempre visible por defecto: la tabla scrollea en vertical por dentro (hasta `maxHeight`, sin barra vertical visible) y el `<th>` queda pegado arriba con `position: sticky`. Pasar `false` permite que la tabla crezca con todo su contenido. Combina bien con `scrollFooter`, que queda siempre a la vista bajo la tabla. |
 | `maxHeight` | `string` \| `number` | `'70vh'` | Alto máximo del área de la tabla cuando `stickyHeader` está activo. |
 | `width` | `string` \| `number` | — | Ancho total de la tabla (`<table>`), ej. `'480px'` o `600`. Sin esta prop la tabla sigue ocupando el 100% del contenedor, igual que antes — es para el caso contrario, cuando se quiere que la tabla NO se estire a todo el ancho disponible. No afecta el ancho del contenedor/wrapper, que sigue siendo 100%. No confundir con `col.width` (ancho de una columna puntual, dentro de `columns`). |
 | `scrollFooter` | `boolean` | `false` | Pie `position: sticky` al borde inferior de la pantalla con ◀, slider y ▶ para desplazar la tabla sin bajar hasta su final. Solo aparece si la tabla es más ancha que su contenedor y reemplaza la barra horizontal propia. Ningún ancestro entre la tabla y el scroll de la página debe tener `overflow: hidden/auto` (usar `overflow: clip`). |

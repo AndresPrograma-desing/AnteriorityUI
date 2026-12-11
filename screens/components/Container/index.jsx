@@ -159,6 +159,7 @@ export default function Container({
           schemaFormProps={{ inputVariant: DEFAULT_INPUT_VARIANT, ...schemaFormProps }}
           missingLabel={schemaMissingLabel}
           loadingColor={loadingColor}
+          loadingProps={loadingProps}
         />
       )}
       {!loading && showPagination && (

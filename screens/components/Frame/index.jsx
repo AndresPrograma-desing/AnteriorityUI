@@ -18,6 +18,7 @@ function Frame({
     isLoading = false,
     loadingType = DEFAULT_LOADING_TYPE,
     loadingVariant = DEFAULT_LOADING_VARIANT,
+    loadingProps = {},
     skeletonCount = DEFAULT_SKELETON_COUNT,
     scrollable = false,
     maxHeight,
@@ -59,6 +60,7 @@ function Frame({
                                 <Loading
                                     size="giant"
                                     variant={loadingVariant}
+                                    {...loadingProps}
                                 />
                             </div>
                         )}

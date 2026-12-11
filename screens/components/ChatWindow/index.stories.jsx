@@ -46,6 +46,8 @@ export const LoadingThread = {
     currentUser,
     selectedContact,
     isLoading: true,
+    loadingText: 'Sincronizando conversación...',
+    loadingProps: { variant: 'waveform', color: '#7c3aed', size: 'large' },
     onSend: (text) => console.log('send', text),
   },
 };

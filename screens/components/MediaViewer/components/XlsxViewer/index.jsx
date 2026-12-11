@@ -96,6 +96,7 @@ const XlsxViewer = ({
   borderColor = DEFAULT_XLSX_BORDER_COLOR,
   loadingVariant = DEFAULT_LOADING_VARIANT,
   loadingSize = DEFAULT_LOADING_SIZE,
+  loadingProps = {},
 }) => {
   const fromJson = Array.isArray(data); // planilla armada desde JSON (+ JSON Schema), sin archivo detrás
   const editable = editableProp || createNew; // una planilla nueva siempre es editable
@@ -566,7 +567,7 @@ const XlsxViewer = ({
         )}
         {isLoading && (
           <div className={styles.loadingOverlay}>
-            <Loading variant={loadingVariant} size={loadingSize} color={accentColor} />
+            <Loading variant={loadingVariant} size={loadingSize} color={accentColor} {...loadingProps} />
           </div>
         )}
         {hasError && (

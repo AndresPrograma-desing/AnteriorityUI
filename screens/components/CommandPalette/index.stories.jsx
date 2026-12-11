@@ -68,6 +68,7 @@ export const LoadingSpinner = {
   args: {
     items,
     isLoading: true,
+    loadingProps: { variant: 'orbit-3d', color: '#7c3aed', text: 'Buscando comandos...' },
   },
 };
 

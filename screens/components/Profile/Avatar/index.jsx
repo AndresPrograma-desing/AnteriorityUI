@@ -14,6 +14,8 @@ export default function UserAvatar({
   editable = false, 
   onEditClick = () => {},
   loading = false,
+  loadingBgColor = '#f3f4f6',
+  loadingProps = {},
   viewable = false,
   isActive = null,
   fallbackBgColor,
@@ -34,12 +36,12 @@ export default function UserAvatar({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: '#f3f4f6',
+          backgroundColor: loadingBgColor,
           borderRadius: '50%',
           ...style
         }}
       >
-        <Loading size="small" />
+        <Loading size="small" {...loadingProps} />
       </div>
     );
   }

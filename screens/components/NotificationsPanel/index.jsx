@@ -11,6 +11,7 @@ import {
     DEFAULT_DISMISS_LABEL,
     DEFAULT_EMPTY_ICON_SIZE,
     DEFAULT_EMPTY_MIN_HEIGHT,
+    DEFAULT_CLOSE_NOTIFICACION_CLOSE
 } from './constants.js';
 
 function NotificationsPanel({
@@ -32,6 +33,7 @@ function NotificationsPanel({
     isLoading = false,
     loadingType,
     loadingVariant,
+    loadingProps,
     skeletonCount,
     className = '',
     style,
@@ -41,6 +43,8 @@ function NotificationsPanel({
     itemBorderColor,
     itemIconColor,
     textColor,
+    notificacionCloseText = DEFAULT_CLOSE_NOTIFICACION_CLOSE,
+    notificacionCloseTextBg,
 }) {
     const hasNotifications = notifications.length > 0;
 
@@ -83,6 +87,7 @@ function NotificationsPanel({
             isLoading={isLoading}
             loadingType={loadingType}
             loadingVariant={loadingVariant}
+            loadingProps={loadingProps}
             skeletonCount={skeletonCount}
             scrollable={hasNotifications}
             maxHeight={maxHeight}
@@ -109,6 +114,8 @@ function NotificationsPanel({
                             variant={notification.variant || 'neutral'}
                             icon={notification.icon}
                             title={notification.title}
+                            closeTextButton={notificacionCloseText}
+                            tooltipBgColor={notificacionCloseTextBg}
                             timestamp={notification.timestamp}
                             onClick={notification.onClick}
                             href={notification.href}

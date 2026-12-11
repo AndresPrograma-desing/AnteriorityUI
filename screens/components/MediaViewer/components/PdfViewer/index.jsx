@@ -36,6 +36,7 @@ const PdfViewer = ({
   bgColor = DEFAULT_PDF_BG_COLOR,
   loadingVariant = DEFAULT_LOADING_VARIANT,
   loadingSize = DEFAULT_LOADING_SIZE,
+  loadingProps = {},
 }) => {
   const canvasRef = useRef(null);
   const containerRef = useRef(null);
@@ -201,7 +202,7 @@ const PdfViewer = ({
         >
           {isLoading && (
             <div className={styles.loadingOverlay}>
-              <Loading variant={loadingVariant} size={loadingSize} color={accentColor} />
+              <Loading variant={loadingVariant} size={loadingSize} color={accentColor} {...loadingProps} />
             </div>
           )}
           {hasError ? (

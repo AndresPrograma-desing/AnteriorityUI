@@ -1,6 +1,5 @@
 import React from 'react';
 import MuiButton from '@mui/material/Button';
-import CircularProgress from '@mui/material/CircularProgress';
 import { VARIANTS, SIZES, COLORS } from './utils';
 import styles from './index.module.css';
 import ModalTooltip from '../ModalTooltip/ModalTooltip';
@@ -23,6 +22,9 @@ const Button = React.forwardRef(({
   activeColor,
   style = {},
   loading = false,
+  disabledBgColor,
+  disabledTextColor,
+  disabledBorderColor,
   success = undefined,
   circle = false,
   ToolTip = false,
@@ -123,7 +125,16 @@ const Button = React.forwardRef(({
   // Handle icon size
   const iconSize = size === 'small' ? 16 : size === 'large' ? 22 : 18;
 
+  // "loading" ya no muestra spinner: el botón conserva su contenido y tamaño y queda en
+  // estado disabled (gris). Los colores de ese estado se pueden pisar con disabledBgColor /
+  // disabledTextColor / disabledBorderColor; sin ellos se usa el gris disabled de MUI.
   const isButtonDisabled = disabled || loading || (success === false);
+
+  const disabledRules = {};
+  if (disabledBgColor) disabledRules.backgroundColor = `${disabledBgColor} !important`;
+  if (disabledTextColor) disabledRules.color = `${disabledTextColor} !important`;
+  if (disabledBorderColor) disabledRules.borderColor = `${disabledBorderColor} !important`;
+  const disabledStyle = Object.keys(disabledRules).length ? { '&.Mui-disabled': disabledRules } : {};
 
   const handleClick = (e) => {
     if (isButtonDisabled) {
@@ -144,7 +155,7 @@ const Button = React.forwardRef(({
       disabled={isButtonDisabled}
       onClick={handleClick}
       className={className}
-      startIcon={!circle && !loading && Icon ? <span style={{ display: 'inline-flex' }}><Icon size={iconSize} /></span> : undefined}
+      startIcon={!circle && Icon ? <span style={{ display: 'inline-flex' }}><Icon size={iconSize} /></span> : undefined}
       sx={{
         textTransform: 'none',
         borderRadius: '8px',
@@ -154,14 +165,13 @@ const Button = React.forwardRef(({
         ...circleStyle,
         ...activeStyle,
         ...customColors,
+        ...disabledStyle,
         ...style
       }}
       {...props}
     >
       {/* If it's a circle button with an icon, we render the icon inside as children, without startIcon spacing */}
-      {loading ? (
-        <CircularProgress size={iconSize} color="inherit" />
-      ) : circle && Icon ? (
+      {circle && Icon ? (
         <span style={{ display: 'inline-flex' }}><Icon size={iconSize} /></span>
       ) : (
         children

@@ -34,6 +34,7 @@ const DocxViewer = ({
   bgColor = DEFAULT_DOCX_BG_COLOR,
   loadingVariant = DEFAULT_LOADING_VARIANT,
   loadingSize = DEFAULT_LOADING_SIZE,
+  loadingProps = {},
 }) => {
   const documentRef = useRef(null);
 
@@ -60,7 +61,8 @@ const DocxViewer = ({
         const blob = await response.blob();
         if (cancelled || !documentRef.current) return;
 
-        documentRef.current.innerHTML = '';
+      // security-ok: vacía el contenedor; no asigna HTML externo ni contenido del usuario.
+      documentRef.current.innerHTML = '';
         await renderAsync(blob, documentRef.current, documentRef.current, {
           inWrapper: true,
           ignoreWidth: false,
@@ -94,7 +96,7 @@ const DocxViewer = ({
         <ScrollBar contentClassName={styles.docArea} reserveTrackSpace maxHeight={DOCX_VIEWPORT_HEIGHT}>
           {isLoading && (
             <div className={styles.loadingOverlay}>
-              <Loading variant={loadingVariant} size={loadingSize} color={accentColor} />
+              <Loading variant={loadingVariant} size={loadingSize} color={accentColor} {...loadingProps} />
             </div>
           )}
           {hasError && (

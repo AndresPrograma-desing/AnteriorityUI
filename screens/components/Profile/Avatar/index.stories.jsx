@@ -44,5 +44,7 @@ export const LoadingState = {
     name: 'Ana Gomez',
     size: 48,
     loading: true,
+    loadingBgColor: '#ede9fe',
+    loadingProps: { variant: 'orbit-3d', color: '#7c3aed' },
   },
 };

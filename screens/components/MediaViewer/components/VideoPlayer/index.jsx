@@ -39,6 +39,7 @@ const VideoPlayer = ({
   retryLabel = DEFAULT_RETRY_LABEL,
   loadingVariant = DEFAULT_LOADING_VARIANT,
   loadingSize = DEFAULT_LOADING_SIZE,
+  loadingProps = {},
 }) => {
   const videoRef = useRef(null);
   const containerRef = useRef(null);
@@ -268,7 +269,12 @@ const VideoPlayer = ({
 
         {isBuffering && !hasError && (
           <div className={styles.bufferingOverlay}>
-            <Loading variant={loadingVariant} size={loadingSize} color={controlsColor || accentColor} />
+            <Loading
+              variant={loadingVariant}
+              size={loadingSize}
+              color={controlsColor || accentColor}
+              {...loadingProps}
+            />
           </div>
         )}
 

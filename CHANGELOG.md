@@ -6,6 +6,23 @@ Al hacer un cambio visible para quien consume la librería, se agrega una línea
 
 ## [Sin publicar]
 
+## [1.22.0] - 2026-12-10
+
+### Agregado
+
+- `MediaViewer`: zoom de imágenes controlable con `imageZoomed`/`onImageZoomChange`, estado inicial con `defaultImageZoomed`, escala configurable con `imageZoomScale` y alto mediante `imageMaxHeight`.
+- `Button`: props `disabledBgColor`, `disabledTextColor` y `disabledBorderColor` para personalizar el estado disabled/loading.
+
+### Cambiado
+
+- `Button`: `loading` ya no muestra un spinner ni reduce el tamaño del botón; conserva el contenido y queda en estado disabled (gris).
+- `Table`: el encabezado de columnas ahora es fijo por defecto (`stickyHeader=true`), para que sus nombres permanezcan visibles al recorrer tablas largas; se puede desactivar explícitamente.
+- Los componentes que renderizan `Loading` internamente ahora exponen passthroughs configurables: `loadingProps` en `ChatWindow`, `CommandPalette`, `Container`, `Frame`, `MediaViewer`, `NotificationsPanel`, `PasswordResetPanel` y `UserAvatar`; `contentLoadingProps` en `DrawPanel`; `errorLoadingProps` en `Table`; y overrides específicos de video/espera donde aplica. Los objetos se aplican al final para permitir cambiar variante, tamaño, texto, frases, color y clase sin CSS externo.
+
+### Corregido
+
+- `MediaViewer`: el visor de imágenes mantiene estable su contenedor al acercar/alejar y usa `ScrollBar` para recorrer la imagen ampliada, evitando la barra nativa y el marco estrecho observado dentro de paneles.
+
 ## [1.21.0] - 2026-11-17
 
 ### Agregado

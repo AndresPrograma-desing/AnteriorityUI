@@ -44,6 +44,7 @@ export const PdfColoresPersonalizados = {
     pdfAccentColor: '#7c3aed',
     pdfTextColor: '#4c1d95',
     pdfBgColor: '#f5f3ff',
+    loadingProps: { variant: 'orbit-3d', color: '#7c3aed', text: 'Abriendo PDF...' },
   },
 };
 

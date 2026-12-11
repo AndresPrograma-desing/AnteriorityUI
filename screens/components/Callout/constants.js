@@ -2,6 +2,8 @@ import { Info, AlertTriangle, AlertCircle, CheckCircle, MessageCircle } from 'lu
 
 export const DEFAULT_VARIANT = 'info';
 
+export const DEFAULT_CLOSE_TEXT_BUTTON = 'Quitar';
+
 export const VARIANT_PALETTE = {
   info: {
     bgColor: '#eff6ff',

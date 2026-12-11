@@ -26,6 +26,7 @@ const SchemaFormLoader = ({
   missingLabel,
   textColor,
   loadingColor,
+  loadingProps = {},
 }) => {
   const [SchemaForm, setSchemaForm] = useState(() => cachedSchemaForm);
   const [failed, setFailed] = useState(false);
@@ -54,7 +55,7 @@ const SchemaFormLoader = ({
   if (!SchemaForm) {
     return (
       <div className={styles.fallback}>
-        <Loading variant="default" size="medium" color={loadingColor} />
+        <Loading variant="default" size="medium" color={loadingColor} {...loadingProps} />
       </div>
     );
   }

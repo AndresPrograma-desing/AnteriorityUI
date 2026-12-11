@@ -50,6 +50,36 @@ export const Loading = {
   },
 };
 
+export const LoadingWithIcon = {
+  render: () => {
+    const Demo = () => {
+      const [loading, setLoading] = React.useState(false);
+      const run = () => {
+        setLoading(true);
+        setTimeout(() => setLoading(false), 2000);
+      };
+      return (
+        <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+          <Button icon={Plus} loading={loading} onClick={run}>Agregar</Button>
+          <Button
+            icon={Plus}
+            loading={loading}
+            onClick={run}
+            disabledBgColor="#cbd5e1"
+            disabledTextColor="#64748b"
+          >
+            Agregar (disabled custom)
+          </Button>
+          <Button variant={VARIANTS.OUTLINE} loading disabledBorderColor="#94a3b8" disabledTextColor="#94a3b8">
+            Outline loading
+          </Button>
+        </div>
+      );
+    };
+    return <Demo />;
+  },
+};
+
 export const Disabled = {
   args: {
     variant: VARIANTS.PRIMARY,
