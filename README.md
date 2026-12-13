@@ -108,6 +108,14 @@ Para íconos de interfaz genéricos ([lucide-react](https://lucide.dev/) empaque
 import { Home, Bell, Search } from 'anteriority-ui/lucide';
 ```
 
+Para íconos animados de Lucide ([lucide-animated](https://lucide-animated.com/) + `motion` empaquetados, sin instalar `motion` ni correr `shadcn`):
+
+```jsx
+import { ArchiveIcon, BellIcon } from 'anteriority-ui/lucide-animated';
+// o subpath individual por ícono:
+import { ArchiveIcon } from 'anteriority-ui/screens/components/AnimatedIcons/icons/archive';
+```
+
 Para íconos de marcas/tecnologías/UI (react-icons empaquetado, sin instalar nada extra), ver la sección "Icons (react-icons)" en [AnteriorityUI.md](AnteriorityUI.md). Para buscar/listar esos íconos programáticamente sin conocer de antemano en qué pack vive cada uno, `anteriority-ui/common/icons` expone `findIcons`, `ICON_PACKS` y `ICON_PACK_NAMES` (ver [findIcons](AnteriorityUI.md#findicons)).
 
 ## Skill para tu asistente de IA (Claude Code y Codex)
@@ -253,6 +261,8 @@ Documentación completa de props y ejemplos de uso de los ~50 componentes en **[
 <p align="left">
   <a href="https://mui.com/"><img alt="MUI" src="https://img.shields.io/badge/MUI-007FFF?style=for-the-badge&logo=mui&logoColor=white"></a>
   <a href="https://lucide.dev/"><img alt="lucide-react" src="https://img.shields.io/badge/lucide--react-F56565?style=for-the-badge&logo=lucide&logoColor=white"></a>
+  <a href="https://lucide-animated.com/"><img alt="lucide-animated" src="https://img.shields.io/badge/lucide--animated-18181B?style=for-the-badge&logo=lucide&logoColor=white"></a>
+  <a href="https://motion.dev/"><img alt="Motion" src="https://img.shields.io/badge/Motion-FFF312?style=for-the-badge&logo=framer&logoColor=black"></a>
   <a href="https://react-icons.github.io/react-icons/"><img alt="react-icons" src="https://img.shields.io/badge/react--icons-61DAFB?style=for-the-badge&logo=react&logoColor=black"></a>
   <a href="https://recharts.org/"><img alt="Recharts" src="https://img.shields.io/badge/Recharts-22B5BF?style=for-the-badge&logoColor=white"></a>
   <a href="https://nivo.rocks/"><img alt="Nivo" src="https://img.shields.io/badge/Nivo-E8762D?style=for-the-badge&logoColor=white"></a>
@@ -266,6 +276,8 @@ Documentación completa de props y ejemplos de uso de los ~50 componentes en **[
 |---|---|
 | [**MUI**](https://mui.com/) | Base de los componentes `Material-UI/Components/*` (`Selector`, `Search`, `TextField`, `Paginador`, etc.) y de piezas como `Button`, `Checks`, `Swich`. |
 | [**lucide-react**](https://lucide.dev/) | Set principal de íconos de interfaz, empaquetado y re-exportado en `anteriority-ui/lucide`. |
+| [**lucide-animated**](https://lucide-animated.com/) ([`pqoqubbw/icons`](https://github.com/pqoqubbw/icons)) | Catálogo de íconos Lucide animados (licencia MIT), sincronizado y expuesto en `anteriority-ui/lucide-animated` (ver [NOTICE](screens/components/AnimatedIcons/NOTICE)). |
+| [**Motion**](https://motion.dev/) (`motion`) | Motor de animaciones usado por los íconos de `anteriority-ui/lucide-animated`. |
 | [**react-icons**](https://react-icons.github.io/react-icons/) | Set de íconos de marcas/tecnologías/UI adicional, empaquetado y documentado en la sección "Icons (react-icons)" de [AnteriorityUI.md](AnteriorityUI.md). |
 | [**Recharts**](https://recharts.org/) | Motor de `Chart` para `type="line"` y `type="bar"`. |
 | [**Nivo**](https://nivo.rocks/) (`@nivo/pie`, `@nivo/calendar`) | Motor de `Chart` para `type="pie"` y `type="nivo-calendar"`. |
@@ -278,3 +290,11 @@ Documentación completa de props y ejemplos de uso de los ~50 componentes en **[
 | [**SheetJS**](https://sheetjs.com/) (`xlsx`) y [**fast-formula-parser**](https://github.com/LesterLyu/fast-formula-parser) | Lectura de planillas y motor de fórmulas del visor/editor de Excel de `MediaViewer` (peer dependencies opcionales). |
 | [**docx-preview**](https://github.com/VolodymyrBaydalka/docxjs) | Preview de documentos `.docx` en `MediaViewer`. |
 | [**@rjsf/core**](https://rjsf-team.github.io/react-jsonschema-form/) | Motor de `SchemaForm` (formularios desde JSON Schema). |
+
+## Aviso sobre uso y licencias de librerías de terceros
+
+`anteriority-ui` se distribuye como una librería de soporte para unificar componentes e interfaces en nuestros proyectos. Las librerías y colecciones de terceros listadas en **Créditos** (incluidos `lucide-animated` / `pqoqubbw/icons`, `Motion`, `lucide-react`, `react-icons` y `MUI`) se integran **únicamente con fines técnicos y de reutilización**:
+
+- **Sin fines de lucro sobre terceros:** esta librería **no busca generar ingresos, comercializar ni revender** las librerías, componentes o colecciones de íconos de terceros como activos propios o independientes.
+- **Respeto a autoría y licencias:** todo el crédito y la propiedad intelectual pertenecen a sus respectivos autores y mantenedores. Cada dependencia se utiliza respetando su licencia original (por ejemplo, el aviso de licencia MIT de `lucide-animated` se incluye íntegro en [screens/components/AnimatedIcons/NOTICE](screens/components/AnimatedIcons/NOTICE)).
+- **Contacto:** si algún autor o mantenedor considera que alguna atribución o inclusión debe ajustarse o retirarse, puede abrir un issue en el repositorio para atenderlo de inmediato.

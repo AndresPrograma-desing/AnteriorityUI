@@ -17,6 +17,8 @@ const peerAndDeps = [
   '@mui/*',
   '@emotion/*',
   'lucide-react',
+  'motion',
+  'motion/*',
   'date-fns',
   'react-markdown',
   'remark-gfm',
@@ -27,7 +29,19 @@ async function main() {
     await build({
       entryPoints: [path.join(rootDir, 'dist', 'index.js')],
       bundle: true,
-      outfile: path.join(rootDir, 'dist', '.verify-bundle.js'),
+      write: false,
+      outdir: path.join(rootDir, 'dist'),
+      format: 'esm',
+      platform: 'browser',
+      loader: { '.css': 'css' },
+      external: peerAndDeps,
+      logLevel: 'silent',
+    });
+    await build({
+      entryPoints: [path.join(rootDir, 'dist', 'lucide-animated.js')],
+      bundle: true,
+      write: false,
+      outdir: path.join(rootDir, 'dist'),
       format: 'esm',
       platform: 'browser',
       loader: { '.css': 'css' },
@@ -39,7 +53,7 @@ async function main() {
     console.error(err.message);
     process.exit(1);
   }
-  console.log('OK: dist/index.js y los ~50 componentes que importa resuelven correctamente.');
+  console.log('OK: dist/index.js y dist/lucide-animated.js resuelven correctamente.');
 }
 
 main();

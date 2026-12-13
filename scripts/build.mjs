@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const rootDir = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const outDir = path.join(rootDir, 'dist');
 const sourceDirs = ['screens', 'common', 'features', 'hooks'];
-const rootEntryFiles = ['index.js', 'lucide.js'];
+const rootEntryFiles = ['index.js', 'lucide.js', 'lucide-animated.js'];
 
 const isSourceFile = (file) => /\.(jsx|js)$/.test(file) && !/\.stories\.jsx$/.test(file);
 
@@ -104,6 +104,7 @@ async function main() {
     license,
     author,
     type,
+    sideEffects,
     keywords,
     repository,
     homepage,
@@ -123,6 +124,7 @@ async function main() {
         license,
         author,
         type,
+        ...(sideEffects !== undefined ? { sideEffects } : {}),
         keywords,
         repository,
         homepage,
