@@ -29,15 +29,24 @@ export default function Search({
   textColor,
   iconColor = DEFAULT_ICON_COLOR,
   borderColor,
+  sx,
   ...props
 }) {
   const colorVars = {
-    ...(bgColor ? { backgroundColor: bgColor } : {}),
-    ...(textColor ? { color: textColor } : {}),
+    ...(bgColor ? { '& .MuiInputBase-root': { backgroundColor: bgColor } } : {}),
+    ...(textColor
+      ? {
+          color: textColor,
+          '& .MuiInputBase-input': { color: textColor },
+          '& .MuiInputBase-input::placeholder': { color: textColor, opacity: 0.65 },
+          '& .MuiInputLabel-root': { color: textColor },
+        }
+      : {}),
     ...(borderColor
       ? {
           '& .MuiOutlinedInput-notchedOutline': { borderColor },
           '&:hover .MuiOutlinedInput-notchedOutline': { borderColor },
+          '& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline': { borderColor },
         }
       : {}),
   };
@@ -57,7 +66,7 @@ export default function Search({
         helperText={helperText}
         fullWidth
         autoComplete="off"
-        sx={colorVars}
+        sx={{ ...colorVars, ...sx }}
         slotProps={{
           input: {
             endAdornment: value ? (
@@ -106,7 +115,7 @@ export default function Search({
           size={size}
           error={error}
           helperText={helperText}
-          sx={colorVars}
+          sx={{ ...colorVars, ...sx }}
           slotProps={{
             ...params.slotProps,
             input: {

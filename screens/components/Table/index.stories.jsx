@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { SlidersHorizontal } from 'lucide-react';
 import Table from './index';
 import { Info, RefreshCw } from 'lucide-react';
 
@@ -270,5 +271,177 @@ export const VarianteBDesdeSchema = {
       { id: 2, nombre: 'Michi', especie: 'Gato', estado: 'inactivo', ingreso: '2025-06-03' },
     ],
     expandable: { expandedRowRender: (row) => <div>Historial clínico de {row.nombre}</div> },
+  },
+};
+
+const filterableRows = [
+  { id: 'ORD-101', cliente: 'María López', categoria: 'Software', prioridad: 'Alta', estado: 'Completado' },
+  { id: 'ORD-102', cliente: 'Carlos Méndez', categoria: 'Hardware', prioridad: 'Media', estado: 'En revisión' },
+  { id: 'ORD-103', cliente: 'Sofía Castro', categoria: 'Soporte', prioridad: 'Baja', estado: 'Pendiente' },
+  { id: 'ORD-104', cliente: 'Diego Morales', categoria: 'Software', prioridad: 'Alta', estado: 'Pendiente' },
+  { id: 'ORD-105', cliente: 'Lucía Herrera', categoria: 'Consultoría', prioridad: 'Media', estado: 'Completado' },
+];
+
+// Demuestra los 3 modos de selección del MenuPopover de filtro + contador en el ícono + chips arriba:
+// - Categoría: múltiple selección con Checks (buscador desactivado por defecto)
+// - Prioridad: selección única con Checks e ícono personalizado (`icon: SlidersHorizontal`)
+// - Estado: lista limpia sin Checks (`selectionMode: 'none'`)
+// El popover permanece abierto al elegir opciones y se cierra al hacer click afuera.
+export const FiltrosConPopoverYChips = {
+  render: () => {
+    const [categorias, setCategorias] = useState(['Software', 'Soporte']);
+    const [prioridad, setPrioridad] = useState('');
+    const [estado, setEstado] = useState('');
+
+    const filtered = filterableRows.filter((row) => {
+      if (categorias.length > 0 && !categorias.includes(row.categoria)) return false;
+      if (prioridad && row.prioridad !== prioridad) return false;
+      if (estado && row.estado !== estado) return false;
+      return true;
+    });
+
+    return (
+      <Table
+        variant="A"
+        data={filtered}
+        filterActiveColor="#2563eb"
+        columns={[
+          { header: 'Código', accessor: 'id' },
+          { header: 'Cliente', accessor: 'cliente' },
+          {
+            header: 'Categoría',
+            accessor: 'categoria',
+            filter: {
+              selectionMode: 'multiple',
+              value: categorias,
+              onChange: setCategorias,
+              options: [
+                { value: 'Software', label: 'Software' },
+                { value: 'Hardware', label: 'Hardware' },
+                { value: 'Soporte', label: 'Soporte' },
+                { value: 'Consultoría', label: 'Consultoría' },
+              ],
+            },
+          },
+          {
+            header: 'Prioridad',
+            accessor: 'prioridad',
+            filter: {
+              selectionMode: 'single',
+              icon: SlidersHorizontal,
+              value: prioridad,
+              onChange: setPrioridad,
+              options: [
+                { value: 'Alta', label: 'Alta' },
+                { value: 'Media', label: 'Media' },
+                { value: 'Baja', label: 'Baja' },
+              ],
+            },
+          },
+          {
+            header: 'Estado',
+            accessor: 'estado',
+            type: 'badge',
+            badgeType: (row) =>
+              row.estado === 'Completado' ? 'success' : row.estado === 'En revisión' ? 'warning' : 'danger',
+            filter: {
+              selectionMode: 'none',
+              value: estado,
+              onChange: setEstado,
+              options: [
+                { value: 'Completado', label: 'Completado' },
+                { value: 'En revisión', label: 'En revisión' },
+                { value: 'Pendiente', label: 'Pendiente' },
+              ],
+            },
+          },
+        ]}
+      />
+    );
+  },
+};
+
+// Personalización completa de colores del MenuPopover de filtro, contador, Search (opt-in con
+// `searchable: true` y botón X para limpiar), checks y chips en tema oscuro.
+export const FiltrosPopoverTemaOscuro = {
+  render: () => {
+    const [categorias, setCategorias] = useState(['Software', 'Soporte']);
+    const [estado, setEstado] = useState('Pendiente');
+
+    const filtered = filterableRows.filter((row) => {
+      if (categorias.length > 0 && !categorias.includes(row.categoria)) return false;
+      if (estado && row.estado !== estado) return false;
+      return true;
+    });
+
+    return (
+      <div style={{ padding: '1rem', background: '#020617', borderRadius: 12 }}>
+        <Table
+          variant="A"
+          data={filtered}
+          surfaceColor="#0f172a"
+          headerColor="#1e293b"
+          headingColor="#cbd5e1"
+          textColor="#f8fafc"
+          mutedTextColor="#94a3b8"
+          borderColor="#334155"
+          rowBorderColor="#1e293b"
+          hoverColor="#1e293b"
+          filterIconColor="#94a3b8"
+          filterActiveColor="#38bdf8"
+          filterCountTextColor="#0f172a"
+          filterPopoverBgColor="#0f172a"
+          filterPopoverBorderColor="#334155"
+          filterPopoverTextColor="#f8fafc"
+          filterPopoverMutedColor="#94a3b8"
+          filterPopoverFooterBgColor="#1e293b"
+          filterPopoverFooterBorderColor="#334155"
+          filterOptionHoverBgColor="#1e293b"
+          filterOptionSelectedBgColor="rgba(56, 189, 248, 0.16)"
+          filterOptionSelectedTextColor="#38bdf8"
+          filterCheckBgColor="#38bdf8"
+          filterSelectAllColor="#38bdf8"
+          filterClearColumnColor="#94a3b8"
+          filterChipBgColor="#1e293b"
+          filterChipTextColor="#38bdf8"
+          filterChipBorderColor="#0284c7"
+          clearFiltersColor="#38bdf8"
+          columns={[
+            { header: 'Código', accessor: 'id' },
+            { header: 'Cliente', accessor: 'cliente' },
+            {
+              header: 'Categoría',
+              accessor: 'categoria',
+              filter: {
+                selectionMode: 'multiple',
+                searchable: true,
+                value: categorias,
+                onChange: setCategorias,
+                options: [
+                  { value: 'Software', label: 'Software' },
+                  { value: 'Hardware', label: 'Hardware' },
+                  { value: 'Soporte', label: 'Soporte' },
+                  { value: 'Consultoría', label: 'Consultoría' },
+                ],
+              },
+            },
+            {
+              header: 'Estado',
+              accessor: 'estado',
+              filter: {
+                selectionMode: 'none',
+                value: estado,
+                onChange: setEstado,
+                options: [
+                  { value: 'Completado', label: 'Completado' },
+                  { value: 'En revisión', label: 'En revisión' },
+                  { value: 'Pendiente', label: 'Pendiente' },
+                ],
+              },
+            },
+          ]}
+        />
+      </div>
+    );
   },
 };

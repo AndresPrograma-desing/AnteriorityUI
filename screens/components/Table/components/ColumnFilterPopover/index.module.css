@@ -1,0 +1,138 @@
+.triggerWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.countBadge {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background-color: var(--tf-count-bg, #10b981);
+  color: var(--tf-count-text, #ffffff);
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 15px;
+  text-align: center;
+  box-sizing: border-box;
+  pointer-events: none;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2);
+  font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
+}
+
+.popoverPaper {
+  min-width: 204px;
+  max-width: 272px;
+  border-radius: 10px !important;
+  background-color: var(--tf-bg, #ffffff);
+  color: var(--tf-text, #0f172a);
+  border: 1px solid var(--tf-border, rgba(15, 23, 42, 0.09)) !important;
+  box-shadow:
+    0 12px 28px -6px rgba(15, 23, 42, 0.14),
+    0 4px 10px -4px rgba(15, 23, 42, 0.06) !important;
+  overflow: hidden;
+  font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
+}
+
+.popoverBody {
+  display: flex;
+  flex-direction: column;
+}
+
+.popoverContent {
+  display: flex;
+  flex-direction: column;
+  padding: 5px;
+}
+
+.optionalTitle {
+  padding: 4px 8px 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--tf-muted, #64748b);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.searchWrap {
+  padding: 2px 2px 6px;
+}
+
+.optionsList {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.optionRow {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  text-align: left;
+}
+
+.optionMain {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.optionMain :global(.MuiCheckbox-root) {
+  padding: 0;
+  transform: scale(0.86);
+}
+
+.optionMain :global(.MuiCheckbox-root):not(:global(.Mui-checked)) {
+  color: var(--tf-muted, rgba(100, 116, 139, 0.65));
+}
+
+.optionMain :global(.MuiCheckbox-root.Mui-checked) {
+  color: var(--tf-check-color, var(--tf-selected-text, #10b981));
+}
+
+.optionLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.825rem;
+  line-height: 1.3;
+  letter-spacing: -0.005em;
+}
+
+.optionLabelSelected {
+  font-weight: 600;
+}
+
+.plainCheck {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: var(--tf-selected-text, #10b981);
+}
+
+.popoverFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 5px;
+  background-color: var(--tf-footer-bg, transparent);
+  border-top: 1px solid var(--tf-footer-border, color-mix(in srgb, var(--tf-border, #e2e8f0) 65%, transparent));
+}
+
+.emptyOptions {
+  padding: 0.75rem 0.5rem;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--tf-muted, #64748b);
+}
