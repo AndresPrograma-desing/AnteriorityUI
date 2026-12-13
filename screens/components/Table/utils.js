@@ -10,6 +10,141 @@ export function getFilterOptionLabel(options, value) {
   return options.find((option) => option.value === value)?.label;
 }
 
+export function isEmptyFilterValue(value) {
+  return value === undefined || value === null || value === '';
+}
+
+export function isFilterActive(filter) {
+  if (!filter) return false;
+  if (Array.isArray(filter.value)) {
+    return filter.value.some((v) => !isEmptyFilterValue(v));
+  }
+  return !isEmptyFilterValue(filter.value);
+}
+
+export function getSelectedFilterValues(filter) {
+  if (!filter) return [];
+  if (Array.isArray(filter.value)) {
+    return filter.value.filter((v) => !isEmptyFilterValue(v));
+  }
+  return isEmptyFilterValue(filter.value) ? [] : [filter.value];
+}
+
+export function resolveFilterBehavior(filter, defaults = {}) {
+  const mode = filter?.mode ?? defaults.filterMode ?? 'popover';
+  const selectionMode = filter?.selectionMode ?? defaults.filterSelectionMode ?? 'single';
+  const isMultiple =
+    filter?.multiple !== undefined
+      ? Boolean(filter.multiple)
+      : selectionMode === 'multiple'
+        ? true
+        : selectionMode === 'single'
+          ? false
+          : Array.isArray(filter?.value);
+  const showChecks =
+    filter?.showChecks !== undefined
+      ? Boolean(filter.showChecks)
+      : selectionMode === 'none'
+        ? false
+        : defaults.filterShowChecks !== undefined
+          ? Boolean(defaults.filterShowChecks)
+          : true;
+
+  return { mode, selectionMode, isMultiple, showChecks };
+}
+
+export function isFilterOptionSelected(filter, optionValue) {
+  if (isEmptyFilterValue(optionValue)) {
+    return !isFilterActive(filter);
+  }
+  return getSelectedFilterValues(filter).includes(optionValue);
+}
+
+export function computeNextFilterSelection(filter, optionValue, isMultiple) {
+  const emptyVal = filter?.emptyValue !== undefined ? filter.emptyValue : '';
+  if (isMultiple) {
+    if (isEmptyFilterValue(optionValue)) return [];
+    const current = getSelectedFilterValues(filter);
+    return current.includes(optionValue)
+      ? current.filter((v) => v !== optionValue)
+      : [...current, optionValue];
+  }
+  if (isEmptyFilterValue(optionValue)) return emptyVal;
+  return filter?.value === optionValue ? emptyVal : optionValue;
+}
+
+export function clearColumnFilterValue(filter, isMultiple) {
+  if (!filter?.onChange) return;
+  const emptyVal = filter.emptyValue !== undefined ? filter.emptyValue : '';
+  const multi = isMultiple ?? (Array.isArray(filter.value) || filter.multiple || filter.selectionMode === 'multiple');
+  filter.onChange(multi ? [] : emptyVal);
+}
+
+export function removeSingleFilterValue(filter, valueToRemove, isMultiple) {
+  if (!filter?.onChange) return;
+  const multi = isMultiple ?? (Array.isArray(filter.value) || filter.multiple || filter.selectionMode === 'multiple');
+  if (multi) {
+    const next = getSelectedFilterValues(filter).filter((v) => v !== valueToRemove);
+    filter.onChange(next);
+  } else {
+    const emptyVal = filter.emptyValue !== undefined ? filter.emptyValue : '';
+    filter.onChange(emptyVal);
+  }
+}
+
+export function getFilterTooltipText(filter) {
+  if (!filter) return undefined;
+  if (filter.tooltip) return filter.tooltip;
+  const selected = getSelectedFilterValues(filter);
+  if (selected.length === 0) {
+    return getFilterOptionLabel(filter.options, filter.value);
+  }
+  return selected
+    .map((val) => getFilterOptionLabel(filter.options, val) ?? String(val))
+    .join(', ');
+}
+
+export function collectActiveFilterChips(columns, getColHeader, formatChipLabel, defaults = {}) {
+  if (!Array.isArray(columns)) return [];
+  const chips = [];
+
+  columns.forEach((col, colIndex) => {
+    const filter = col?.filter;
+    if (!filter || !isFilterActive(filter)) return;
+
+    const { isMultiple } = resolveFilterBehavior(filter, defaults);
+    const colKey = col.key ?? col.accessor ?? `col-${colIndex}`;
+    const rawColHeader = filter.chipColumnLabel ?? getColHeader(col);
+    const columnLabel = typeof rawColHeader === 'string' || typeof rawColHeader === 'number'
+      ? String(rawColHeader)
+      : String(colKey);
+
+    const selectedValues = getSelectedFilterValues(filter);
+    selectedValues.forEach((val) => {
+      const optionLabel = getFilterOptionLabel(filter.options, val) ?? String(val);
+      const label =
+        typeof filter.formatChipLabel === 'function'
+          ? filter.formatChipLabel(columnLabel, optionLabel, val)
+          : typeof formatChipLabel === 'function'
+            ? formatChipLabel(columnLabel, optionLabel, { column: col, value: val })
+            : `${columnLabel}: ${optionLabel}`;
+
+      chips.push({
+        key: `${colKey}::${String(val)}`,
+        column: col,
+        filter,
+        value: val,
+        isMultiple,
+        columnLabel,
+        optionLabel,
+        label,
+      });
+    });
+  });
+
+  return chips;
+}
+
 // ---- Tabla dinámica (schema) -------------------------------------------------------------
 
 const DATE_FORMATS = {

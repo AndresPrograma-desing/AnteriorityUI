@@ -1,7 +1,32 @@
 export const VARIANTS = { A: 'A', B: 'B', RESULTS: 'results' };
 export const DEFAULT_VARIANT = 'A';
 
+export const FILTER_MODES = {
+  POPOVER: 'popover',
+  CYCLE: 'cycle',
+};
+
+export const FILTER_SELECTION_MODES = {
+  SINGLE: 'single',
+  MULTIPLE: 'multiple',
+  NONE: 'none',
+};
+
+export const DEFAULT_FILTER_MODE = FILTER_MODES.POPOVER;
+export const DEFAULT_FILTER_SELECTION_MODE = FILTER_SELECTION_MODES.SINGLE;
+export const DEFAULT_FILTER_SEARCHABLE = false;
+export const DEFAULT_FILTER_CLOSE_ON_SELECT = false;
+export const DEFAULT_SHOW_FILTER_COUNT = true;
+export const DEFAULT_SHOW_FILTER_SELECT_ALL = true;
 export const DEFAULT_FILTER_ACTIVE_COLOR = '#10b981';
+export const DEFAULT_FILTER_POPOVER_MAX_HEIGHT = 240;
+export const DEFAULT_FILTER_POPOVER_Z_INDEX = 10500;
+export const DEFAULT_CLEAR_FILTERS_LABEL = 'Limpiar filtros';
+export const DEFAULT_CLEAR_COLUMN_FILTER_LABEL = 'Limpiar';
+export const DEFAULT_SELECT_ALL_FILTER_LABEL = 'Todos';
+export const DEFAULT_FILTER_SEARCH_PLACEHOLDER = 'Buscar opción...';
+export const DEFAULT_FILTER_EMPTY_OPTIONS_LABEL = 'Sin opciones';
+
 export const DEFAULT_MAX_HEIGHT = '70vh';
 export const DEFAULT_SKELETON_ROWS = 6;
 export const DEFAULT_SCROLL_LEFT_LABEL = 'Desplazar tabla a la izquierda';

@@ -117,8 +117,8 @@
 }
 
 .deleteButton:hover {
-  background-color: rgba(0, 0, 0, 0.08);
-  color: #0f172a;
+  background-color: color-mix(in srgb, currentColor 14%, transparent);
+  color: var(--chip-delete-hover-color, currentColor);
   transform: scale(1.1);
 }
 

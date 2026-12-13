@@ -1,24 +1,45 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import stylesA from './tableA.module.css';
 import stylesB from './tableB.module.css';
-import { ResultsTable } from './components';
-import { AlertCircle, Inbox, ChevronDown, ChevronUp, Filter as FilterIcon } from 'lucide-react';
+import { ResultsTable, ColumnFilterPopover, ActiveFiltersBar } from './components';
+import { AlertCircle, Inbox, ChevronDown, ChevronUp } from 'lucide-react';
 import Barnner from '../Barnner';
 import Button from '../Button';
 import Loading from '../Loading/index';
 import Skeleton from '../Skeleton/index';
 import ScrollBar from '../ScrollBar';
 import TableScrollFooter from '../../../common/table/TableScrollFooter';
-import { getNextFilterValue, getFilterOptionLabel, columnsFromSchema } from './utils';
+import {
+  columnsFromSchema,
+  collectActiveFilterChips,
+  removeSingleFilterValue,
+  clearColumnFilterValue,
+  resolveFilterBehavior,
+} from './utils';
 import { LinkCell, ButtonCell, SwitchCell, CheckCell, DateCell, NumberCell, InputCell, SelectCell, DatePickerCell } from './cells';
 import {
   DEFAULT_VARIANT,
+  DEFAULT_FILTER_MODE,
+  DEFAULT_FILTER_SELECTION_MODE,
+  DEFAULT_FILTER_SEARCHABLE,
+  DEFAULT_FILTER_CLOSE_ON_SELECT,
+  DEFAULT_SHOW_FILTER_COUNT,
+  DEFAULT_SHOW_FILTER_SELECT_ALL,
   DEFAULT_FILTER_ACTIVE_COLOR,
+  DEFAULT_FILTER_POPOVER_MAX_HEIGHT,
+  DEFAULT_FILTER_POPOVER_Z_INDEX,
+  DEFAULT_CLEAR_FILTERS_LABEL,
+  DEFAULT_CLEAR_COLUMN_FILTER_LABEL,
+  DEFAULT_SELECT_ALL_FILTER_LABEL,
+  DEFAULT_FILTER_SEARCH_PLACEHOLDER,
+  DEFAULT_FILTER_EMPTY_OPTIONS_LABEL,
   DEFAULT_MAX_HEIGHT,
   DEFAULT_SKELETON_ROWS,
   DEFAULT_SCROLL_LEFT_LABEL,
   DEFAULT_SCROLL_RIGHT_LABEL,
   DEFAULT_SCROLL_SLIDER_LABEL,
+  FILTER_MODES,
+  FILTER_SELECTION_MODES,
   VARIANT_CONFIG,
 } from './constants';
 
@@ -64,8 +85,55 @@ const Table = ({
   hoverColor,
   rowBorderColor,
   badgeColors,
+  filterIcon,
   filterIconColor,
   filterActiveColor = DEFAULT_FILTER_ACTIVE_COLOR,
+  showFilterCount = DEFAULT_SHOW_FILTER_COUNT,
+  showFilterSelectAll = DEFAULT_SHOW_FILTER_SELECT_ALL,
+  filterCountBgColor,
+  filterCountTextColor,
+  filterMode = DEFAULT_FILTER_MODE,
+  filterSelectionMode = DEFAULT_FILTER_SELECTION_MODE,
+  filterShowChecks,
+  filterSearchable = DEFAULT_FILTER_SEARCHABLE,
+  filterCloseOnSelect = DEFAULT_FILTER_CLOSE_ON_SELECT,
+  showFilterChips = true,
+  onClearAllFilters,
+  formatFilterChipLabel,
+  clearFiltersLabel = DEFAULT_CLEAR_FILTERS_LABEL,
+  clearFiltersIcon,
+  clearColumnFilterLabel = DEFAULT_CLEAR_COLUMN_FILTER_LABEL,
+  selectAllFilterLabel = DEFAULT_SELECT_ALL_FILTER_LABEL,
+  filterSearchPlaceholder = DEFAULT_FILTER_SEARCH_PLACEHOLDER,
+  filterEmptyOptionsLabel = DEFAULT_FILTER_EMPTY_OPTIONS_LABEL,
+  filterPopoverMaxHeight = DEFAULT_FILTER_POPOVER_MAX_HEIGHT,
+  filterPopoverZIndex = DEFAULT_FILTER_POPOVER_Z_INDEX,
+  filterPopoverBgColor,
+  filterPopoverBorderColor,
+  filterPopoverTextColor,
+  filterPopoverMutedColor,
+  filterPopoverFooterBgColor,
+  filterPopoverFooterBorderColor,
+  filterOptionHoverBgColor,
+  filterOptionSelectedBgColor,
+  filterOptionSelectedTextColor,
+  filterCheckBgColor,
+  filterSelectAllColor,
+  filterClearColumnColor,
+  filterChipBgColor,
+  filterChipTextColor,
+  filterChipBorderColor,
+  clearFiltersColor,
+  filterButtonProps,
+  filterPopoverProps,
+  filterScrollBarProps,
+  filterCheckProps,
+  filterOptionButtonProps,
+  filterSearchInputProps,
+  filterSelectAllButtonProps,
+  filterClearColumnButtonProps,
+  filterChipProps,
+  clearFiltersButtonProps,
   stickyFirstColumn = false,
   stickyHeader = true,
   maxHeight = DEFAULT_MAX_HEIGHT,
@@ -106,9 +174,35 @@ const Table = ({
   const p = config.prefix;
   const resolvedEmptyMessage = emptyMessage ?? config.emptyMessage;
 
-  const handleCycleFilter = (filter) => {
-    if (!filter || !Array.isArray(filter.options) || filter.options.length === 0) return;
-    filter.onChange?.(getNextFilterValue(filter.options, filter.value));
+  const colHeader = (col) => col.header ?? col.label;
+  const colValue = (col, row) => row[col.accessor ?? col.key];
+
+  const filterDefaults = {
+    filterMode,
+    filterSelectionMode,
+    filterShowChecks,
+  };
+
+  const activeFilterChips = useMemo(
+    () => (showFilterChips ? collectActiveFilterChips(columns, colHeader, formatFilterChipLabel, filterDefaults) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [showFilterChips, columns, formatFilterChipLabel, filterMode, filterSelectionMode, filterShowChecks]
+  );
+
+  const handleRemoveFilterChip = (chipItem) => {
+    removeSingleFilterValue(chipItem.filter, chipItem.value, chipItem.isMultiple);
+  };
+
+  const handleClearAllFilters = () => {
+    if (typeof onClearAllFilters === 'function') {
+      onClearAllFilters();
+      return;
+    }
+    columns.forEach((col) => {
+      if (!col?.filter) return;
+      const { isMultiple } = resolveFilterBehavior(col.filter, filterDefaults);
+      clearColumnFilterValue(col.filter, isMultiple);
+    });
   };
 
   const toggleExpand = (key) => setExpandedKeys((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -141,8 +235,6 @@ const Table = ({
     return '';
   };
 
-  const colHeader = (col) => col.header ?? col.label;
-  const colValue = (col, row) => row[col.accessor ?? col.key];
   const cellStyle = (col) => ({
     textAlign: col.align || 'left',
     width: col.width,
@@ -150,7 +242,13 @@ const Table = ({
     maxWidth: col.width,
   });
 
-  const wrapperClassName = `${styles[config.wrapper]} ${stickyFirstColumn ? styles.stickyFirstColumn : ''} ${stickyHeader ? styles.stickyHeader : ''} ${scrollFooter ? styles.withFooter : ''} ${scrollFooter ? '' : className}`.trim();
+  const hasAnyColumnFilter = columns.some((col) => Boolean(col?.filter));
+  const hasFilterChipsBar = showFilterChips && activeFilterChips.length > 0;
+  // Mantenemos el contenedor raíz estable cuando hay columnas filtrables (aunque aún no
+  // haya filtros activos) para no desmontar/remontar la tabla ni perder el anclaje del
+  // MenuPopover cuando aparece la barra de chips al elegir el primer filtro.
+  const needsRootWrapper = scrollFooter || hasFilterChipsBar || (showFilterChips && hasAnyColumnFilter);
+  const wrapperClassName = `${styles[config.wrapper]} ${stickyFirstColumn ? styles.stickyFirstColumn : ''} ${stickyHeader ? styles.stickyHeader : ''} ${scrollFooter ? styles.withFooter : ''} ${needsRootWrapper ? '' : className}`.trim();
   const colSpan = columns.length + (expandable ? 1 : 0);
 
   const renderCell = (col, row, rowIndex) => {
@@ -301,15 +399,46 @@ const Table = ({
                     style={{ justifyContent: col.align === 'right' ? 'flex-end' : col.align === 'center' ? 'center' : 'flex-start' }}
                   >
                     <span>{colHeader(col)}</span>
-                    <Button
-                      circle
-                      size="small"
-                      variant={Button.VARIANTS.GHOST}
-                      icon={FilterIcon}
-                      color={col.filter.value ? filterActiveColor : filterIconColor}
-                      className={styles.headerFilterBtn}
-                      ToolTip={col.filter.tooltip || getFilterOptionLabel(col.filter.options, col.filter.value)}
-                      onClick={() => handleCycleFilter(col.filter)}
+                    <ColumnFilterPopover
+                      columnLabel={colHeader(col)}
+                      filter={col.filter}
+                      tableDefaults={filterDefaults}
+                      filterIcon={filterIcon}
+                      filterIconColor={filterIconColor}
+                      filterActiveColor={filterActiveColor}
+                      showFilterCount={showFilterCount}
+                      showFilterSelectAll={showFilterSelectAll}
+                      filterCountBgColor={filterCountBgColor}
+                      filterCountTextColor={filterCountTextColor}
+                      filterSearchable={filterSearchable}
+                      filterCloseOnSelect={filterCloseOnSelect}
+                      popoverBgColor={filterPopoverBgColor ?? surfaceColor}
+                      popoverBorderColor={filterPopoverBorderColor ?? borderColor}
+                      popoverTextColor={filterPopoverTextColor ?? textColor}
+                      popoverMutedColor={filterPopoverMutedColor ?? mutedTextColor}
+                      popoverFooterBgColor={filterPopoverFooterBgColor}
+                      popoverFooterBorderColor={filterPopoverFooterBorderColor}
+                      optionHoverBgColor={filterOptionHoverBgColor ?? hoverColor}
+                      optionSelectedBgColor={filterOptionSelectedBgColor}
+                      optionSelectedTextColor={filterOptionSelectedTextColor}
+                      checkBgColor={filterCheckBgColor}
+                      selectAllColor={filterSelectAllColor}
+                      clearColor={filterClearColumnColor ?? clearFiltersColor}
+                      clearColumnLabel={clearColumnFilterLabel}
+                      selectAllLabel={selectAllFilterLabel}
+                      searchPlaceholder={filterSearchPlaceholder}
+                      emptyOptionsLabel={filterEmptyOptionsLabel}
+                      popoverMaxHeight={filterPopoverMaxHeight}
+                      popoverZIndex={filterPopoverZIndex}
+                      buttonClassName={styles.headerFilterBtn}
+                      buttonProps={filterButtonProps}
+                      popoverProps={filterPopoverProps}
+                      scrollBarProps={filterScrollBarProps}
+                      checkProps={filterCheckProps}
+                      optionButtonProps={filterOptionButtonProps}
+                      searchInputProps={filterSearchInputProps}
+                      selectAllButtonProps={filterSelectAllButtonProps}
+                      clearButtonProps={filterClearColumnButtonProps}
                     />
                   </div>
                 ) : colHeader(col)}
@@ -349,22 +478,48 @@ const Table = ({
     </ScrollBar>
   );
 
-  if (!scrollFooter) return table;
+  if (!needsRootWrapper) return table;
 
   return (
     <div className={`${styles.root} ${className}`.trim()} style={themeVars}>
+      {hasFilterChipsBar && (
+        <ActiveFiltersBar
+          chips={activeFilterChips}
+          onRemoveChip={handleRemoveFilterChip}
+          onClearAll={handleClearAllFilters}
+          clearLabel={clearFiltersLabel}
+          clearIcon={clearFiltersIcon}
+          chipBgColor={
+            filterChipBgColor ??
+            (surfaceColor ? `color-mix(in srgb, ${filterActiveColor} 16%, ${surfaceColor})` : undefined)
+          }
+          chipTextColor={filterChipTextColor ?? (surfaceColor ? filterActiveColor : undefined)}
+          chipBorderColor={
+            filterChipBorderColor ??
+            (surfaceColor ? `color-mix(in srgb, ${filterActiveColor} 45%, ${borderColor || surfaceColor})` : undefined)
+          }
+          clearColor={clearFiltersColor ?? (surfaceColor ? filterActiveColor : undefined)}
+          clearHoverBgColor={hoverColor}
+          chipProps={filterChipProps}
+          clearButtonProps={clearFiltersButtonProps}
+        />
+      )}
       {table}
-      <TableScrollFooter
-        scrollAreaRef={scrollAreaRef}
-        controlsColor={scrollControlsColor}
-        leftLabel={scrollLeftLabel}
-        rightLabel={scrollRightLabel}
-        sliderLabel={scrollSliderLabel}
-      />
+      {scrollFooter && (
+        <TableScrollFooter
+          scrollAreaRef={scrollAreaRef}
+          controlsColor={scrollControlsColor}
+          leftLabel={scrollLeftLabel}
+          rightLabel={scrollRightLabel}
+          sliderLabel={scrollSliderLabel}
+        />
+      )}
     </div>
   );
 };
 
 Table.VARIANTS = { A: 'A', B: 'B', RESULTS: 'results' };
+Table.FILTER_MODES = FILTER_MODES;
+Table.FILTER_SELECTION_MODES = FILTER_SELECTION_MODES;
 
 export default Table;
