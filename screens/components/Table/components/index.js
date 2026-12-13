@@ -1,1 +1,3 @@
 export { default as ResultsTable } from './resultsTable/index';
+export { default as ColumnFilterPopover } from './ColumnFilterPopover/index';
+export { default as ActiveFiltersBar } from './ActiveFiltersBar/index';
