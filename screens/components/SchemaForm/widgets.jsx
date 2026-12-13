@@ -40,6 +40,33 @@ const inputStyleProps = (options, formContext) => {
   };
 };
 
+const firstError = (rawErrors) =>
+  Array.isArray(rawErrors) && rawErrors.length > 0 ? rawErrors[0] : undefined;
+
+function RequiredMark({ required, color }) {
+  if (!required) return null;
+  return (
+    <span className={styles.requiredMark} style={color ? { color } : undefined}>
+      **
+    </span>
+  );
+}
+
+const requiredColorProp = (options, formContext) => {
+  const color = options?.requiredColor ?? formContext?.requiredColor;
+  return color ? { requiredColor: color } : {};
+};
+
+function FieldError({ errors }) {
+  const message = firstError(errors);
+  if (!message) return null;
+  return (
+    <p className={styles.fieldError} role="alert">
+      {message}
+    </p>
+  );
+}
+
 export function TextWidget({ id, value, required, disabled, readonly, label, placeholder, rawErrors, onChange, schema, options, formContext }) {
   // rjsf resuelve EmailWidget/URLWidget/PasswordWidget por 'format' con prioridad
   // sobre el widget de 'type', así que sin este mapeo esos campos caen al widget
@@ -54,9 +81,10 @@ export function TextWidget({ id, value, required, disabled, readonly, label, pla
       label={label}
       value={value ?? ''}
       required={required}
+      {...requiredColorProp(options, formContext)}
       disabled={disabled || readonly}
       placeholder={placeholder}
-      error={rawErrors && rawErrors.length > 0 ? rawErrors[0] : undefined}
+      error={firstError(rawErrors)}
       onChange={(e) => onChange(e.target.value === '' ? undefined : e.target.value)}
     />
   );
@@ -76,9 +104,10 @@ export function NumberWidget({ id, value, required, disabled, readonly, label, p
       label={label}
       value={value ?? ''}
       required={required}
+      {...requiredColorProp(options, formContext)}
       disabled={disabled || readonly}
       placeholder={placeholder}
-      error={rawErrors && rawErrors.length > 0 ? rawErrors[0] : undefined}
+      error={firstError(rawErrors)}
       onChange={(e) => {
         const raw = e.target.value;
         onChange(raw === '' ? undefined : Number(raw));
@@ -87,16 +116,20 @@ export function NumberWidget({ id, value, required, disabled, readonly, label, p
   );
 }
 
-export function TextareaWidget({ id, value, required, disabled, readonly, label, placeholder, onChange, options, formContext }) {
+export function TextareaWidget({ id, value, required, disabled, readonly, label, placeholder, rawErrors, onChange, options, formContext }) {
   return (
     <FormTextArea
       id={id}
       {...inputStyleProps(options, formContext)}
+      {...(options?.rows ? { rows: options.rows } : {})}
+      {...(options?.maxRows ? { maxRows: options.maxRows } : {})}
       label={label}
       value={value ?? ''}
       required={required}
+      {...requiredColorProp(options, formContext)}
       disabled={disabled || readonly}
       placeholder={placeholder}
+      error={firstError(rawErrors)}
       onChange={(e) => onChange(e.target.value === '' ? undefined : e.target.value)}
     />
   );
@@ -107,7 +140,8 @@ export function TextareaWidget({ id, value, required, disabled, readonly, label,
 // Por eso el widget registrado como "CheckboxWidget" (el que rjsf usa por default
 // para todo boolean) es en realidad un Swich; quien quiera el look de checkbox
 // tachable lo pide explícito con 'ui:widget': 'ChecksWidget'.
-export function SwitchWidget({ id, value, disabled, readonly, label, options, onChange }) {
+export function SwitchWidget({ id, value, required, disabled, readonly, label, options, formContext, rawErrors, onChange }) {
+  const reqColor = options?.requiredColor ?? formContext?.requiredColor;
   const switchEl = (
     <Swich
       value={!!value}
@@ -122,55 +156,95 @@ export function SwitchWidget({ id, value, disabled, readonly, label, options, on
   // se muestra el título del campo (o options.text) en esa posición.
   const position = options?.labelPosition;
   const text = options?.text ?? label;
-  if (!position || !text) return switchEl;
-  const isColumn = position === 'top';
-  return (
+  const content = !position || !text ? (
+    required ? (
+      <div className={styles.switchRow} style={{ alignItems: 'center' }}>
+        {switchEl}
+        <RequiredMark required={required} color={reqColor} />
+      </div>
+    ) : (
+      switchEl
+    )
+  ) : (
     <div
       className={styles.switchRow}
       style={{
-        flexDirection: isColumn ? 'column' : position === 'left' ? 'row-reverse' : 'row',
-        alignItems: isColumn ? 'flex-start' : 'center',
+        flexDirection: position === 'top' ? 'column' : position === 'left' ? 'row-reverse' : 'row',
+        alignItems: position === 'top' ? 'flex-start' : 'center',
         justifyContent: position === 'left' ? 'flex-end' : undefined,
         ...(options?.textColor ? { '--schemaform-switch-text': options.textColor } : {}),
       }}
     >
-      <label htmlFor={id} className={styles.switchLabel}>{text}</label>
+      <label htmlFor={id} className={styles.switchLabel}>
+        {text}
+        <RequiredMark required={required} color={reqColor} />
+      </label>
       {switchEl}
     </div>
   );
-}
-
-export function ChecksWidget({ id, value, disabled, readonly, label, onChange }) {
   return (
-    <Checks
-      id={id}
-      label={label}
-      checked={!!value}
-      disabled={disabled || readonly}
-      onChange={() => onChange(!value)}
-    />
+    <>
+      {content}
+      <FieldError errors={rawErrors} />
+    </>
   );
 }
 
-export function SelectWidget({ id, value, disabled, readonly, label, placeholder, options, formContext, onChange }) {
+export function ChecksWidget({ id, value, required, disabled, readonly, label, options, formContext, rawErrors, onChange }) {
+  return (
+    <>
+      <Checks
+        id={id}
+        label={label}
+        checked={!!value}
+        required={required}
+        {...requiredColorProp(options, formContext)}
+        disabled={disabled || readonly}
+        onChange={() => onChange(!value)}
+      />
+      <FieldError errors={rawErrors} />
+    </>
+  );
+}
+
+export function SelectWidget({ id, value, required, disabled, readonly, label, placeholder, options, formContext, rawErrors, onChange }) {
   const enumOptions = (options?.enumOptions || []).map((opt) => ({ label: opt.label, value: opt.value }));
   return (
-    <Selector
-      id={id}
-      {...inputStyleProps(options, formContext)}
-      label={label}
-      placeholder={placeholder}
-      value={value}
-      options={enumOptions}
-      disabled={disabled || readonly}
-      onChange={(e) => onChange(e.target.value === '' ? undefined : e.target.value)}
-    />
+    <>
+      <Selector
+        id={id}
+        {...inputStyleProps(options, formContext)}
+        label={label}
+        placeholder={placeholder}
+        value={value}
+        options={enumOptions}
+        required={required}
+        {...requiredColorProp(options, formContext)}
+        disabled={disabled || readonly}
+        bgColor={options?.bgColor}
+        textColor={options?.textColor}
+        borderColor={options?.borderColor}
+        labelColor={options?.labelColor}
+        iconColor={options?.iconColor}
+        accentColor={options?.accentColor}
+        hoverColor={options?.hoverColor}
+        dropdownBgColor={options?.dropdownBgColor}
+        dropdownTextColor={options?.dropdownTextColor}
+        dropdownBorderColor={options?.dropdownBorderColor}
+        optionHoverBgColor={options?.optionHoverBgColor}
+        optionSelectedBgColor={options?.optionSelectedBgColor}
+        optionSelectedTextColor={options?.optionSelectedTextColor}
+        onChange={(e) => onChange(e.target.value === '' ? undefined : e.target.value)}
+      />
+      <FieldError errors={rawErrors} />
+    </>
   );
 }
 
-export function CheckboxesWidget({ id, value, disabled, readonly, label, options, onChange }) {
+export function CheckboxesWidget({ id, value, required, disabled, readonly, label, options, formContext, rawErrors, onChange }) {
   const enumOptions = options?.enumOptions || [];
   const selected = Array.isArray(value) ? value : [];
+  const reqColor = options?.requiredColor ?? formContext?.requiredColor;
 
   const toggle = (optValue) => {
     const next = selected.includes(optValue)
@@ -181,7 +255,12 @@ export function CheckboxesWidget({ id, value, disabled, readonly, label, options
 
   return (
     <div>
-      {label && <p className={styles.checkboxesLabel}>{label}</p>}
+      {label && (
+        <p className={styles.checkboxesLabel}>
+          {label}
+          <RequiredMark required={required} color={reqColor} />
+        </p>
+      )}
       {enumOptions.map((opt) => (
         <Checks
           key={String(opt.value)}
@@ -192,6 +271,7 @@ export function CheckboxesWidget({ id, value, disabled, readonly, label, options
           onChange={() => toggle(opt.value)}
         />
       ))}
+      <FieldError errors={rawErrors} />
     </div>
   );
 }
@@ -201,9 +281,10 @@ export function CheckboxesWidget({ id, value, disabled, readonly, label, options
 // o array de data-URLs si multiple). Reusa ImagePastePreview (el mismo chip que
 // usan PasteImageField/MultilinePlaceholder) para mostrar lo ya cargado, adaptando
 // el data-URL al formato { id, url } que ese componente espera.
-export function FileWidget({ id, value, multiple, disabled, readonly, label, onChange, options }) {
+export function FileWidget({ id, value, multiple, required, disabled, readonly, label, rawErrors, onChange, options, formContext }) {
   const inputRef = useRef(null);
   const accept = options?.accept ? String(options.accept) : undefined;
+  const reqColor = options?.requiredColor ?? formContext?.requiredColor;
   const values = Array.isArray(value) ? value : value ? [value] : [];
   const previews = values
     .filter(Boolean)
@@ -241,7 +322,12 @@ export function FileWidget({ id, value, multiple, disabled, readonly, label, onC
 
   return (
     <div>
-      {label && <p className={styles.checkboxesLabel}>{label}</p>}
+      {label && (
+        <p className={styles.checkboxesLabel}>
+          {label}
+          <RequiredMark required={required} color={reqColor} />
+        </p>
+      )}
       <input
         ref={inputRef}
         id={id}
@@ -266,6 +352,7 @@ export function FileWidget({ id, value, multiple, disabled, readonly, label, onC
         onRemove={(previewId) => removeAt(previews.findIndex((p) => p.id === previewId))}
         label="Archivo cargado"
       />
+      <FieldError errors={rawErrors} />
     </div>
   );
 }
@@ -289,10 +376,11 @@ function readFileAsDataURL(file) {
 //
 // Las opciones del grabador (límite de duración, bitrate, labels y colores) se pasan vía
 // 'ui:options' con los mismos nombres que sus props (ver AUDIO_RECORDER_OPTION_KEYS).
-export function AudioWidget({ id, value, multiple, disabled, readonly, label, onChange, options }) {
+export function AudioWidget({ id, value, multiple, required, disabled, readonly, label, rawErrors, onChange, options, formContext }) {
   const values = Array.isArray(value) ? value : value ? [value] : [];
   const locked = disabled || readonly;
   const canRecord = !locked && (multiple || values.length === 0);
+  const reqColor = options?.requiredColor ?? formContext?.requiredColor;
 
   const recorderProps = {};
   AUDIO_RECORDER_OPTION_KEYS.forEach((key) => {
@@ -314,7 +402,12 @@ export function AudioWidget({ id, value, multiple, disabled, readonly, label, on
 
   return (
     <div id={id} className={styles.audioWidget}>
-      {label && <p className={styles.checkboxesLabel}>{label}</p>}
+      {label && (
+        <p className={styles.checkboxesLabel}>
+          {label}
+          <RequiredMark required={required} color={reqColor} />
+        </p>
+      )}
 
       {values.map((dataURL, index) => (
         <div key={`${id || 'audio'}-${index}`} className={styles.audioItem}>
@@ -354,19 +447,42 @@ export function AudioWidget({ id, value, multiple, disabled, readonly, label, on
           onSend={handleSend}
         />
       )}
+      <FieldError errors={rawErrors} />
     </div>
   );
 }
 
-export function DateWidget({ label, value, required, disabled, readonly, onChange }) {
+export function DateWidget({ label, value, required, disabled, readonly, schema, options, formContext, rawErrors, onChange }) {
+  const minDate = options?.minDate ?? schema?.minDate ?? schema?.formatMinimum;
+  const maxDate = options?.maxDate ?? schema?.maxDate ?? schema?.formatMaximum;
+  const styleProps = inputStyleProps(options, formContext);
   return (
-    <CalendarPicker
-      label={label}
-      value={value ?? ''}
-      required={required}
-      disabled={disabled || readonly}
-      onChange={(e) => onChange(e.target.value || undefined)}
-    />
+    <>
+      <CalendarPicker
+        label={label}
+        value={value ?? ''}
+        required={required}
+        {...requiredColorProp(options, formContext)}
+        disabled={disabled || readonly}
+        minDate={minDate}
+        maxDate={maxDate}
+        inputVariant={styleProps.variant}
+        lineColor={styleProps.lineColor}
+        lineFocusColor={styleProps.lineFocusColor}
+        selectedVariant={options?.selectedVariant}
+        readOnly={options?.readOnly}
+        showFooter={options?.showFooter}
+        months={options?.months}
+        weekdays={options?.weekdays}
+        weekdaysAbbr={options?.weekdaysAbbr}
+        weekStartsOn={options?.weekStartsOn}
+        labels={options?.labels}
+        moonPhaseLabels={options?.moonPhaseLabels}
+        dateFormat={options?.dateFormat}
+        onChange={(e) => onChange(e.target.value || undefined)}
+      />
+      <FieldError errors={rawErrors} />
+    </>
   );
 }
 
@@ -376,21 +492,26 @@ export function DateWidget({ label, value, required, disabled, readonly, onChang
 // 'primary'|'secondary'|etc., no un hex libre) se pasa vía ui:options en el uiSchema del
 // consumidor, igual que bgColor/textColor/etc. en ColorWidget. RadioGroup ya propaga su prop
 // color a cada <Radio> hijo automáticamente, así que alcanza con pasarla una sola vez acá.
-export function RadioWidget({ id, value, disabled, readonly, label, options, onChange }) {
+export function RadioWidget({ id, value, required, disabled, readonly, label, options, formContext, rawErrors, onChange }) {
   const enumOptions = options?.enumOptions || [];
   return (
-    <RadioGroup
-      label={label}
-      name={id}
-      value={value ?? ''}
-      disabled={disabled || readonly}
-      color={options?.color}
-      onChange={(e) => onChange(e.target.value === '' ? undefined : e.target.value)}
-    >
-      {enumOptions.map((opt) => (
-        <Radio key={String(opt.value)} value={opt.value} label={opt.label} />
-      ))}
-    </RadioGroup>
+    <>
+      <RadioGroup
+        label={label}
+        name={id}
+        value={value ?? ''}
+        required={required}
+        {...requiredColorProp(options, formContext)}
+        disabled={disabled || readonly}
+        color={options?.color}
+        onChange={(e) => onChange(e.target.value === '' ? undefined : e.target.value)}
+      >
+        {enumOptions.map((opt) => (
+          <Radio key={String(opt.value)} value={opt.value} label={opt.label} />
+        ))}
+      </RadioGroup>
+      <FieldError errors={rawErrors} />
+    </>
   );
 }
 
@@ -401,18 +522,23 @@ export function RadioWidget({ id, value, disabled, readonly, label, options, onC
 // ui:options en el uiSchema del consumidor, igual que options.inputType en TextWidget o
 // options.accept en FileWidget — necesarias porque el <ColorPicker> no tiene aquí ningún
 // prop directo donde el consumidor del formulario pueda tematizarlo.
-export function ColorWidget({ label, value, disabled, readonly, onChange, options }) {
+export function ColorWidget({ label, value, required, disabled, readonly, rawErrors, onChange, options, formContext }) {
   return (
-    <ColorPicker
-      label={label}
-      value={value || undefined}
-      disabled={disabled || readonly}
-      onChange={(next) => onChange(next || undefined)}
-      bgColor={options?.bgColor}
-      textColor={options?.textColor}
-      borderColor={options?.borderColor}
-      accentColor={options?.accentColor}
-    />
+    <>
+      <ColorPicker
+        label={label}
+        value={value || undefined}
+        required={required}
+        {...requiredColorProp(options, formContext)}
+        disabled={disabled || readonly}
+        onChange={(next) => onChange(next || undefined)}
+        bgColor={options?.bgColor}
+        textColor={options?.textColor}
+        borderColor={options?.borderColor}
+        accentColor={options?.accentColor}
+      />
+      <FieldError errors={rawErrors} />
+    </>
   );
 }
 
@@ -421,22 +547,32 @@ export function ColorWidget({ label, value, disabled, readonly, onChange, option
 // (minimum/maximum/multipleOf), igual que en el range input nativo de rjsf.
 // options.accentColor (el mismo nombre que acepta <Slider>) se pasa vía ui:options en el
 // uiSchema del consumidor, igual que en ColorWidget/RadioWidget.
-export function RangeWidget({ id, value, disabled, readonly, schema, options, onChange }) {
+export function RangeWidget({ id, label, value, required, disabled, readonly, schema, options, formContext, rawErrors, onChange }) {
   const min = schema?.minimum ?? 0;
   const max = schema?.maximum ?? 100;
   const step = schema?.multipleOf ?? 1;
+  const reqColor = options?.requiredColor ?? formContext?.requiredColor;
   return (
-    <Slider
-      aria-label={id}
-      value={value ?? min}
-      min={min}
-      max={max}
-      step={step}
-      disabled={disabled || readonly}
-      showPercentage
-      accentColor={options?.accentColor}
-      onChange={(next) => onChange(next)}
-    />
+    <>
+      {label && (
+        <p className={styles.checkboxesLabel}>
+          {label}
+          <RequiredMark required={required} color={reqColor} />
+        </p>
+      )}
+      <Slider
+        aria-label={label || id}
+        value={value ?? min}
+        min={min}
+        max={max}
+        step={step}
+        disabled={disabled || readonly}
+        showPercentage
+        accentColor={options?.accentColor}
+        onChange={(next) => onChange(next)}
+      />
+      <FieldError errors={rawErrors} />
+    </>
   );
 }
 

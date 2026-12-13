@@ -41,6 +41,8 @@ const SchemaForm = ({
   transformErrors,
   showErrorList = false,
   fieldGap,
+  errorColor,
+  requiredColor,
   inputVariant,
   className = '',
   style,
@@ -50,15 +52,21 @@ const SchemaForm = ({
   // pero rjsf no le pasa formData a los widgets: se espeja acá y viaja por formContext.
   const [liveData, setLiveData] = useState(formData);
   const currentData = formData !== undefined ? formData : liveData;
+  const formStyle = {
+    ...(fieldGap ? { '--schemaform-gap': fieldGap } : {}),
+    ...(errorColor ? { '--schemaform-error-color': errorColor } : {}),
+    ...(requiredColor ? { '--schemaform-required-color': requiredColor } : {}),
+    ...style,
+  };
   return (
     <Form
-      formContext={{ formData: currentData, inputVariant }}
+      formContext={{ formData: currentData, inputVariant, requiredColor }}
       noHtml5Validate={noHtml5Validate}
       showErrorList={showErrorList}
       transformErrors={buildTransformErrors(errorMessages, transformErrors)}
       id={formId}
       className={`${styles.form} ${className}`.trim()}
-      style={fieldGap ? { '--schemaform-gap': fieldGap, ...style } : style}
+      style={Object.keys(formStyle).length > 0 ? formStyle : undefined}
       schema={schema}
       uiSchema={uiSchema}
       formData={currentData}
@@ -70,7 +78,8 @@ const SchemaForm = ({
       readonly={readonly}
       onChange={(e) => { setLiveData(e.formData); onChange?.(e.formData, e); }}
       onSubmit={(e) => onSubmit?.(e.formData, e)}
-      onError={onError}
+      // Pasar siempre una función evita que rjsf caiga a su fallback `console.error('Form validation failed', errors)`.
+      onError={(errors) => onError?.(errors)}
     >
       {children ?? (showSubmitButton && (
         <Button type="submit" variant="primary" color={Button.COLORS.PRIMARY} fullWidth>

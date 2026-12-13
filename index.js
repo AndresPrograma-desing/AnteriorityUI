@@ -74,6 +74,7 @@ export { default as QRCode } from './screens/components/QRCode/index.js';
 export { default as RenderJsonSchema } from './screens/components/RenderJsonSchema/index.js';
 export { default as SchemaForm } from './screens/components/SchemaForm/index.js';
 export { default as ScrollBar } from './screens/components/ScrollBar/index.js';
+export { default as SegmentedControl } from './screens/components/SegmentedControl/index.js';
 export { default as Sidebar } from './screens/components/Sidebar/index.js';
 export { default as Skeleton } from './screens/components/Skeleton/index.js';
 export { default as Slider } from './screens/components/Slider/index.js';

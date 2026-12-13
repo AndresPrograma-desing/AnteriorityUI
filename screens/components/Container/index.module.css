@@ -35,9 +35,39 @@
 
 /* Topbar propio del Container: ocupa todo el ancho de la tarjeta (anula el padding) y, con
    `stickyHeader`, queda fijo arriba del área con scroll mientras el contenido sube por debajo. */
-.containerCard > .header {
+.containerCard > .headerShell {
+  position: relative;
   box-sizing: border-box;
   margin: calc(var(--container-pad) * -1) calc(var(--container-pad) * -1) var(--container-pad);
+}
+
+.containerCard > .headerSticky {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.headerCollapseWrap {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  opacity: 1;
+}
+
+.headerCollapseWrapCollapsed {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.headerCollapseInner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.header {
+  box-sizing: border-box;
   padding: 12px var(--container-pad);
   background: var(--container-header-bg, var(--letter-white, #ffffff));
   color: var(--container-header-text, inherit);
@@ -45,10 +75,45 @@
   border-radius: 12px 12px 0 0;
 }
 
-.containerCard > .headerSticky {
-  position: sticky;
-  top: 0;
-  z-index: 10;
+.headerCollapseWrapCollapsed .header {
+  border-bottom-color: transparent;
+}
+
+.headerToggleSlot {
+  position: absolute;
+  top: -12px;
+  right: -12px;
+  z-index: 12;
+}
+
+.headerToggleButton {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--container-header-toggle-border, rgba(15, 23, 42, 0.12));
+  background: var(--container-header-toggle-bg, #ffffff);
+  color: var(--container-header-toggle-color, #0f172a);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(15, 23, 42, 0.08);
+  transition: background-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.headerToggleButton:hover {
+  background: var(--container-header-toggle-hover-bg, #f8fafc);
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.16), 0 2px 4px rgba(15, 23, 42, 0.08);
+}
+
+.headerToggleButton:active {
+  transform: scale(0.95);
+}
+
+.headerToggleButton:focus-visible {
+  outline: 2px solid var(--color-primary, #1976d2);
+  outline-offset: 2px;
 }
 
 /* Loader que ocupa el lugar del Stepper / formulario / paginación mientras `loading`. */

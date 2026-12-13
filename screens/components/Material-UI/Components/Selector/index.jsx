@@ -21,6 +21,17 @@ export default function Selector({
     iconColor,
     bgColor,
     borderColor,
+    hoverBorderColor,
+    labelColor,
+    placeholderColor,
+    accentColor,
+    hoverColor,
+    dropdownBgColor,
+    dropdownTextColor,
+    dropdownBorderColor,
+    optionHoverBgColor,
+    optionSelectedBgColor,
+    optionSelectedTextColor,
     lineColor,
     lineFocusColor,
     wrapOptions = false,
@@ -97,6 +108,97 @@ export default function Selector({
     const showTooltipNow = showSelectedTooltip && multiSelect && (selectedOptions?.length ?? 0) > selectedTooltipThreshold;
     const selectedLabelsText = (selectedOptions ?? []).map((opt) => opt.label).join(', ');
 
+    // En outlined/underline las props principales (bgColor, textColor, borderColor) también
+    // tematizan el desplegable para que no quede blanco sobre fondos oscuros. En variant="flat"
+    // (usado como badge/pill de color en tablas) el desplegable solo se recolorea si se pasan
+    // props explícitas de dropdown/hover/accent.
+    const resolvedLabelColor = labelColor ?? (!isFlat && (bgColor || textColor) ? textColor : undefined);
+    const resolvedFocusColor = lineFocusColor ?? accentColor;
+    const resolvedIconColor = iconColor ?? (!isFlat ? textColor : undefined);
+    const resolvedDropdownBg = dropdownBgColor ?? (!isFlat ? bgColor : undefined);
+    const resolvedDropdownText = dropdownTextColor ?? (!isFlat ? textColor : undefined);
+    const resolvedDropdownBorder = dropdownBorderColor ?? (!isFlat ? borderColor : undefined);
+    const resolvedOptionHoverBg =
+        optionHoverBgColor ??
+        hoverColor ??
+        (resolvedDropdownBg ? 'color-mix(in srgb, currentColor 10%, transparent)' : undefined);
+    const resolvedOptionSelectedBg =
+        optionSelectedBgColor ??
+        (accentColor
+            ? `color-mix(in srgb, ${accentColor} 18%, transparent)`
+            : resolvedDropdownBg
+                ? 'color-mix(in srgb, currentColor 16%, transparent)'
+                : undefined);
+    const resolvedOptionSelectedHoverBg =
+        optionSelectedBgColor ??
+        (accentColor
+            ? `color-mix(in srgb, ${accentColor} 26%, transparent)`
+            : resolvedOptionHoverBg);
+    const resolvedOptionSelectedText =
+        optionSelectedTextColor ?? accentColor ?? resolvedDropdownText;
+
+    const inputThemeSx = {
+        ...(bgColor ? { '& .MuiInputBase-root': { backgroundColor: bgColor } } : {}),
+        ...(textColor ? { '& .MuiInputBase-input': { color: textColor } } : {}),
+        ...((placeholderColor || resolvedLabelColor) ? {
+            '& .MuiInputBase-input::placeholder': {
+                color: placeholderColor || resolvedLabelColor,
+                opacity: placeholderColor ? 1 : 0.65,
+            },
+        } : {}),
+        ...(resolvedLabelColor ? {
+            '& .MuiInputLabel-root': { color: resolvedLabelColor },
+            '& .MuiInputLabel-root.Mui-focused': { color: resolvedFocusColor || resolvedLabelColor },
+        } : resolvedFocusColor && !isUnderline ? {
+            '& .MuiInputLabel-root.Mui-focused': { color: resolvedFocusColor },
+        } : {}),
+        ...(!isUnderline && (borderColor || hoverBorderColor || resolvedFocusColor) ? {
+            ...(borderColor ? { '& .MuiOutlinedInput-notchedOutline': { borderColor } } : {}),
+            ...((hoverBorderColor || borderColor) ? {
+                '& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline': {
+                    borderColor: hoverBorderColor || borderColor,
+                },
+            } : {}),
+            ...((resolvedFocusColor || borderColor) ? {
+                '& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                    borderColor: resolvedFocusColor || borderColor,
+                },
+            } : {}),
+        } : {}),
+        ...(isUnderline ? underlineSx(lineColor ?? borderColor, resolvedFocusColor) : {}),
+    };
+
+    const paperSx = {
+        ...(!wrapOptions ? { width: 'max-content', minWidth: '100%', maxWidth: 'min(90vw, 480px)' } : {}),
+        ...(resolvedDropdownBg ? { backgroundColor: resolvedDropdownBg } : {}),
+        ...(resolvedDropdownText ? {
+            color: resolvedDropdownText,
+            '& .MuiAutocomplete-noOptions': { color: resolvedDropdownText },
+        } : {}),
+        ...(resolvedDropdownBorder ? { border: `1px solid ${resolvedDropdownBorder}` } : {}),
+    };
+
+    const listboxColorSx = {
+        ...(resolvedDropdownText ? {
+            '& .MuiAutocomplete-option': { color: resolvedDropdownText },
+        } : {}),
+        ...(resolvedOptionHoverBg ? {
+            '&& .MuiAutocomplete-option:hover, && .MuiAutocomplete-option.Mui-focused': {
+                backgroundColor: resolvedOptionHoverBg,
+            },
+        } : {}),
+        ...((resolvedOptionSelectedBg || resolvedOptionSelectedText) ? {
+            '&& .MuiAutocomplete-option[aria-selected="true"]': {
+                ...(resolvedOptionSelectedBg ? { backgroundColor: resolvedOptionSelectedBg } : {}),
+                ...(resolvedOptionSelectedText ? { color: resolvedOptionSelectedText } : {}),
+            },
+            '&& .MuiAutocomplete-option[aria-selected="true"]:hover, && .MuiAutocomplete-option[aria-selected="true"].Mui-focused': {
+                ...(resolvedOptionSelectedHoverBg ? { backgroundColor: resolvedOptionSelectedHoverBg } : {}),
+                ...(resolvedOptionSelectedText ? { color: resolvedOptionSelectedText } : {}),
+            },
+        } : {}),
+    };
+
     const autocomplete = (
         <Autocomplete
             id={id}
@@ -137,7 +239,7 @@ export default function Selector({
                         '& .MuiAutocomplete-inputRoot': { flexWrap: 'nowrap', overflow: 'hidden', minWidth: 0 },
                         '& .MuiChip-root': { maxWidth: '100%', minWidth: 0 },
                     } : {}),
-                    ...(isUnderline ? underlineSx(lineColor, lineFocusColor) : {}),
+                    ...inputThemeSx,
                 }}
             style={style}
             className={className}
@@ -170,10 +272,9 @@ export default function Selector({
                 // Sin wrapOptions el listado toma el ancho de su contenido y las opciones no hacen
                 // salto de línea, pero nunca más angosto que el input (minWidth 100% del popper, que mide
                 // lo mismo que el campo): un selector ancho tiene un desplegable igual de ancho.
-                paper: wrapOptions ? undefined : {
-                    sx: { width: 'max-content', minWidth: '100%', maxWidth: 'min(90vw, 480px)' }
-                },
-                popupIndicator: iconColor ? { sx: { color: iconColor } } : undefined,
+                paper: Object.keys(paperSx).length > 0 ? { sx: paperSx } : undefined,
+                popupIndicator: resolvedIconColor ? { sx: { color: resolvedIconColor } } : undefined,
+                clearIndicator: resolvedIconColor ? { sx: { color: resolvedIconColor } } : undefined,
                 chip: (chipBgColor || chipTextColor || chipIconColor) ? {
                     sx: {
                         ...(chipBgColor ? { backgroundColor: chipBgColor } : {}),
@@ -189,12 +290,14 @@ export default function Selector({
                         sx: {
                             scrollbarWidth: 'none',
                             msOverflowStyle: 'none',
-                            '&::-webkit-scrollbar': { display: 'none' }
+                            '&::-webkit-scrollbar': { display: 'none' },
+                            ...listboxColorSx,
                         }
                     }
                     : {
                         className: styles.listbox,
-                        style: scrollbarColor ? { '--selector-scrollbar-thumb': scrollbarColor } : undefined
+                        style: scrollbarColor ? { '--selector-scrollbar-thumb': scrollbarColor } : undefined,
+                        ...(Object.keys(listboxColorSx).length > 0 ? { sx: listboxColorSx } : {}),
                     }
             }}
             renderOption={(props, option, { selected }) => (

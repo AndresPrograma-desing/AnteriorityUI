@@ -281,3 +281,57 @@ export const AbovePageOverlay = {
     popperZIndex: 1000000,
   },
 };
+
+// Tema oscuro completo: tanto el campo como el listado desplegable (Paper,
+// opciones, hover y opción seleccionada) toman la paleta sin quedar en blanco.
+export const DarkTheme = {
+  render: (args) => (
+    <div style={{ padding: '1.5rem', background: '#0f172a', borderRadius: 12, maxWidth: 340 }}>
+      <ControlledTemplate {...args} />
+    </div>
+  ),
+  args: {
+    label: 'Año',
+    options: [
+      { value: '2026', label: '2026' },
+      { value: '2025', label: '2025' },
+      { value: '2024', label: '2024' },
+      { value: '2023', label: '2023' },
+    ],
+    value: '2026',
+    bgColor: '#0f172a',
+    textColor: '#f8fafc',
+    labelColor: '#94a3b8',
+    borderColor: '#334155',
+    iconColor: '#94a3b8',
+    accentColor: '#38bdf8',
+    hoverColor: '#1e293b',
+    placeholder: 'Selecciona un año',
+  },
+};
+
+// Override granular del desplegable separado del campo (dropdownBgColor,
+// optionHoverBgColor, optionSelectedBgColor y optionSelectedTextColor).
+export const CustomDropdownColors = {
+  render: (args) => <ControlledTemplate {...args} />,
+  args: {
+    label: 'Categoría',
+    options: [
+      { value: 'general', label: 'General' },
+      { value: 'soporte', label: 'Soporte' },
+      { value: 'ventas', label: 'Ventas' },
+    ],
+    value: 'soporte',
+    bgColor: '#fdfaf6',
+    textColor: '#3b2f2f',
+    labelColor: '#785a44',
+    borderColor: '#d6bfa0',
+    iconColor: '#785a44',
+    accentColor: '#b45309',
+    dropdownBgColor: '#fffbf5',
+    dropdownBorderColor: '#d6bfa0',
+    optionHoverBgColor: '#f5ede3',
+    optionSelectedBgColor: 'rgba(180, 83, 9, 0.16)',
+    optionSelectedTextColor: '#92400e',
+  },
+};

@@ -27,6 +27,8 @@ const MultilinePlaceholder = forwardRef(({
   size = "small",
   fullWidth = true,
   placeholder,
+  required,
+  requiredColor = 'red',
   bgColor,
   lineColor,
   lineFocusColor,
@@ -44,6 +46,12 @@ const MultilinePlaceholder = forwardRef(({
   ...props
 }, ref) => {
   const formattedLabel = typeof label === 'string' ? formatHighlightedText(label) : label;
+  const displayLabel = formattedLabel ? (
+    <span>
+      {formattedLabel}
+      {required && <span style={{ color: requiredColor, marginLeft: '4px' }}>**</span>}
+    </span>
+  ) : undefined;
   const displayHelperText = typeof helperText === 'string' ? formatHighlightedText(helperText) : helperText;
 
   const { onPaste: handleImagePaste, previews, clearPreview } = usePasteImage({
@@ -65,7 +73,7 @@ const MultilinePlaceholder = forwardRef(({
   return (
     <div className={wrapperClassName || undefined} style={wrapperStyle}>
       <MuiTextField
-        label={formattedLabel}
+        label={displayLabel}
         value={value}
         onChange={onChange}
         error={!!error}
