@@ -13,6 +13,8 @@ const ColorPicker = ({
     label,
     ariaLabel,
     disabled = false,
+    required = false,
+    requiredColor = 'red',
     placement = 'bottom-start',
     labels,
     className = '',
@@ -35,7 +37,12 @@ const ColorPicker = ({
 
     return (
         <div className={`${styles.root} ${className}`} style={cssVars}>
-            {label && <span className={styles.label}>{label}</span>}
+            {label && (
+                <span className={styles.label}>
+                    {label}
+                    {required && <span style={{ color: requiredColor, marginLeft: '4px' }}>**</span>}
+                </span>
+            )}
             <button
                 aria-expanded={open}
                 aria-haspopup="dialog"

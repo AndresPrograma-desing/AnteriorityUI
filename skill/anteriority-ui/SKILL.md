@@ -69,12 +69,13 @@ import Button, { VARIANTS, SIZES, COLORS } from 'anteriority-ui/screens/componen
 
 ```jsx
 import { Home, Bell, Search } from 'anteriority-ui/lucide';           // lucide-react completo
+import { ArchiveIcon, BellIcon } from 'anteriority-ui/lucide-animated'; // lucide-animated (469 íconos con motion)
 import { findIcons } from 'anteriority-ui/common/icons';              // buscar en react-icons
 ```
 
 **Nombres que no son el nombre de la carpeta:**
 - `Avatar` (barrel) = avatar nativo sin MUI. `ProfileAvatar` = avatar del menú de usuario (`Profile/Avatar`). No los confundas.
-- `CalendarComponent` = selector de fecha con modal. `CalendarPicker` = otro selector con dos variantes. Revisá la doc antes de elegir.
+- `CalendarComponent` = alias/wrapper de compatibilidad sobre `CalendarPicker`. Ambos comparten la misma implementación.
 - `Barnner` se escribe así (con doble "n"), es el nombre real exportado.
 - `FormControls` no tiene default export: importá `FormCard`, `FormInput` o `FormTextArea` por nombre.
 
@@ -113,6 +114,7 @@ Nombres exactos del barrel.
 
 **Botones y acciones**
 - `Button` — botón del sistema: `variant`, `size`, `loading`, `circle`, `icon`, tooltip integrado.
+- `SegmentedControl` — selector segmentado tipo pastilla (`radiogroup` accesible) para alternar entre opciones (vistas, unidades de tiempo, filtros rápidos), con íconos, tamaños y colores por prop.
 - `PlaceholderButton` — campo (numérico/texto/multilínea) + botón de guardado con estados.
 - `KeyboardShortcut` — asigna un atajo global a cualquier `children` sin agregar markup.
 - `CopyText` — texto con click-to-copy. `BlueLink` — enlace azul (externo o `navigate`).
@@ -171,6 +173,7 @@ Nombres exactos del barrel.
 - `IconCatalog` — página para buscar y copiar nombres de íconos.
 - `findIcons` — busca un término en todos los packs de react-icons.
 - `lucide` — `anteriority-ui/lucide` re-exporta lucide-react completo.
+- `lucide-animated` — `anteriority-ui/lucide-animated` expone 469 íconos animados de Lucide con `motion` (sin instalar `motion` ni `shadcn`).
 
 **Otros**
 - `DesplegablePanel` — fila expandible tipo acordeón.

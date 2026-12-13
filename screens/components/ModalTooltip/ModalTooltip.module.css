@@ -3,10 +3,11 @@
 }
 
 .tooltip {
-  position: absolute;
+  position: fixed;
   z-index: 99999;
   width: max-content;
-  max-width: 320px;
+  max-width: min(320px, calc(100vw - 16px));
+  box-sizing: border-box;
   background-color: var(--modaltooltip-bg, #0f172a); /* Slate 900 */
   color: var(--modaltooltip-text, #f8fafc);
   padding: 6px 12px;
@@ -14,52 +15,88 @@
   font-size: 12px;
   font-weight: 500;
   line-height: 1.4;
+  overflow-wrap: break-word;
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.25), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--modaltooltip-border, rgba(255, 255, 255, 0.1));
   pointer-events: none;
+}
+
+.measuring {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.ready {
+  visibility: visible;
   animation: tooltipFadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Posicionamiento y Transformaciones */
-.top {
-  transform: translate(-50%, -100%);
-}
-
-.bottom {
-  transform: translate(-50%, 0);
-}
-
-/* Flecha direccional */
+/* Origen de animación y flecha direccional */
 .arrow {
   position: absolute;
   width: 8px;
   height: 8px;
+  box-sizing: border-box;
   background-color: var(--modaltooltip-bg, #0f172a);
   transform: rotate(45deg);
-  left: 50%;
-  margin-left: -4px;
+}
+
+.top {
+  transform-origin: var(--modaltooltip-arrow-offset, 50%) bottom;
 }
 
 .top .arrow {
-  bottom: -4px;
-  border-right: 1px solid rgba(255, 255, 255, 0.1);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  bottom: -5px;
+  left: var(--modaltooltip-arrow-offset, 50%);
+  margin-left: -4px;
+  border-right: 1px solid var(--modaltooltip-border, rgba(255, 255, 255, 0.1));
+  border-bottom: 1px solid var(--modaltooltip-border, rgba(255, 255, 255, 0.1));
+}
+
+.bottom {
+  transform-origin: var(--modaltooltip-arrow-offset, 50%) top;
 }
 
 .bottom .arrow {
-  top: -4px;
-  border-left: 1px solid rgba(255, 255, 255, 0.1);
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  top: -5px;
+  left: var(--modaltooltip-arrow-offset, 50%);
+  margin-left: -4px;
+  border-left: 1px solid var(--modaltooltip-border, rgba(255, 255, 255, 0.1));
+  border-top: 1px solid var(--modaltooltip-border, rgba(255, 255, 255, 0.1));
+}
+
+.left {
+  transform-origin: right var(--modaltooltip-arrow-offset, 50%);
+}
+
+.left .arrow {
+  right: -5px;
+  top: var(--modaltooltip-arrow-offset, 50%);
+  margin-top: -4px;
+  border-top: 1px solid var(--modaltooltip-border, rgba(255, 255, 255, 0.1));
+  border-right: 1px solid var(--modaltooltip-border, rgba(255, 255, 255, 0.1));
+}
+
+.right {
+  transform-origin: left var(--modaltooltip-arrow-offset, 50%);
+}
+
+.right .arrow {
+  left: -5px;
+  top: var(--modaltooltip-arrow-offset, 50%);
+  margin-top: -4px;
+  border-bottom: 1px solid var(--modaltooltip-border, rgba(255, 255, 255, 0.1));
+  border-left: 1px solid var(--modaltooltip-border, rgba(255, 255, 255, 0.1));
 }
 
 /* Animación de entrada con Scale suave */
 @keyframes tooltipFadeIn {
   from {
     opacity: 0;
-    scale: 0.92;
+    transform: scale(0.92);
   }
   to {
     opacity: 1;
-    scale: 1;
+    transform: scale(1);
   }
 }

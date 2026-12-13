@@ -10,6 +10,8 @@ export default function PermissionCheckboxItem({
   checked,
   onChange,
   disabled,
+  required = false,
+  requiredColor = 'red',
   checkedBgColor,
   labelColor,
   checkedLabelColor,
@@ -63,7 +65,10 @@ export default function PermissionCheckboxItem({
       )}
 
       {!iconOnly && label && (
-        <span className={styles.label}>{label}</span>
+        <span className={styles.label}>
+          {label}
+          {required && <span style={{ color: requiredColor, marginLeft: '4px' }}>**</span>}
+        </span>
       )}
     </ButtonBase>
   );

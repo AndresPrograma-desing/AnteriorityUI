@@ -685,16 +685,18 @@ import Button, { VARIANTS, SIZES, COLORS } from '../Button'; // export default +
 
 ### CalendarComponent
 
-Selector de fecha con `TextField` (Material-UI) como disparador y un calendario propio en un modal/backdrop, con selectores rápidos de mes/año.
+Alias/wrapper de compatibilidad sobre `CalendarPicker`. Expone exactamente el mismo calendario actualizado (edición manual de fecha, selector `Mes`/`Año` con `SegmentedControl` y avance continuo al mantener presionado, `minDate`/`maxDate`, soporte completo de idiomas por props, posicionamiento adaptativo en portal, `inputVariant`/`selectedVariant`, `showFooter=false` por defecto y tematización completa por props).
 
 **Import:**
 ```jsx
+import { CalendarComponent } from 'anteriority-ui';
+// o subpath:
 import CustomDatePicker from '../CalendarComponent/CustomDatePicker'; // export default
 ```
 
 **Uso básico:**
 ```jsx
-<CustomDatePicker
+<CalendarComponent
   label="Fecha de nacimiento"
   name="birthDate"
   value={birthDate}
@@ -704,30 +706,23 @@ import CustomDatePicker from '../CalendarComponent/CustomDatePicker'; // export 
 
 **Props:**
 
-| Prop | Tipo | Default | Descripción |
-|---|---|---|---|
-| `label` | string | — | Label del `TextField` |
-| `name` | string | — | Nombre usado en el evento sintético `onChange` |
-| `value` | string (`YYYY-MM-DD`) \| Date | — | Fecha seleccionada |
-| `onChange` | function | — | Recibe un evento `{ target: { name, value, type: 'date' } }` |
-| `required` | boolean | `false` | Marca el campo como requerido |
-| `disabled` | boolean | `false` | Deshabilita la apertura del calendario |
-| `selectedColor` | string | — | Color del día seleccionado (`--cdp-selected`) |
-| `accentColor` | string | — | Color de acento del calendario (`--cdp-accent`) |
+Acepta y reenvía todas las props de [`CalendarPicker`](#calendarpicker), manteniendo compatibilidad total con la interfaz previa (`label`, `name`, `value`, `onChange`, `required`, `disabled`, `selectedColor`, `accentColor`, `className`, `style`).
 
 **Ejemplos:**
 ```jsx
-<CustomDatePicker
+<CalendarComponent
   label="Fecha de la cita"
   name="appointmentDate"
-  value="2024-06-15"
+  value="2026-06-15"
+  minDate="2026-06-01"
+  maxDate="2026-06-30"
   onChange={handleChange}
 />
 
-<CustomDatePicker label="Fecha bloqueada" name="disabledDate" value="2024-01-01" disabled onChange={handleChange} />
+<CalendarComponent label="Fecha bloqueada" name="disabledDate" value="2026-01-01" disabled onChange={handleChange} />
 ```
 
-**Notas:** El valor se emite siempre como string `YYYY-MM-DD`. Incluye botones internos "Borrar" y "Hoy". Depende de `date-fns` (locale `es`) y del `TextField` de Material-UI del sistema.
+**Notas:** Comparte la misma implementación que `CalendarPicker` (sin código duplicado). El valor se emite como string `YYYY-MM-DD` (o `{ start, end }` cuando se pasa `range`). Ver la tabla completa de props y colores en [CalendarPicker](#calendarpicker).
 
 ---
 
@@ -773,10 +768,29 @@ import CalendarPicker from '../CalendarPicker/index'; // export default
 | `value` | string (`YYYY-MM-DD`) \| Date | — | Fecha seleccionada (modo simple). Ignorado si `range` es `true`. |
 | `onChange` | function | — | Recibe un evento `{ target: { name, value, type } }`. `type` es `'date'` en modo simple o `'date-range'` en modo rango. |
 | `required` | boolean | `false` | Marca el campo como requerido (solo `variant="popover"`) |
-| `disabled` | boolean | `false` | Deshabilita la apertura del calendario (solo `variant="popover"`) |
-| `showFooter` | boolean | `false` | Solo `variant="popover"`. Muestra el footer con los botones "Borrar" (limpia el valor) y "Hoy" (selecciona la fecha actual) debajo del grid de días. Es opt-in: si no se pasa, el popover solo muestra el calendario, sin esos controles. |
-| `defaultOpen` | boolean | `false` | Solo `variant="popover"`. El calendario nace abierto (útil cuando el picker se monta justo para elegir una fecha, ej. al editar una celda). |
+| `requiredColor` | string | `'red'` | Color del indicador `**` cuando `required` es `true` (solo `variant="popover"`) |
+| `disabled` | boolean | `false` | Deshabilita la edición y la apertura del calendario (solo `variant="popover"`) |
+| `readOnly` | boolean | `false` | Solo `variant="popover"`. Si es `true`, desactiva la escritura manual en el input dejando solo la selección desde el calendario. Por defecto (`false`) se puede escribir la fecha manualmente respetando `dateFormat` (y `minDate`/`maxDate`). |
+| `inputVariant` | `'outlined' \| 'underline' \| 'standard' \| 'filled'` | `'outlined'` | Solo `variant="popover"`. Variante visual del `TextField` disparador (`'outlined'` con caja, `'underline'` solo línea inferior sin caja, etc.). En `SchemaForm`, `DateWidget` hereda `inputVariant` automáticamente. |
+| `lineColor` | string | — | Color de la línea inferior en reposo cuando `inputVariant="underline"`. |
+| `lineFocusColor` | string | — | Color de la línea inferior y label al enfocar cuando `inputVariant="underline"`. |
+| `selectedVariant` | `'filled' \| 'outline'` | `'filled'` | Estilo visual del día seleccionado (y extremos del rango) en `variant="popover"`: `'filled'` (círculo sólido) o `'outline'` (contorno sin relleno). |
+| `minDate` | string (`YYYY-MM-DD`) \| Date | — | Fecha mínima seleccionable. Bloquea días, meses y años anteriores, deshabilita navegación hacia atrás y el botón "Hoy" si hoy está fuera de rango, y abre el calendario en `minDate` si no hay valor seleccionado y hoy es anterior. |
+| `maxDate` | string (`YYYY-MM-DD`) \| Date | — | Fecha máxima seleccionable. Bloquea días, meses y años posteriores, deshabilita navegación hacia adelante y el botón "Hoy" si hoy está fuera de rango, y abre el calendario en `maxDate` si no hay valor seleccionado y hoy es posterior. |
+| `months` | `string[]` (12) | `MONTHS` (es) | Nombres de los 12 meses (enero→diciembre) para cambiar idioma en header, selector de mes y vista inline. |
+| `weekdays` | `string[]` (7) | `WEEKDAYS` (`['L'..'D']`) | Etiquetas cortas de los 7 días de la semana en el encabezado de `variant="popover"`. |
+| `weekdaysAbbr` | `string[]` (7) | `WEEKDAYS_ABBR` (`['Lun'..'Dom']`) | Etiquetas abreviadas de los 7 días en el encabezado de `variant="inline"` (si no se pasa pero sí `weekdays`, hereda `weekdays`). |
+| `weekStartsOn` | `0 \| 1 \| 2 \| 3 \| 4 \| 5 \| 6` | `1` (lunes) | Día de inicio de semana (`0` = domingo, `1` = lunes); alinear con el orden de `weekdays`/`weekdaysAbbr`. |
+| `labels` | `object` | `DEFAULT_LABELS` (es) | Textos configurables para i18n: `{ month, year, clear, today, confirm, rangeStart, rangeEnd, placeholder, rangePlaceholder, prevMonth, nextMonth, prevYear, nextYear }`. |
+| `moonPhaseLabels` | `object \| string[]` | `MOON_PHASES` (es) | Textos alternativos para las 8 fases lunares (por clave `new`, `full`, etc. o array de 8 strings). |
+| `dateFormat` | `string` | `'dd/MM/yyyy'` | Formato de visualización (`date-fns`) de la fecha en el input y tooltips de fase lunar. |
+| `showFooter` | boolean | `false` | Solo `variant="popover"`. Muestra el footer con los botones "Borrar" (limpia el valor) y "Hoy" (selecciona la fecha actual) debajo del grid de días. Por defecto es `false`. |
+| `open` | boolean | — | Solo `variant="popover"`. Controla el estado abierto/cerrado desde afuera (modo controlado, combinar con `onOpenChange`). |
+| `defaultOpen` | boolean | `false` | Solo `variant="popover"`. El calendario nace abierto en modo no controlado (útil cuando el picker se monta justo para elegir una fecha, ej. al editar una celda). |
+| `onOpenChange` | `function(nextOpen: boolean)` | — | Solo `variant="popover"`. Se dispara cuando el calendario se abre o se cierra. |
 | `onClose` | function | — | Solo `variant="popover"`. Se llama cuando el calendario se cierra (al elegir un día, con Escape o al hacer click afuera). |
+| `trigger` | `ReactNode \| function({ isOpen, open, close, toggle, displayText, disabled, value }) => ReactNode` | — | Solo `variant="popover"`. Reemplaza al `TextField` por un disparador personalizado (un `Button`, botón de ícono, badge o render-prop) y ancla el popover adaptativo a ese elemento. Si es un nodo JSX, el click alterna la apertura automáticamente; si es función, el consumidor conecta `toggle`/`open`/`close`. |
+| `children` | `ReactNode \| function(...) => ReactNode` | — | Alias de `trigger` para escribir `<CalendarPicker ...><Button ... /></CalendarPicker>` o render-prop como hijo directo. |
 | `range` | boolean | `false` | Activa selección de rango. `value`/`onChange` pasan a usar `{ start, end }` (strings `YYYY-MM-DD`) en vez de una fecha suelta. Funciona igual en ambas variantes. |
 | `inputSx` | object | — | `sx` custom pasado al `TextField` interno (solo `variant="popover"`) |
 | `renderDay` | `function(date: Date) => ReactNode` | — | Solo `variant="inline"`. Contenido custom por celda (ej. eventos/citas de ese día + acciones). Si no se pasa, la celda entera es un único `Button` de la librería (click selecciona el día); si se pasa, la celda es un contenedor y solo el número de día es un `Button` circular aparte (un `<button>` no puede contener otro `<button>`, así que el contenido de `renderDay` puede incluir sus propios `Button`s — ver ejemplo). |
@@ -784,26 +798,80 @@ import CalendarPicker from '../CalendarPicker/index'; // export default
 | `showHolidays` | boolean | `Boolean(country)` | Marca los días con feriado/efeméride. Por default se activa solo si se pasó `country`. Funciona en ambas variantes (ver nota sobre cómo se ve en cada una). |
 | `extraHolidays` | `{ [yyyy-MM-dd]: string \| {label, type} \| Array<...> }` | — | Feriados/efemérides custom que `date-holidays` no cubre (ej. una efeméride internacional puntual), combinados con los oficiales de `country`. Funciona en ambas variantes. |
 | `showMoonPhases` | boolean | `false` | Marca los días con un ícono de fase lunar (react-icons/wi), calculada por ciclo sinódico (±1 día de margen). Funciona en ambas variantes. |
-| `selectedColor` | string | — | Color del día seleccionado (y de los extremos/relleno del rango) (`--cp-selected`) |
-| `accentColor` | string | — | Color de acento / botón "Hoy" (`--cp-accent`) |
-| `holidayBorderColor` | string | `#ef4444` (rojo) | Color del anillo/borde que marca la celda de un día con feriado/efeméride, en ambas variantes (`--cp-agenda-holiday-border` en inline, `--cp-holiday-border` en popover). Tiene un default visible (no solo el fallback del token CSS) porque el borde debe marcarse incluso sin personalizar nada. |
-| `moonPhaseColor` | string | — | Color del ícono/punto de fase lunar, en ambas variantes (`--cp-agenda-moon` en inline, `--cp-moon-dot` en popover). |
+| `selectedColor` | string | `#6366f1` / `#0ea5e9` | Fondo del día seleccionado, extremos del rango y botón Confirmar (`--cp-selected`). |
+| `selectedTextColor` | string | `#ffffff` | Color del texto del día seleccionado y del botón Confirmar (`--cp-selected-text`). |
+| `rangeBgColor` | string | derivado de `selectedColor` | Fondo de los días intermedios en modo `range` (`--cp-range-bg`). |
+| `rangeTextColor` | string | `inherit` | Color de texto de los días intermedios en modo `range` (`--cp-range-text`). |
+| `accentColor` | string | `#6366f1` | Color de acento (día "Hoy", botón "Hoy", opción activa de `SegmentedControl`, chevron abierto) (`--cp-accent`). |
+| `todayColor` | string | `accentColor` / `selectedColor` | Color del número del día actual ("Hoy") (`--cp-today-color`). |
+| `todayBgColor` | string | `transparent` / tintado en inline | Color de fondo del número del día actual ("Hoy") (`--cp-today-bg`). |
+| `bgColor` | string | `#ffffff` | Fondo del calendario en ambas variantes (`popover` e `inline`) (`--cp-bg` / `--cp-agenda-bg`). También sirve de fallback para `activeBgColor` de `SegmentedControl` y `bgColor` de los `Selector`. |
+| `borderColor` | string | `#e2e8f0` | Borde exterior del popover / contenedor inline y fallback de bordes internos (`--cp-border` / `--cp-agenda-border`). |
+| `textColor` | string | `#1e293b` / `#0f172a` | Color de texto principal en ambas variantes (`--cp-text` / `--cp-agenda-text`). |
+| `headerTextColor` | string | `textColor` | Color del título de mes/año en el encabezado (`--cp-header-text`). |
+| `mutedColor` | string | `#94a3b8` / `#475569` | Color secundario (año en agenda, chevron, hint de rango, fallback de días fuera de mes/deshabilitados e íconos de `Selector`) (`--cp-muted` / `--cp-agenda-muted`). |
+| `mutedBgColor` | string | `#fafbfc` / `#f1f5f9` | Fondo secundario (celdas fuera de mes en inline y fallback del fondo de pista de `SegmentedControl`) (`--cp-muted-bg` / `--cp-agenda-muted-bg`). |
+| `hoverColor` | string | `#f1f5f9` / `#f8fafc` | Fondo hover de días, título y botones (`--cp-hover-bg` / `--cp-agenda-hover`). |
+| `weekdayColor` | string | `#334155` | Color del texto del encabezado de días de la semana (`--cp-weekday-color`). |
+| `weekdayBgColor` | string | `#f1f5f9` | Color de fondo del encabezado de días de la semana (`--cp-weekday-bg`). |
+| `dayTextColor` | string | `textColor` (`#334155`) | Color específico de los números de días del mes actual (`--cp-day-color`). |
+| `dayHoverTextColor` | string | `textColor` (`#0f172a`) | Color del número al pasar el mouse sobre un día (`--cp-day-hover-color`). |
+| `otherMonthColor` | string | `mutedColor` (`#e2e8f0` / `#cbd5e1`) | Color de los números de días pertenecientes al mes anterior/siguiente (`--cp-other-month-color`). |
+| `disabledDayColor` | string | `mutedColor` (`#cbd5e1`) | Color de los días bloqueados por `minDate`/`maxDate` (`--cp-disabled-day-color`). |
+| `footerBorderColor` | string | `borderColor` (`#f1f5f9`) | Color de la línea divisoria superior del footer en `variant="popover"` (`--cp-footer-border`). |
+| `navButtonColor` | string | `inherit` (`textColor`) | Color de ícono/texto de los botones de navegación `<` / `>` (y botón "Hoy" de agenda si no se pasa `todayButtonColor`). |
+| `navButtonBgColor` | string | `transparent` | Color de fondo de los botones de navegación `<` / `>`. |
+| `navButtonHoverBgColor` | string | `hoverColor` | Color de fondo al hacer hover en los botones de navegación `<` / `>`. |
+| `clearButtonColor` | string | `inherit` | Color del botón "Borrar" del footer (`variant="popover"`). |
+| `todayButtonColor` | string | `accentColor` (popover) / `navButtonColor` (inline) | Color del botón "Hoy". |
+| `confirmButtonColor` | string | `selectedColor` | Fondo del botón "Confirmar Selección" del panel de Mes/Año (`variant="popover"`). |
+| `confirmButtonTextColor` | string | `selectedTextColor` (`#ffffff`) | Color de texto del botón "Confirmar Selección". |
+| `segmentedBgColor` | string | `mutedBgColor` (`#f1f5f9`) | Color de fondo de la pista del `SegmentedControl` (Mes / Año). |
+| `segmentedBorderColor` | string | `'transparent'` | Color del borde exterior del `SegmentedControl`. |
+| `segmentedActiveBgColor` | string | `bgColor` (`#ffffff`) | Fondo de la pastilla activa del `SegmentedControl`. |
+| `segmentedActiveBorderColor` | string | `borderColor` (`#e2e8f0`) | Borde de la pastilla activa del `SegmentedControl`. |
+| `segmentedTextColor` | string | `mutedColor` (`#475569`) | Color de texto de las opciones inactivas del `SegmentedControl`. |
+| `segmentedHoverTextColor` | string | `textColor` (`#0f172a`) | Color de texto al pasar el mouse en el `SegmentedControl`. |
+| `segmentedActiveTextColor` | string | `accentColor` (`#6366f1`) | Color de texto de la opción activa del `SegmentedControl`. |
+| `segmentedRippleColor` | string | derivado de `segmentedActiveTextColor` | Color de la onda (ripple) al alternar entre Mes / Año en el `SegmentedControl`. |
+| `iconColor` | string | `#64748b` | Solo `variant="popover"`. Color del ícono `CalendarDays` en el `TextField`. |
+| `inputBgColor` | string | `#ffffff` | Solo `variant="popover"`. Fondo del `TextField` disparador. |
+| `inputTextColor` | string | `#0f172a` | Solo `variant="popover"`. Color de texto del `TextField` disparador. |
+| `inputBorderColor` | string | — | Solo `variant="popover"`. Color del borde del `TextField` disparador. |
+| `inputLabelColor` | string | — | Solo `variant="popover"`. Color de la etiqueta del `TextField` disparador. |
+| `holidayColor` | string | `#ef4444` | Solo `variant="inline"`. Color del nombre del feriado/efeméride en la celda (`--cp-agenda-holiday`). |
+| `holidayBorderColor` | string | `#ef4444` (rojo) | Color del anillo/borde que marca la celda de un día con feriado/efeméride, en ambas variantes (`--cp-agenda-holiday-border` en inline, `--cp-holiday-border` en popover). |
+| `moonPhaseColor` | string | `#64748b` | Color del ícono/punto de fase lunar, en ambas variantes (`--cp-agenda-moon` en inline, `--cp-moon-dot` en popover). |
 | `tooltipBgColor` | string | — | Fondo del tooltip (`ModalTooltip`) que muestra el detalle de un feriado/fase lunar al hacer hover, en ambas variantes. |
 | `tooltipTextColor` | string | — | Color de texto de ese tooltip, en ambas variantes. |
-| `bgColor` | string | — | Solo `variant="inline"`. Fondo del calendario (`--cp-agenda-bg`). |
-| `textColor` | string | — | Solo `variant="inline"`. Color del texto principal (mes, números de día) (`--cp-agenda-text`). |
-| `mutedColor` | string | — | Solo `variant="inline"`. Color de texto secundario (año, nombres de día, días de otro mes) (`--cp-agenda-muted`/`--cp-agenda-year`). |
-| `mutedBgColor` | string | — | Solo `variant="inline"`. Fondo de las celdas de días fuera del mes actual (`--cp-agenda-muted-bg`). |
-| `borderColor` | string | — | Solo `variant="inline"`. Color de las líneas divisorias del grid (`--cp-agenda-border`). |
-| `hoverColor` | string | — | Solo `variant="inline"`. Fondo al pasar el mouse sobre una celda (`--cp-agenda-hover`). |
-| `holidayColor` | string | — | Solo `variant="inline"`. Color del nombre del feriado/efeméride en la celda (`--cp-agenda-holiday`) — el popover no tiene este, el nombre nunca se muestra como texto ahí (ver nota). |
-| `selectorsPopperZIndex` | number | `100000` (default interno de `Selector`) | Solo `variant="popover"`. `z-index` del `Popper` de los `Selector` (Material-UI) de "Mes"/"Año" que se abren al clickear el título del calendario — ese `Popper` se renderiza vía portal al final de `<body>`, fuera del popover del calendario (`z-index: 20`). Ajustar si un modal/drawer propio del proyecto consumidor tiene un `z-index` mayor y "tapa" los clics del listado de años (ver nota). |
+| `segmentedControlProps` | object | — | Props passthrough reenviadas al `SegmentedControl` interno (Mes / Año); se aplican al final. |
+| `navButtonProps` | object | — | Props passthrough reenviadas a los `Button` de navegación `<` / `>`. |
+| `clearButtonProps` | object | — | Solo `variant="popover"`. Props passthrough al `Button` "Borrar" del footer. |
+| `todayButtonProps` | object | — | Props passthrough al `Button` "Hoy". |
+| `confirmButtonProps` | object | — | Solo `variant="popover"`. Props passthrough al `Button` "Confirmar Selección". |
+| `selectorProps` | object | — | Solo `variant="popover"`. Props passthrough a los `Selector` de Mes y Año. |
+| `textFieldProps` | object | — | Solo `variant="popover"`. Props passthrough al `TextField` disparador (preservando el valor y apertura controlados por el calendario). |
+| `selectorsPopperZIndex` | number | `100000` (default interno de `Selector`) | Solo `variant="popover"`. `z-index` del `Popper` de los `Selector` (Material-UI) de "Mes"/"Año" que se abren al clickear el título del calendario — ese `Popper` se renderiza vía portal al final de `<body>`, fuera del popover del calendario. Ajustar si un modal/drawer propio del proyecto consumidor tiene un `z-index` mayor y "tapa" los clics del listado de años (ver nota). |
+| `popoverZIndex` | number | `10500` | Solo `variant="popover"`. `z-index` del popover del calendario renderizado vía portal en `document.body` con posicionamiento `fixed` adaptativo. |
 
 **Ejemplos:**
 ```jsx
 <CalendarPicker label="Fecha requerida" name="requiredDate" value="" required onChange={handleChange} />
 
 <CalendarPicker label="Fecha bloqueada" name="disabledDate" value="2024-01-01" disabled onChange={handleChange} />
+
+// Disparador personalizado (botón outline o ícono en vez de TextField)
+<CalendarPicker
+  name="customTriggerDate"
+  value={selectedDate}
+  onChange={(e) => setSelectedDate(e.target.value)}
+>
+  {({ toggle, displayText, isOpen }) => (
+    <Button variant={isOpen ? 'primary' : 'outline'} icon={CalendarDays} onClick={toggle}>
+      {displayText || 'Elegir fecha'}
+    </Button>
+  )}
+</CalendarPicker>
 
 // Rango de fechas
 <CalendarPicker
@@ -866,7 +934,7 @@ import CalendarPicker from '../CalendarPicker/index'; // export default
 - `holidayColor` (color del *texto* del nombre del feriado) solo existe en `variant="inline"`, porque el popover nunca muestra ese texto. `holidayBorderColor`/`moonPhaseColor`/`tooltipBgColor`/`tooltipTextColor` sí aplican a ambas variantes.
 - `bgColor`/`textColor`/`mutedColor`/`mutedBgColor`/`borderColor`/`hoverColor` (paleta general del calendario grande) solo existen en `variant="inline"` — el popover usa su propia paleta fija (ver `selectedColor`/`accentColor`).
 - El cálculo de feriados usa `date-holidays` (datos reales por país, no hardcodeados en la librería); el de fase lunar es un cálculo astronómico aproximado por ciclo sinódico (sin dependencia de red), con ±1 día de margen de error — no reemplaza una efeméride astronómica oficial.
-- El popover (`variant="popover"`) se reposiciona automáticamente para no desbordar el viewport: si el input está cerca del borde derecho (o dentro de un contenedor angosto), se desplaza hacia la izquierda lo necesario para quedar completo en pantalla, clampeando también por la izquierda si el contenedor es más angosto que el popover (320px). Se recalcula al abrir y en cada `resize` de la ventana — no requiere ninguna prop.
+- El popover (`variant="popover"`) se renderiza vía `createPortal` en `document.body` con posicionamiento `fixed` adaptativo (evitando recortes de ancestros con `overflow: hidden`): intenta abrirse debajo del input; si no cabe verticalmente se invierte hacia arriba; si tampoco cabe verticalmente prueba a la derecha o a la izquierda; y en viewports muy chicos flota acotado dentro de la pantalla. Se recalcula automáticamente al abrir, al cambiar de vista/alto (`ResizeObserver`), al scrollear y al redimensionar la ventana.
 - Si al abrir el selector de "Año"/"Mes" dentro de un modal/drawer propio (ej. un panel lateral) la lista se ve pero los clics no registran, es un conflicto de capas: el `Popper` de MUI vive en un portal a `<body>`, fuera de ese modal, y si el modal tiene su propio overlay con `z-index` mayor al default del `Popper` (`100000`), ese overlay intercepta los clics aunque visualmente el listado quede encima. Subir `selectorsPopperZIndex` por encima del `z-index` de ese overlay soluciona el bloqueo.
 
 ---
@@ -1401,7 +1469,15 @@ import Container from '../Container'; // export default (index.jsx)
 | `schemaMissingLabel` | string | — | Mensaje que se muestra si no se pudo cargar el formulario (falta `@rjsf/core`). Sin prop, el de `ErrorState`. |
 | `header` | node | — | Topbar propio del Container (títulos, filtros, acciones). Ocupa todo el ancho de la tarjeta, sobre el contenido. |
 | `stickyHeader` | boolean | `true` | Con `header`: lo deja fijo arriba (`position: sticky`) del área con scroll, así el contenido que sube pasa por debajo en vez de quedar cortado. Requiere que el scroll lo haga un ancestro (ej. el área de `AppShell`). |
+| `collapsibleHeader` | boolean | `false` | Con `header`: muestra un botón circular flotante en la esquina superior derecha para ocultar y desplegar suavemente el `header` (usa `ModalTooltip` adaptativo). |
+| `headerCollapsed` | boolean | — | Control manual del estado colapsado del `header` (solo con `collapsibleHeader`). |
+| `defaultHeaderCollapsed` | boolean | `false` | Estado inicial colapsado del `header` en modo no controlado (solo con `collapsibleHeader`). |
+| `onHeaderCollapsedChange` | function(collapsed) | — | Callback al alternar el estado colapsado del `header`. |
+| `headerCollapseLabel` / `headerExpandLabel` | string | `'Ocultar barra superior'` / `'Mostrar barra superior'` | Texto del tooltip y `aria-label` del botón flotante cuando el `header` está visible u oculto. |
+| `headerCollapseIcon` / `headerExpandIcon` | node \| ComponentType | `<ChevronUp size={16} />` / `<ChevronDown size={16} />` | Íconos del botón flotante de colapso/despliegue. |
+| `headerToggleTooltipProps` | object | `{}` | Props adicionales reenviadas al `ModalTooltip` del botón flotante (`position`, `delay`, `bgColor`, `textColor`, `borderColor`, etc.). |
 | `headerBgColor` / `headerTextColor` / `headerBorderColor` | string | `#ffffff` / heredado / `rgba(0, 0, 0, 0.08)` | Colores del `header` (el fondo debe ser opaco para tapar el contenido que pasa por debajo). |
+| `headerToggleBgColor` / `headerToggleColor` / `headerToggleBorderColor` / `headerToggleHoverBgColor` | string | `#ffffff` / `#0f172a` / `rgba(15, 23, 42, 0.12)` / `#f8fafc` | Colores del botón circular flotante que oculta/despliega el `header` (`--container-header-toggle-*`). |
 | `borderColor` | string | `'rgba(0, 0, 0, 0.08)'` | Color del borde del contenedor (`--container-border`). Por defecto un negro claro sutil. |
 | `bgImage` | string | — | URL de una imagen de fondo, renderizada detrás del contenido (capa independiente del `backdrop-filter` existente) |
 | `blurBackground` | boolean | `false` | Difumina la imagen de `bgImage` (no afecta el `backdrop-filter` del contenido, que sigue activo siempre por compatibilidad) |
@@ -2195,7 +2271,7 @@ import { FloatingPanel } from 'anteriority-ui';
 
 ### Frame
 
-Contenedor tipo "card" con título, ícono, descripción y estado de error/carga opcionales. Puede renderizarse inline o como modal (overlay + portal). Opcionalmente scrollea su contenido internamente (vía `ScrollBar`, sin barra de scroll nativa) cuando el contenido supera un alto máximo.
+Contenedor tipo "card" con variantes (`default`, `dialog`, `outlined`, `compact`), título e ícono con alineación configurable, descripción con fondo opcional, estado de error/carga y footer opcional con botones de acción (`Button`). Puede renderizarse inline o como modal (overlay + portal). Opcionalmente scrollea su contenido internamente (vía `ScrollBar`, sin barra de scroll nativa) cuando el contenido supera un alto máximo.
 
 **Import:**
 ```jsx
@@ -2211,26 +2287,76 @@ import Frame from '../Frame/index'; // export default, archivo index.jsx
 
 | Prop | Tipo | Default | Descripción |
 |---|---|---|---|
-| title | string | — | Título en el header del frame. |
-| icon | node | — | Ícono mostrado junto al título. |
-| content | string | — | Texto descriptivo debajo del header. |
-| error | string | — | Mensaje de error mostrado en rojo. |
-| children | node | — | Contenido principal del frame. |
-| className | string | `''` | Clase(s) CSS adicionales. |
-| isModal | boolean | `false` | Si es `true`, renderiza el frame como overlay modal vía `createPortal` a `document.body`. |
-| onClose | function | — | Se ejecuta al hacer click en el overlay (solo aplica con `isModal`). |
-| isLoading | boolean | `false` | Muestra un overlay sobre el contenido (oculto con `visibility: hidden`, no desmontado) mientras carga. El tipo de overlay lo decide `loadingType`. |
-| loadingType | `'spinner'` \| `'skeleton'` | `'spinner'` | Con `isLoading`: `'spinner'` muestra `Loading` (`size="giant"`); `'skeleton'` muestra `skeletonCount` barras `Skeleton` genéricas apiladas. |
-| loadingVariant | string | `'default'` | Con `loadingType="spinner"`, se pasa tal cual como prop `variant` a `Loading` (`'default'` \| `'bars'` \| `'bounce'` \| `'box'`). |
-| loadingProps | object | `{}` | Props adicionales para `Loading` (`size`, `text`, `phrases`, `variant`, `color`, `className`, etc.); se aplican al final y prevalecen sobre `loadingVariant` y `size="giant"`. |
-| skeletonCount | number | `3` | Con `loadingType="skeleton"`, cantidad de barras `Skeleton` a mostrar. |
-| scrollable | boolean | `false` | Si es `true`, envuelve `children` con `ScrollBar` (scroll interno sin barra nativa, thumb delgado visible solo on hover/scroll). |
-| maxHeight | number \| string | — | Con `scrollable`, alto máximo del área scrolleable (pasa a `ScrollBar` como `maxHeight`). Sin `maxHeight`, el contenido crece libremente (el `ScrollBar` no limita el alto por sí solo). |
-| bgColor | string | — | Color de fondo del frame (`--frame-bg`). |
-| iconColor | string | — | Color del contenedor del ícono (`--frame-icon`). |
-| descriptionBgColor | string | — | Color de fondo del texto de descripción (`--frame-description-bg`). |
+| `title` | `string \| node` | — | Título en el header del frame. |
+| `titleAlign` | `'left' \| 'center' \| 'right'` | `'center'` | Alineación horizontal del header (`title` + `icon`) y de `content` cuando no tiene caja de fondo. |
+| `icon` | `node \| ComponentType` | — | Ícono mostrado junto al título (acepta JSX como `<Info size={20} />` o referencia de componente como `Info`). |
+| `iconPosition` | `'left' \| 'right'` | `'right'` | Lado del título donde se ubica el ícono. |
+| `showIcon` | `boolean` | `true` | Permite ocultar el ícono aunque la prop `icon` esté definida. |
+| `content` | `string \| node` | — | Texto o contenido descriptivo debajo del header. Por defecto se muestra sin fondo gris. |
+| `showDescriptionBg` | `boolean` | `false` | Si es `true` (o si se pasa `descriptionBgColor`), muestra `content` dentro del recuadro gris redondeado (ej. fecha destacada). |
+| `error` | `string` | — | Mensaje de error mostrado debajo del header/descripción. |
+| `children` | `node` | — | Contenido principal del frame. |
+| `variant` | `'default' \| 'dialog' \| 'outlined' \| 'compact'` | `'default'` | Variante visual del frame (`Frame.VARIANTS`): `'default'` card clásico, `'dialog'` modal/detalle con bordes redondeados de `16px` y sombra elevada, `'outlined'` con borde plano, `'compact'` con padding reducido. |
+| `width` | `number \| string` | — | Override de ancho del frame (si es número se interpreta en `px`). |
+| `className` | `string` | `''` | Clase(s) CSS adicionales. |
+| `style` | `object` | — | Estilos inline adicionales aplicados al contenedor principal del frame. |
+| `isModal` | `boolean` | `false` | Si es `true`, renderiza el frame como overlay modal vía `createPortal` a `document.body`. |
+| `onClose` | `function` | — | Se ejecuta al hacer click en el overlay (solo aplica con `isModal`) y sirve como fallback de `onCancel` si no se pasa `onCancel`. |
+| `isLoading` | `boolean` | `false` | Muestra un overlay sobre el contenido (oculto con `visibility: hidden`, no desmontado) mientras carga. El tipo de overlay lo decide `loadingType`. |
+| `loadingType` | `'spinner' \| 'skeleton'` | `'spinner'` | Con `isLoading`: `'spinner'` muestra `Loading` (`size="giant"`); `'skeleton'` muestra `skeletonCount` barras `Skeleton` genéricas apiladas. |
+| `loadingVariant` | `string` | `'default'` | Con `loadingType="spinner"`, se pasa tal cual como prop `variant` a `Loading` (`'default' \| 'bars' \| 'bounce' \| 'box'`). |
+| `loadingProps` | `object` | `{}` | Props adicionales para `Loading` (`size`, `text`, `phrases`, `variant`, `color`, `className`, etc.); se aplican al final y prevalecen sobre `loadingVariant` y `size="giant"`. |
+| `skeletonCount` | `number` | `3` | Con `loadingType="skeleton"`, cantidad de barras `Skeleton` a mostrar. |
+| `scrollable` | `boolean` | `false` | Si es `true`, envuelve `children` con `ScrollBar` (scroll interno sin barra nativa, thumb delgado visible solo on hover/scroll). |
+| `maxHeight` | `number \| string` | — | Con `scrollable`, alto máximo del área scrolleable (pasa a `ScrollBar` como `maxHeight`). Sin `maxHeight`, el contenido crece libremente (el `ScrollBar` no limita el alto por sí solo). |
+| `scrollBarProps` | `object` | `{}` | Props adicionales reenviadas a `ScrollBar` cuando `scrollable` es `true`. |
+| `showFooter` | `boolean` | — | Fuerza mostrar (`true`) u ocultar (`false`) el footer. Si se omite, el footer aparece automáticamente cuando se pasa `footer` o alguna prop de acción (`cancelText`, `confirmText`, `onCancel`, `onConfirm`, `cancelButtonProps`, `confirmButtonProps`). |
+| `footer` | `node` | — | Contenido custom dentro de la barra del footer (reemplaza los botones por defecto). |
+| `footerAlign` | `'stretch' \| 'left' \| 'center' \| 'right' \| 'between'` | `'stretch'` | Distribución de los botones/elementos en el footer (`'stretch'` reparte el ancho en partes iguales). |
+| `cancelText` | `string \| false` | `'Cancelar'` | Texto del botón secundario (estilo `outline`). Pasar `false` para ocultarlo explícitamente. |
+| `cancelIcon` | `ComponentType \| node` | — | Ícono del botón secundario. |
+| `onCancel` | `function` | — | Callback del botón secundario (si se omite, cae a `onClose`). |
+| `cancelButtonProps` | `object` | — | Props adicionales reenviadas al final del `Button` secundario (prevalecen sobre `variant`, `icon`, `disabled`, etc.). |
+| `confirmText` | `string \| false` | `'Confirmar'` | Texto del botón primario (estilo `primary`). Pasar `false` para ocultarlo explícitamente. |
+| `confirmIcon` | `ComponentType \| node` | — | Ícono del botón primario. |
+| `onConfirm` | `function` | — | Callback del botón primario. |
+| `confirmButtonProps` | `object` | — | Props adicionales reenviadas al final del `Button` primario (prevalecen sobre `variant`, `icon`, `disabled`, etc.). |
+| `bgColor` | `string` | — | Color de fondo del frame y de su overlay de carga (`--frame-bg`). |
+| `borderColor` | `string` | — | Color del borde del frame (`--frame-border`); si se pasa en una variante sin borde, activa un borde de `1px`. |
+| `titleColor` | `string` | — | Color del título (`--frame-title`). |
+| `textColor` | `string` | — | Color base del texto del cuerpo (`--frame-text`). |
+| `iconColor` | `string` | — | Color del contenedor del ícono (`--frame-icon`). |
+| `descriptionColor` | `string` | — | Color del texto de `content` (`--frame-description-text`). |
+| `descriptionBgColor` | `string` | — | Color de fondo de la caja de `content` (`--frame-description-bg`); pasarlo activa también el estilo de caja resaltada. |
+| `errorColor` | `string` | — | Color del mensaje `error` (`--frame-error`). |
+| `footerBgColor` | `string` | — | Color de fondo de la barra del footer (`--frame-footer-bg`). |
+| `footerBorderColor` | `string` | — | Color del borde superior del footer (`--frame-footer-border`). |
 
 **Ejemplos:**
+```jsx
+import { MessageSquareWarning, Pencil, X } from 'lucide-react';
+
+// Variante dialog con caja destacada opcional y footer con dos botones de acción
+<Frame
+  variant="dialog"
+  isModal
+  onClose={handleClose}
+  title="Detalle del elemento"
+  titleAlign="center"
+  icon={MessageSquareWarning}
+  iconPosition="right"
+  content="Actualizado el 15 mar 2026, 10:30"
+  showDescriptionBg
+  cancelText="Cerrar"
+  cancelIcon={X}
+  onCancel={handleClose}
+  confirmText="Editar"
+  confirmIcon={Pencil}
+  onConfirm={handleEdit}
+>
+  <p>Contenido descriptivo del detalle.</p>
+</Frame>
+```
 ```jsx
 <Frame title="Error al cargar" error="No se pudo obtener la información solicitada." />
 ```
@@ -2252,7 +2378,7 @@ import Frame from '../Frame/index'; // export default, archivo index.jsx
 </Frame>
 ```
 
-**Notas:** `isModal` renderiza vía `createPortal` sobre `document.body` con un overlay que cierra al hacer click fuera (así lo usa internamente `HoursPicker`). El estado `isLoading` depende de `Loading` (modo `'spinner'`, default) o de `Skeleton` (modo `'skeleton'`) — el skeleton es genérico (barras simples) porque `Frame` no conoce la forma real del contenido de cada consumidor; componentes como `NotificationsPanel` exponen las mismas props (`isLoading`/`loadingType`/`loadingVariant`/`skeletonCount`/`scrollable` vía `maxHeight`) y simplemente las reenvían a su `Frame` interno en vez de reimplementar loading o scroll por su cuenta.
+**Notas:** `isModal` renderiza vía `createPortal` sobre `document.body` con un overlay que cierra al hacer click fuera (así lo usa internamente `HoursPicker`). El fondo gris de `content` ya no se muestra por defecto: se activa únicamente con `showDescriptionBg` o al especificar `descriptionBgColor`. El estado `isLoading` depende de `Loading` (modo `'spinner'`, default) o de `Skeleton` (modo `'skeleton'`). Los botones del footer usan `Button` y aceptan cualquier prop adicional mediante `cancelButtonProps` y `confirmButtonProps`.
 
 ---
 
@@ -2368,6 +2494,47 @@ import { Home, Bell, Search } from 'anteriority-ui/lucide';
 ```
 
 **Notas:** Los nombres son exactamente los que exporta `lucide-react` — ver el [buscador oficial](https://lucide.dev/icons/). Es un re-export de 1 línea (`export * from 'lucide-react'`) en [lucide.js](lucide.js), en la raíz del paquete.
+
+---
+
+### Icons (lucide-animated)
+
+Catálogo completo de **469 íconos animados** sincronizados desde [lucide-animated](https://lucide-animated.com/) (`pqoqubbw/icons`, licencia MIT) y construidos con `motion`, listos para usar **sin instalar `motion` ni ejecutar `shadcn add @lucide-animated/...` en el proyecto consumidor**.
+
+**Import:**
+```jsx
+import { ArchiveIcon, BellIcon, CheckIcon } from 'anteriority-ui/lucide-animated';
+// o subpath individual por ícono:
+import { ArchiveIcon } from 'anteriority-ui/screens/components/AnimatedIcons/icons/archive';
+```
+
+**Uso básico:**
+```jsx
+<ArchiveIcon size={24} />
+
+// Control programático al hacer hover en un contenedor o Button:
+const iconRef = useRef(null);
+<Button
+  variant="outline"
+  onMouseEnter={() => iconRef.current?.startAnimation()}
+  onMouseLeave={() => iconRef.current?.stopAnimation()}
+>
+  <ArchiveIcon ref={iconRef} size={18} />
+  Archivar
+</Button>
+```
+
+**Props:**
+
+| Prop | Tipo | Default | Descripción |
+|---|---|---|---|
+| `size` | `number` | `28` | Ancho y alto del SVG en píxeles. |
+| `className` | `string` | — | Clase CSS adicional en el contenedor del ícono. |
+| `style` | `object` | — | Estilos inline (ej. `style={{ color: '#38bdf8' }}`; el SVG usa `stroke="currentColor"`). |
+| `ref` | `Ref<{ startAnimation: () => void, stopAnimation: () => void }>` | — | Permite disparar/detener la animación manualmente (cuando se pasa `ref`, el hover automático interno cede el control al consumidor). |
+| `...props` | `HTMLAttributes<HTMLDivElement>` | — | Props estándar del `div` contenedor (`onMouseEnter`, `onMouseLeave`, `aria-label`, etc.). |
+
+**Notas:** El entrypoint `anteriority-ui/lucide-animated` es independiente del barrel principal y el paquete declara `sideEffects: ["*.css"]`, por lo que Vite/Webpack hacen tree-shaking e incluyen solo los íconos importados + `motion`. Se sincroniza con `pnpm sync-lucide-animated` (`scripts/sync-lucide-animated.mjs`). Ver story `Components/AnimatedIcons` en Storybook para buscar y previsualizar los 469 íconos.
 
 ---
 
@@ -3555,9 +3722,14 @@ import MenuPopover from '../Material-UI/Components/MenuPopover/index'; // export
 | onNavigate | function | — | Se llama con el `subItem` clickeado. |
 | isCollapsed | boolean | — | Si es `true`, oculta el texto del label y la flecha. |
 | children | node \| function | — | Contenido personalizado del menú; si es función, recibe `{ handleClose }` (render prop). |
-| triggerProps | object | `{}` | Props adicionales que se mezclan en el botón disparador. |
+| trigger | node \| function | — | Disparador personalizado que reemplaza al botón por defecto; si es función, recibe `{ open, handleClick, handleClose, menuId, buttonId }`. |
+| triggerProps | object | `{}` | Props adicionales que se mezclan en el botón disparador por defecto. |
+| anchorOrigin / transformOrigin | object | `{ vertical: 'bottom', horizontal: 'right' }` / `{ vertical: 'top', horizontal: 'right' }` | Puntos de anclaje del `Menu` de MUI. |
+| menuProps | object | `{}` | Props passthrough reenviadas al `Menu` interno de MUI (`sx`, `slotProps`, etc.). |
+| onClose | function | — | Callback al cerrar el menú. |
 | bgColor | string | `'#ffffffff'` | Color de fondo del panel del menú. |
 | textColor | string | `'#000000ff'` | Color de texto de las opciones. |
+| borderColor | string | `'rgba(0, 0, 0, 0.08)'` | Color del borde del panel del menú. |
 | dangerColor | string | `'#ef4444'` | Color de las opciones marcadas como peligrosas. |
 
 **Ejemplos:**
@@ -3812,10 +3984,21 @@ import Selector from '../Material-UI/Components/Selector/index'; // export defau
 | chipTextColor | string | — | Color de texto de los chips. |
 | chipIconColor | string | — | Color del ícono "X" de cada chip. |
 | variant | `'outlined'` \| `'underline'` \| `'flat'` | `'outlined'` | `'outlined'`: caja con borde (comportamiento de siempre). `'underline'`: sin caja, solo la línea inferior (igual que `Input`/`TextField`); ancho completo por default y recoloreable con `lineColor`/`lineFocusColor`. `'flat'`: sin caja, borde ni subrayado; el texto se muestra completo (ancho según contenido, sin `…`) y el listado sigue abriéndose al clickear. Con `flat`, `fullWidth` default pasa a `false`. |
-| textColor | string | — | Color del texto del valor seleccionado. Sin prop, usa el color del tema de MUI. |
-| bgColor | string | — | Solo `variant="flat"`. Fondo del badge. Sin prop, usa un tinte del color del texto (12%). |
-| borderColor | string | — | Solo `variant="flat"`. Borde del badge. Sin prop, sin borde visible. |
-| iconColor | string | — | Color de la flecha del listado. Sin prop, usa el color del tema de MUI. |
+| textColor | string | — | Color del texto del campo (todas las variantes) y fallback de `dropdownTextColor`/`labelColor`/`iconColor` en `outlined`/`underline`. Sin prop, usa el tema de MUI. |
+| bgColor | string | — | Fondo del campo (en `outlined`/`underline` también se propaga al desplegable `Paper` salvo que se defina `dropdownBgColor`; en `flat` colorea el badge). |
+| borderColor | string | — | Color del borde del campo (en `outlined`/`underline` también se propaga a `dropdownBorderColor` y `lineColor`; en `flat` colorea el borde del badge). |
+| hoverBorderColor | string | `borderColor` | Color del borde al hacer hover en `variant="outlined"`. |
+| labelColor | string | `textColor` (si está definido) | Color de la etiqueta (`label`) del campo. |
+| placeholderColor | string | `labelColor` / `textColor` | Color del placeholder del campo. |
+| accentColor | string | — | Color de acento para borde/label en foco y estado seleccionado del desplegable. |
+| hoverColor | string | — | Color de fondo al hacer hover o foco por teclado sobre una opción del desplegable (fallback de `optionHoverBgColor`). |
+| iconColor | string | `textColor` (en `outlined`/`underline`) | Color de la flecha del listado y del ícono limpiar (`X`). Sin prop, usa el color del tema de MUI. |
+| dropdownBgColor | string | `bgColor` (en `outlined`/`underline`) | Color de fondo del menú desplegable (`Paper`). |
+| dropdownTextColor | string | `textColor` (en `outlined`/`underline`) | Color de texto de las opciones y estado vacío del menú desplegable. |
+| dropdownBorderColor | string | `borderColor` (en `outlined`/`underline`) | Color del borde del menú desplegable (`Paper`). |
+| optionHoverBgColor | string | `hoverColor` / tinte automático si hay `dropdownBgColor` | Fondo al pasar el mouse o enfocar con teclado una opción del listado. |
+| optionSelectedBgColor | string | derivado de `accentColor` / `dropdownBgColor` | Fondo de la opción seleccionada dentro del listado. |
+| optionSelectedTextColor | string | `accentColor` / `dropdownTextColor` | Color de texto de la opción seleccionada dentro del listado. |
 | popperZIndex | number | `100000` | `z-index` del `Popper` del listado desplegable (se renderiza en un portal al final de `<body>`, fuera del árbol del componente). Ajustar si un overlay/modal propio del proyecto consumidor tiene un `z-index` mayor y tapa los clics del listado. |
 
 Nota: mientras el listado está abierto, un scroll de la página o de un contenedor (que no sea el propio listado) lo cierra, para que no quede desanclado de su campo.
@@ -3897,7 +4080,7 @@ import TextField from '../Material-UI/Components/TextField/index'; // export def
 
 ### ModalTooltip
 
-Tooltip flotante que se muestra al pasar el mouse sobre su contenido, renderizado en un portal para evitar problemas de overflow/z-index, con reposicionamiento automático para no salirse del viewport.
+Tooltip flotante que se muestra al pasar el mouse (o enfocar con teclado) sobre su contenido, renderizado en un portal con posicionamiento `fixed` para evitar problemas de overflow/z-index, con adaptación automática a los bordes del viewport y flecha alineada dinámicamente al disparador.
 
 **Import:**
 ```jsx
@@ -3906,7 +4089,7 @@ import ModalTooltip from 'screens/components/ModalTooltip/ModalTooltip';
 
 **Uso básico:**
 ```jsx
-<ModalTooltip text="Más información" position="top">
+<ModalTooltip text="Más información">
   <button type="button">Hover me</button>
 </ModalTooltip>
 ```
@@ -3915,18 +4098,24 @@ import ModalTooltip from 'screens/components/ModalTooltip/ModalTooltip';
 
 | Prop | Tipo | Default | Descripción |
 |---|---|---|---|
-| `text` | `string` | — | Texto mostrado dentro del tooltip. |
-| `children` | `node` | — | Elemento(s) que disparan el tooltip al hacer hover. |
-| `position` | `"top"` \| `"bottom"` | `"top"` | Posición preferida del tooltip; se invierte automáticamente si colisiona con el borde del viewport. |
+| `text` | `string` | — | Texto mostrado dentro del tooltip. Si es vacío/falsy no renderiza el tooltip. |
+| `children` | `node` | — | Elemento(s) que disparan el tooltip al hacer hover o foco visible por teclado. |
+| `position` | `"auto"` \| `"top"` \| `"bottom"` \| `"left"` \| `"right"` | `"auto"` | Posición preferida del tooltip. Con `"auto"` elige el primer lado (`top`, `bottom`, `left`, `right`) que cabe sin desplazamiento; con una dirección fija intenta esa cara, se invierte a la opuesta o al eje perpendicular si no hay espacio, y mantiene la flecha apuntando al centro del disparador aunque el cuerpo se desplace junto al borde del viewport. |
 | `delay` | `number` | `150` | Milisegundos de espera antes de mostrar el tooltip tras el `mouseenter`. |
+| `className` | `string` | `""` | Clase CSS adicional para el `span` contenedor. |
 | `style` | `object` | — | Estilos inline adicionales para el contenedor `span` que envuelve a `children`. |
 | `bgColor` | `string` | — | Color de fondo del tooltip (`--modaltooltip-bg`). |
 | `textColor` | `string` | — | Color del texto del tooltip (`--modaltooltip-text`). |
-| `...props` | — | — | Cualquier otro prop se pasa al `span` contenedor. |
+| `borderColor` | `string` | — | Color del borde del tooltip y de la flecha (`--modaltooltip-border`, default `rgba(255, 255, 255, 0.1)`). |
+| `...props` | — | — | Cualquier otro prop se pasa al `span` contenedor (`onMouseEnter`, `onMouseLeave`, `onFocus` y `onBlur` se encadenan con los internos). |
 
 **Ejemplos:**
 ```jsx
-<ModalTooltip text="Shows after a longer delay" position="top" delay={600}>
+<ModalTooltip text="Ocultar panel superior">
+  <Button circle icon={ChevronUp} />
+</ModalTooltip>
+
+<ModalTooltip text="Shows after a longer delay" position="right" delay={600}>
   <button type="button">Slow tooltip</button>
 </ModalTooltip>
 ```
@@ -4377,13 +4566,15 @@ const schema = {
 | `formId` | string | — | `id` del `<form>`; útil para disparar el submit desde un botón externo (ej. el footer de `DrawPanel`) |
 | `onChange` | function | — | `(formData, rjsfEvent) => void`, en cada cambio de cualquier campo |
 | `onSubmit` | function | — | `(formData, rjsfEvent) => void`, al enviar el formulario válido |
-| `onError` | function | — | Callback de errores de validación de rjsf |
+| `onError` | function | — | Callback de errores de validación de rjsf. Si no se pasa, `SchemaForm` no imprime `Form validation failed` en la consola y muestra los errores inline junto a cada campo. |
 | `showSubmitButton` | boolean | `true` | Si no hay `children`, muestra un botón de submit (`Button` primario) |
 | `submitText` | string | `'Enviar'` | Texto del botón de submit default |
 | `disabled` | boolean | `false` | Deshabilita todos los campos |
 | `readonly` | boolean | `false` | Vuelve todos los campos de solo lectura |
-| `noHtml5Validate` | boolean | `true` | Desactiva la validación nativa del navegador (el globo "Incluye un signo @…"). La validación la hace el JSON Schema y el error sale inline bajo el campo, con el estilo del `Input`. |
+| `noHtml5Validate` | boolean | `true` | Desactiva la validación nativa del navegador (el globo "Incluye un signo @…"). La validación la hace el JSON Schema y el error sale inline bajo cada campo (incluyendo `TextareaWidget`, `SelectWidget`, `DateWidget`, etc.). |
 | `errorMessages` | object | — | Pisa los mensajes por defecto en español. Clave = keyword de ajv (`required`, `minimum`, `minLength`, `pattern`…) o `format:<nombre>` (ej. `format:email`); valor = string o `(params) => string`. |
+| `errorColor` | string | — | Color del texto de error inline en widgets sin helper nativo de MUI (`--schemaform-error-color`). |
+| `requiredColor` | string | `'red'` | Color del indicador `**` en todos los campos marcados como `required` en el JSON Schema (`--schemaform-required-color`; también configurable por campo vía `'ui:options': { requiredColor }`). |
 | `transformErrors` | function | — | `transformErrors` de rjsf; se aplica después de traducir los mensajes. |
 | `inputVariant` | `'outlined'` \| `'underline'` | — | Variante de todos los campos de texto/número/email/contraseña (`'underline'` = solo la línea inferior, sin caja). Un campo puede pisarla con `'ui:options': { variant }`; la línea se recolorea con `'ui:options': { lineColor, lineFocusColor }`. No afecta a `Selector`, `CalendarPicker` ni al resto de widgets. |
 | `fieldGap` | string | `'1.25rem'` | Espacio vertical entre campos (cualquier valor CSS: `'2rem'`, `'24px'`). En `DrawPanel` se pasa con `schemaFormProps={{ fieldGap: '2rem' }}`. |
@@ -4407,7 +4598,7 @@ const schema = {
 | `CheckboxesWidget` | `Checks` (uno por opción) | `array` de `string` con `enum` + `uniqueItems` (selección múltiple; ej. `'ui:widget': 'CheckboxesWidget'` con `'ui:options': { enumOptions }`) |
 | `SelectWidget` | `Selector` | `string` con `enum` (default cuando hay `enum`; **no soporta selección múltiple**, usar `CheckboxesWidget` para eso) |
 | `RadioWidget` | `RadioGroup` + `Radio` (uno por opción) | `string` con `enum` + `'ui:widget': 'radio'` (alternativa a `SelectWidget` cuando conviene mostrar todas las opciones visibles en vez de un dropdown) |
-| `DateWidget` | `CalendarPicker` | `string` con `format: 'date'` (ej. `'ui:widget': 'DateWidget'`) |
+| `DateWidget` | `CalendarPicker` | `string` con `format: 'date'` (ej. `'ui:widget': 'DateWidget'`); reenvía `minDate`/`maxDate` desde `'ui:options'`, `schema.minDate`/`schema.maxDate` o `formatMinimum`/`formatMaximum` |
 | `ColorWidget` | `ColorPicker` | `string` con `format: 'color'` (convención estándar de rjsf) |
 | `RangeWidget` | `Slider` | `number` / `integer` con `'ui:widget': 'range'`; usa `minimum`/`maximum`/`multipleOf` del schema como `min`/`max`/`step` |
 | `FileWidget` | botón de subida + `ImagePastePreview` | `string` con `format: 'data-url'` (archivo/imagen única), o `array` de esos con `format: 'data-url'` (múltiples, detectado automáticamente por rjsf) — ver nota de archivos debajo |
@@ -4808,6 +4999,71 @@ const schema = {
 ```
 
 **Notas:** No usa ningún widget de `SchemaForm` ni acepta `uiSchema` — el mapeo de presentación (enum→label, boolean→Sí/No, fecha formateada `dd/MM/yyyy` con `date-fns`) está fijo y se resuelve solo con lo que ya describe el `schema`. Layout en una sola columna: cada campo es una fila (label en mayúsculas chico arriba, valor grande abajo) separada de la siguiente por una línea divisoria, todo dentro de un único panel — así es naturalmente responsive, sin media queries. Un `object` anidado recorre el mismo componente dentro de la fila del campo padre (sin repetir panel/borde), heredando los mismos props de color. Para `format: 'data-url'` (archivo/imagen, single o array) cada valor se renderiza con `MediaViewer` (detecta imagen/video/audio/PDF/archivo genérico solo), no con un `<img>` a mano; `bgColor`/`textColor`/`borderColor` se propagan también a ese `MediaViewer` interno (usa sus propios tokens CSS, no los hereda solo). Los colores son light por default (como el resto de la librería); para un panel oscuro (ej. para integrarlo en un contenedor con tema oscuro) usar `bgColor`/`textColor`/`labelColor`/`borderColor` en vez de CSS global, siguiendo la convención de props de color del resto de componentes — ver [Convención: props de color](#convención-props-de-color) en CLAUDE.md.
+
+---
+
+### SegmentedControl
+
+Selector segmentado tipo pastilla (`radiogroup` accesible) para alternar entre un conjunto acotado de opciones mutuamente excluyentes (modos de vista, unidades de tiempo, filtros rápidos), con indicador deslizante animado tipo resorte, efecto de ondulación (ripple) al seleccionar, entrada suave del contenido activo (respeta `prefers-reduced-motion`), soporte de estado controlado/no controlado, íconos opcionales, navegación por teclado (flechas, `Home`, `End`), tamaños y personalización completa de colores. Usado internamente por `CalendarPicker` para alternar entre `Mes` y `Año`.
+
+**Import:**
+```jsx
+import { SegmentedControl } from 'anteriority-ui';
+// o subpath:
+import SegmentedControl, { SIZES } from '../SegmentedControl/index';
+```
+
+**Uso básico:**
+```jsx
+<SegmentedControl
+  options={[
+    { value: 'day', label: 'Día' },
+    { value: 'week', label: 'Semana' },
+    { value: 'month', label: 'Mes' },
+  ]}
+  value={period}
+  onChange={setPeriod}
+/>
+```
+
+**Props:**
+
+| Prop | Tipo | Default | Descripción |
+|---|---|---|---|
+| `options` | `Array<string \| number \| { value, label, icon?, disabled? }>` | `[]` | Opciones del control. Acepta valores primitivos o objetos con `label`, `icon` (JSX o componente de ícono) y `disabled` individual. |
+| `value` | `any` | — | Valor seleccionado en modo controlado. |
+| `defaultValue` | `any` | primera opción habilitada | Valor inicial en modo no controlado. |
+| `onChange` | `function(value, option)` | — | Se ejecuta cuando cambia la opción seleccionada. |
+| `size` | `'small' \| 'medium' \| 'large'` | `'small'` | Tamaño de los botones y paddings (`SegmentedControl.SIZES`). |
+| `fullWidth` | `boolean` | `false` | Expande el control al 100% del contenedor repartiendo el ancho en partes iguales entre opciones. |
+| `disabled` | `boolean` | `false` | Deshabilita todas las opciones del control. |
+| `ariaLabel` | `string` | — | Etiqueta accesible (`aria-label`) del `radiogroup`. |
+| `bgColor` | `string` | `'#f1f5f9'` | Color de fondo de la pista contenedora (`--segmented-bg`). |
+| `borderColor` | `string` | `'transparent'` | Color del borde exterior de la pista (`--segmented-border`). |
+| `activeBgColor` | `string` | `'#ffffff'` | Color de fondo de la opción activa (`--segmented-active-bg`). |
+| `activeBorderColor` | `string` | `'#e2e8f0'` | Color de borde de la opción activa (`--segmented-active-border`). |
+| `textColor` | `string` | `'#475569'` | Color de texto de las opciones inactivas (`--segmented-text`). |
+| `hoverTextColor` | `string` | `'#0f172a'` | Color de texto al pasar el mouse sobre una opción inactiva (`--segmented-hover-text`). |
+| `activeTextColor` | `string` | `'#6366f1'` | Color de texto e ícono de la opción activa (`--segmented-active-text`). |
+| `rippleColor` | `string` | derivado de `activeTextColor` | Color de la onda (ripple) al cambiar de opción (`--segmented-ripple-color`). |
+| `className` | `string` | `''` | Clase CSS adicional en el contenedor raíz. |
+| `style` | `object` | — | Estilos inline adicionales en el contenedor raíz. |
+| `...props` | — | — | Props adicionales pasadas al `div` raíz (`role="radiogroup"`). |
+
+**Ejemplos:**
+```jsx
+import { LayoutGrid, List } from 'lucide-react';
+
+<SegmentedControl
+  size="medium"
+  options={[
+    { value: 'list', label: 'Lista', icon: List },
+    { value: 'grid', label: 'Tarjetas', icon: LayoutGrid },
+  ]}
+  value={view}
+  onChange={setView}
+/>
+```
 
 ---
 
@@ -5225,6 +5481,31 @@ import { Table } from 'anteriority-ui'; // o import Table from 'screens/componen
 | `expandable` | `{ expandedRowRender, rowExpandable? }` | — | Filas expandibles (también en la variante A). |
 | `onRowClick` | `function(row, index)` | — | Click en fila (también en la variante B; convive con `expandable`). |
 | `badgeColors` | `{ success, warning, danger }` | — | Colores de badges `{ bg, color }` (ambas variantes). |
+| `filterIcon` | componente \| JSX | `Filter` (`lucide-react`) | Ícono del botón de filtro junto al título de cada columna filtrable. Sobrescribible por columna en `col.filter.icon`. |
+| `showFilterCount` | `boolean` | `true` | Muestra sobre el ícono de filtro un badge con la cantidad de filtros activos en esa columna. Sobrescribible por columna en `col.filter.showCount`. |
+| `filterCountBgColor` / `filterCountTextColor` | `string` | `filterActiveColor` / `'#ffffff'` | Colores del badge contador de filtros activos sobre el ícono de columna. |
+| `filterMode` | `'popover'` \| `'cycle'` | `'popover'` | `'popover'` abre un `MenuPopover` al pulsar el ícono de filtro de la columna; `'cycle'` conserva la rotación directa por click. Sobrescribible por columna en `col.filter.mode`. |
+| `filterSelectionMode` | `'single'` \| `'multiple'` \| `'none'` | `'single'` | Modo por defecto del `MenuPopover` de filtro: `'single'` (selección única con `Checks`), `'multiple'` (selección múltiple con `Checks`, `value` array), `'none'` (lista limpia de `Button` sin checks). Sobrescribible por columna en `col.filter.selectionMode` (o con `col.filter.multiple` / `col.filter.showChecks`). |
+| `filterShowChecks` | `boolean` | `filterSelectionMode !== 'none'` | Muestra u oculta los `Checks` en las opciones del `MenuPopover` de filtro. |
+| `filterSearchable` | `boolean` | `false` | Activa un buscador (`Search`, con botón `×` para limpiar) dentro del `MenuPopover` de filtro. Por defecto es `false`; sobrescribible por columna en `col.filter.searchable`. |
+| `filterCloseOnSelect` | `boolean` | `false` | Por defecto `false`: el `MenuPopover` permanece abierto al seleccionar una opción y se cierra al hacer click afuera (o con `Escape`). Pasar `true` para cerrar tras elegir; sobrescribible por columna en `col.filter.closeOnSelect`. |
+| `showFilterChips` | `boolean` | `true` | Muestra encima de la tabla una barra con `Chip` (`AvatarChip`) por cada filtro activo (con botón `×` individual) y un `Button` para limpiar todos los filtros. |
+| `onClearAllFilters` | `function()` | limpia cada columna filtrable | Callback al pulsar «Limpiar filtros». Si se omite, `Table` limpia automáticamente el filtro de todas las columnas activas llamando a su `filter.onChange`. |
+| `formatFilterChipLabel` | `function(columnLabel, optionLabel, ctx) => string` | `` `${columnLabel}: ${optionLabel}` `` | Personaliza el texto de cada chip de filtro activo. |
+| `clearFiltersLabel` / `clearFiltersIcon` | `string` / componente | `'Limpiar filtros'` / `X` | Texto e ícono del botón «Limpiar filtros» de la barra de chips. |
+| `clearColumnFilterLabel` / `selectAllFilterLabel` | `string` | `'Limpiar'` / `'Todos'` | Textos de los botones de limpiar columna y seleccionar todos (en modo múltiple) en el footer del `MenuPopover`. |
+| `showFilterSelectAll` | `boolean` | `true` | Muestra el botón «Todos» (seleccionar todas las opciones habilitadas) en el footer del `MenuPopover` cuando la columna es de selección múltiple. Sobrescribible por columna en `col.filter.showSelectAll`. |
+| `filterSearchPlaceholder` / `filterEmptyOptionsLabel` | `string` | `'Buscar opción...'` / `'Sin opciones'` | Placeholders del `Search` opcional (`searchable`) y estado vacío del popover. |
+| `filterPopoverMaxHeight` / `filterPopoverZIndex` | `number \| string` / `number` | `240` / `10500` | Alto máximo del `ScrollBar` interno del `MenuPopover` y `z-index` del menú. |
+| `filterPopoverBgColor` / `filterPopoverBorderColor` / `filterPopoverTextColor` / `filterPopoverMutedColor` | `string` | heredan de `surfaceColor`/`borderColor`/`textColor`/`mutedTextColor` | Colores del contenedor del `MenuPopover` de filtro. |
+| `filterPopoverFooterBgColor` / `filterPopoverFooterBorderColor` | `string` | `'transparent'` / derivado de `filterPopoverBorderColor` | Fondo y borde superior del footer del `MenuPopover` de filtro (donde viven «Todos» y «Limpiar»). |
+| `filterOptionHoverBgColor` / `filterOptionSelectedBgColor` / `filterOptionSelectedTextColor` / `filterCheckBgColor` | `string` | derivados de `hoverColor` y `filterActiveColor` | Colores de hover, opción activa y `Checks` dentro del `MenuPopover` de filtro. |
+| `filterSelectAllColor` / `filterClearColumnColor` | `string` | `filterActiveColor` / `clearFiltersColor` | Colores de los botones «Todos» y «Limpiar» en el footer del `MenuPopover` de filtro. |
+| `filterChipBgColor` / `filterChipTextColor` / `filterChipBorderColor` / `clearFiltersColor` | `string` | `'#eff6ff'` / `'#1d4ed8'` / `'#bfdbfe'` / `'#2563eb'` | Colores de los chips de filtros activos y del botón «Limpiar filtros». |
+| `filterButtonProps` / `filterPopoverProps` / `filterScrollBarProps` / `filterCheckProps` / `filterOptionButtonProps` / `filterSearchInputProps` / `filterSelectAllButtonProps` / `filterClearColumnButtonProps` | `object` | — | Props passthrough reenviadas a los componentes hijos internos del filtro (`Button`, `MenuPopover`, `ScrollBar`, `Checks`, `Search`). También se aceptan por columna en `col.filter` (`buttonProps`, `popoverProps`, `scrollBarProps`, `checkProps`, `optionButtonProps`, `searchInputProps`, `selectAllButtonProps`, `clearButtonProps`). |
+| `filterChipProps` / `clearFiltersButtonProps` | `object` | — | Props passthrough reenviadas a cada `Chip` (`AvatarChip`) y al `Button` «Limpiar filtros» de la barra superior. |
+
+**Opciones de `col.filter` por columna:** `{ value, onChange, options: [{ value, label, disabled? }], mode?, selectionMode?, multiple?, showChecks?, showCount?, showSelectAll?, searchable?, closeOnSelect?, title?, emptyValue?, chipColumnLabel?, formatChipLabel?, tooltip?, icon?, maxHeight?, selectAllLabel?, clearLabel?, searchPlaceholder?, emptyLabel?, buttonProps?, popoverProps?, scrollBarProps?, checkProps?, optionButtonProps?, searchInputProps?, selectAllButtonProps?, clearButtonProps? }`. En modo `'multiple'`, `value` es un array de valores seleccionados.
 
 **Tabla dinámica (tipos de celda y `schema`):** cada columna acepta `type` para renderizar distintos campos. Los de datos leen `row[key]`; todos los handlers reciben la fila para que el consumidor actualice su estado.
 

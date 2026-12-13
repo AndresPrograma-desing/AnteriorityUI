@@ -1,5 +1,11 @@
 import React, { useState } from 'react';
+import { Plus } from 'lucide-react';
 import Container from './index';
+import Button from '../Button/index';
+import Search from '../Material-UI/Components/Search/index';
+import Selector from '../Material-UI/Components/Selector/index';
+import Barnner from '../Barnner/index';
+import Text from '../Text/index';
 
 export default {
   title: 'Components/Container',
@@ -458,4 +464,93 @@ export const WithStickyHeader = {
       </Container>
     </div>
   ),
+};
+
+export const WithCollapsibleHeader = {
+  render: () => {
+    const [query, setQuery] = useState('');
+    const [viewMode, setViewMode] = useState('compact');
+    const viewOptions = [
+      { value: 'compact', label: 'Vista compacta' },
+      { value: 'cards', label: 'Vista tarjetas' },
+    ];
+
+    return (
+      <div style={{ padding: 24, background: '#f8fafc' }}>
+        <Container
+          collapsibleHeader
+          header={
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              <div style={{ flex: '1 1 260px', minWidth: 200 }}>
+                <Search
+                  freeSolo
+                  label="Buscar"
+                  placeholder="Filtrar elementos..."
+                  inputValue={query}
+                  onInputChange={(_, val) => setQuery(val)}
+                />
+              </div>
+              <div style={{ width: 200 }}>
+                <Selector
+                  label="Vista"
+                  value={viewMode}
+                  onChange={setViewMode}
+                  options={viewOptions}
+                  disableClearable
+                />
+              </div>
+              <Button variant={Button.VARIANTS.PRIMARY} size={Button.SIZES.MEDIUM} icon={Plus}>
+                Nuevo elemento
+              </Button>
+            </div>
+          }
+          style={{ minHeight: 260 }}
+        >
+          <Text variant="body" style={{ marginBottom: 12 }}>
+            Usa el botón flotante en la esquina superior derecha para ocultar o desplegar el header del Container.
+          </Text>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <Text variant="subtitle">Elemento #001</Text>
+            <Barnner type="success">Activo</Barnner>
+            <Barnner type="warning">En revisión</Barnner>
+          </div>
+        </Container>
+      </div>
+    );
+  },
+};
+
+export const WithCollapsibleHeaderControlled = {
+  render: () => {
+    const [collapsed, setCollapsed] = useState(true);
+    return (
+      <div style={{ padding: 24, background: '#f8fafc', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div>
+          <Button
+            variant={Button.VARIANTS.OUTLINE}
+            size={Button.SIZES.SMALL}
+            onClick={() => setCollapsed((v) => !v)}
+          >
+            Estado externo: {collapsed ? 'Oculto (click para mostrar)' : 'Visible (click para ocultar)'}
+          </Button>
+        </div>
+        <Container
+          collapsibleHeader
+          headerCollapsed={collapsed}
+          onHeaderCollapsedChange={setCollapsed}
+          headerToggleBgColor="#1e3a8a"
+          headerToggleColor="#ffffff"
+          headerToggleBorderColor="#1e3a8a"
+          headerToggleHoverBgColor="#1d4ed8"
+          header={<Text variant="subtitle">Header controlado externamente (nace oculto)</Text>}
+          style={{ minHeight: 200 }}
+        >
+          <Text variant="body" markdown={true}>
+           ## El estado del header puede controlarse con <code>headerCollapsed</code> y{' '}
+            <code>onHeaderCollapsedChange</code>, además de personalizar los colores del botón flotante.
+          </Text>
+        </Container>
+      </div>
+    );
+  },
 };

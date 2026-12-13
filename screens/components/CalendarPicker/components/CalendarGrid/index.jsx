@@ -1,13 +1,30 @@
 import React, { useMemo } from 'react';
 import { format, isSameDay, isSameMonth } from 'date-fns';
-import { es } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
 import styles from './index.module.css';
 import Button from '../../../Button/index';
 import Selector from '../../../Material-UI/Components/Selector/index';
 import ModalTooltip from '../../../ModalTooltip/ModalTooltip';
-import { MONTHS, WEEKDAYS, BUTTONS, RANGE_HINTS } from '../../Constants';
-import { isDayInRange, isDaySame, getHolidaysMap, getMoonPhase } from '../../utils';
+import SegmentedControl from '../../../SegmentedControl/index';
+import {
+  MONTHS,
+  WEEKDAYS,
+  DEFAULT_LABELS,
+  DEFAULT_SHOW_FOOTER,
+  DEFAULT_SELECTED_VARIANT,
+  SELECTED_VARIANTS,
+  NAV_MODES,
+} from '../../Constants';
+import {
+  isDayInRange,
+  isDaySame,
+  isDayDisabled,
+  getAllowedYears,
+  getAllowedMonths,
+  getHolidaysMap,
+  getMoonPhase,
+} from '../../utils';
+import { useHoldRepeat } from '../../useHoldRepeat';
 import { MOON_PHASE_ICONS } from '../moonPhaseIcons';
 
 // Grid de calendario puro/controlado (círculos chicos): no guarda estado
@@ -17,13 +34,22 @@ const CalendarGrid = ({
   currentDate,
   monthStart,
   days,
+  months = MONTHS,
+  weekdays = WEEKDAYS,
+  labels = DEFAULT_LABELS,
+  navMode = NAV_MODES.MONTH,
+  onNavModeChange,
   showSelectors,
   onToggleSelectors,
-  onPrevMonth,
-  onNextMonth,
+  onPrevStep,
+  onNextStep,
+  disablePrevStep = false,
+  disableNextStep = false,
   onMonthChange,
   onYearChange,
   onConfirmSelectors,
+  minDate,
+  maxDate,
   range,
   rangeHint,
   selectedDate,
@@ -37,22 +63,83 @@ const CalendarGrid = ({
   onDayMouseEnter,
   onClear,
   onSetToday,
-  showFooter = true,
+  disableToday = false,
+  showFooter = DEFAULT_SHOW_FOOTER,
+  bgColor,
+  textColor,
+  mutedColor,
+  mutedBgColor,
+  borderColor,
+  hoverColor,
   accentColor,
   selectedColor,
+  selectedTextColor,
+  selectedVariant = DEFAULT_SELECTED_VARIANT,
+  navButtonColor,
+  navButtonBgColor,
+  navButtonHoverBgColor,
+  navButtonProps,
+  segmentedBgColor,
+  segmentedBorderColor,
+  segmentedActiveBgColor,
+  segmentedActiveBorderColor,
+  segmentedTextColor,
+  segmentedHoverTextColor,
+  segmentedActiveTextColor,
+  segmentedRippleColor,
+  segmentedControlProps,
+  clearButtonColor,
+  clearButtonProps,
+  todayButtonColor,
+  todayButtonProps,
+  confirmButtonColor,
+  confirmButtonTextColor,
+  confirmButtonProps,
+  selectorProps,
   country,
   showHolidays = Boolean(country),
   extraHolidays,
   holidayBorderColor,
   showMoonPhases = false,
   moonPhaseColor,
+  moonPhaseLabels,
   tooltipBgColor,
   tooltipTextColor,
   selectorsPopperZIndex,
   className = '',
 }) => {
   const currentYear = currentDate.getFullYear();
-  const years = Array.from({ length: 110 }, (_, i) => currentYear + 5 - i);
+  const currentMonthIndex = currentDate.getMonth();
+  const years = getAllowedYears(currentYear, minDate, maxDate);
+  const monthOptions = getAllowedMonths(currentYear, minDate, maxDate, months);
+
+  const isPrevDisabled = showSelectors || disablePrevStep;
+  const isNextDisabled = showSelectors || disableNextStep;
+
+  const prevHoldProps = useHoldRepeat(onPrevStep, isPrevDisabled);
+  const nextHoldProps = useHoldRepeat(onNextStep, isNextDisabled);
+
+  const prevAriaLabel = navMode === NAV_MODES.YEAR ? labels.prevYear : labels.prevMonth;
+  const nextAriaLabel = navMode === NAV_MODES.YEAR ? labels.nextYear : labels.nextMonth;
+
+  const navBtnStyle = {
+    ...(navButtonColor ? { color: navButtonColor } : {}),
+    ...(navButtonBgColor ? { backgroundColor: navButtonBgColor } : {}),
+    visibility: showSelectors ? 'hidden' : 'visible',
+    ...(navButtonProps?.style || {}),
+  };
+  const resolvedConfirmTextColor = confirmButtonTextColor || selectedTextColor;
+  const sharedSelectorColors = {
+    ...(bgColor ? { bgColor, dropdownBgColor: bgColor } : {}),
+    ...(textColor ? { textColor, dropdownTextColor: textColor } : {}),
+    ...(borderColor ? { borderColor, dropdownBorderColor: borderColor } : {}),
+    ...(mutedColor ? { iconColor: mutedColor, labelColor: mutedColor } : {}),
+    ...(accentColor ? { accentColor, optionSelectedTextColor: accentColor } : {}),
+    ...(hoverColor ? { hoverColor, optionHoverBgColor: hoverColor } : {}),
+    ...(selectedColor
+      ? { optionSelectedBgColor: `color-mix(in srgb, ${selectedColor} 22%, transparent)` }
+      : {}),
+  };
 
   // Mismo cálculo que AgendaGrid (ver ese componente para el detalle) — acá
   // la celda es un círculo chico de tamaño fijo, así que feriado/fase lunar
@@ -67,65 +154,104 @@ const CalendarGrid = ({
 
   return (
     <div className={`${styles.calendarGrid} ${className}`.trim()}>
-      <div className={styles.header}>
-        <Button
-          variant="ghost"
-          size="small"
-          circle
-          onClick={onPrevMonth}
-          icon={ChevronLeft}
-          color="inherit"
-          disabled={showSelectors}
-          style={{ visibility: showSelectors ? 'hidden' : 'visible' }}
-        />
+      <div className={styles.headerBlock}>
+        <div className={styles.header}>
+          <Button
+            variant="ghost"
+            size="small"
+            circle
+            icon={ChevronLeft}
+            color="inherit"
+            hoverColor={navButtonHoverBgColor || hoverColor}
+            aria-label={prevAriaLabel}
+            disabled={isPrevDisabled}
+            {...prevHoldProps}
+            {...navButtonProps}
+            style={navBtnStyle}
+          />
 
-        <div className={styles.headerTitleContainer} onClick={onToggleSelectors}>
-          <span className={styles.monthName}>
-            {format(currentDate, 'MMMM yyyy', { locale: es })}
-          </span>
-          <ChevronDown size={14} className={`${styles.dropdownChevron} ${showSelectors ? styles.chevronChevronOpen : ''}`} />
+          <SegmentedControl
+            size="small"
+            ariaLabel={`${labels.month} / ${labels.year}`}
+            value={navMode}
+            onChange={(nextMode) => onNavModeChange?.(nextMode)}
+            bgColor={segmentedBgColor ?? mutedBgColor}
+            borderColor={segmentedBorderColor}
+            activeBgColor={segmentedActiveBgColor ?? bgColor}
+            activeBorderColor={segmentedActiveBorderColor ?? borderColor}
+            textColor={segmentedTextColor ?? mutedColor}
+            hoverTextColor={segmentedHoverTextColor ?? textColor}
+            activeTextColor={segmentedActiveTextColor ?? accentColor ?? 'var(--cp-accent, #6366f1)'}
+            rippleColor={segmentedRippleColor}
+            options={[
+              { value: NAV_MODES.MONTH, label: labels.month },
+              { value: NAV_MODES.YEAR, label: labels.year },
+            ]}
+            {...segmentedControlProps}
+          />
+
+          <Button
+            variant="ghost"
+            size="small"
+            circle
+            icon={ChevronRight}
+            color="inherit"
+            hoverColor={navButtonHoverBgColor || hoverColor}
+            aria-label={nextAriaLabel}
+            disabled={isNextDisabled}
+            {...nextHoldProps}
+            {...navButtonProps}
+            style={navBtnStyle}
+          />
         </div>
 
-        <Button
-          variant="ghost"
-          size="small"
-          circle
-          onClick={onNextMonth}
-          icon={ChevronRight}
-          color="inherit"
-          disabled={showSelectors}
-          style={{ visibility: showSelectors ? 'hidden' : 'visible' }}
-        />
+        <button type="button" className={styles.headerTitleContainer} onClick={onToggleSelectors}>
+          <span className={styles.monthName}>
+            {months[currentMonthIndex]} {currentYear}
+          </span>
+          <ChevronDown size={14} className={`${styles.dropdownChevron} ${showSelectors ? styles.chevronChevronOpen : ''}`} />
+        </button>
       </div>
 
       {showSelectors ? (
         <div className={styles.selectorsPanel}>
           <div className={styles.selectorGroup}>
             <Selector
-              label="Mes"
-              value={currentDate.getMonth()}
+              label={labels.month}
+              value={currentMonthIndex}
               onChange={onMonthChange}
-              options={MONTHS.map((m, index) => ({ value: index, label: m }))}
+              options={monthOptions}
+              disableClearable
+              {...sharedSelectorColors}
               {...(selectorsPopperZIndex !== undefined ? { popperZIndex: selectorsPopperZIndex } : {})}
+              {...selectorProps}
             />
           </div>
           <div className={styles.selectorGroup}>
             <Selector
-              label="Año"
-              value={currentDate.getFullYear()}
+              label={labels.year}
+              value={currentYear}
               onChange={onYearChange}
               options={years.map(y => ({ value: y, label: String(y) }))}
+              disableClearable
+              {...sharedSelectorColors}
               {...(selectorsPopperZIndex !== undefined ? { popperZIndex: selectorsPopperZIndex } : {})}
+              {...selectorProps}
             />
           </div>
           <Button
             variant="primary"
             fullWidth
             onClick={onConfirmSelectors}
-            color={selectedColor || 'var(--cp-selected, #6366f1)'}
-            style={{ marginTop: '0.5rem' }}
+            color={confirmButtonColor || selectedColor || 'var(--cp-selected, #6366f1)'}
+            {...confirmButtonProps}
+            style={{
+              marginTop: '0.5rem',
+              ...(resolvedConfirmTextColor ? { color: resolvedConfirmTextColor } : {}),
+              ...(confirmButtonProps?.style || {}),
+            }}
           >
-            {BUTTONS.CONFIRM}
+            {labels.confirm}
           </Button>
         </div>
       ) : (
@@ -133,14 +259,16 @@ const CalendarGrid = ({
           {range && <div className={styles.rangeHint}>{rangeHint}</div>}
 
           <div className={styles.weekDaysGrid}>
-            {WEEKDAYS.map(day => (
-              <div key={day} className={styles.weekDayName}>{day}</div>
+            {weekdays.map((day, idx) => (
+              <div key={`${day}-${idx}`} className={styles.weekDayName}>{day}</div>
             ))}
           </div>
 
           <div className={styles.daysGrid} onMouseLeave={onDayMouseLeave}>
             {days.map((day, index) => {
               const isCurrentMonth = isSameMonth(day, monthStart);
+              const isOutOfRange = isDayDisabled(day, minDate, maxDate);
+              const isDayBlocked = !isCurrentMonth || isOutOfRange;
               const isToday = isSameDay(day, new Date());
 
               let dayClassName = styles.dayCell;
@@ -159,21 +287,29 @@ const CalendarGrid = ({
                 const isBetween = isDayInRange(day, effectiveStart, effectiveEnd) || isDayInRange(day, effectiveStart, previewEnd);
                 const isPreviewEdge = previewEnd && isDaySame(day, previewEnd);
 
+                const isOutlineSelected = selectedVariant === SELECTED_VARIANTS.OUTLINE;
                 isSelected = isRangeStart || isRangeEnd;
                 if (isBetween) dayClassName += ` ${styles.inRange}`;
-                if (isRangeStart) dayClassName += ` ${styles.rangeStart}`;
-                if (isRangeEnd) dayClassName += ` ${styles.rangeEnd}`;
-                if (isPreviewEdge) dayClassName += ` ${styles.rangeEnd} ${styles.rangePreviewEdge}`;
+                if (isRangeStart) dayClassName += ` ${isOutlineSelected ? styles.rangeStartOutline : styles.rangeStart}`;
+                if (isRangeEnd) dayClassName += ` ${isOutlineSelected ? styles.rangeEndOutline : styles.rangeEnd}`;
+                if (isPreviewEdge) dayClassName += ` ${isOutlineSelected ? styles.rangeEndOutline : styles.rangeEnd} ${styles.rangePreviewEdge}`;
               } else {
                 isSelected = selectedDate && isSameDay(day, selectedDate);
               }
 
               if (!isCurrentMonth) dayClassName += ` ${styles.otherMonth}`;
-              if (!range && isSelected) dayClassName += ` ${styles.selectedDay}`;
+              if (isOutOfRange) dayClassName += ` ${styles.disabledDay}`;
+              if (!range && isSelected) {
+                dayClassName += ` ${
+                  selectedVariant === SELECTED_VARIANTS.OUTLINE
+                    ? styles.selectedDayOutline
+                    : styles.selectedDay
+                }`;
+              }
               if (isToday && !isSelected) dayClassName += ` ${styles.todayDay}`;
 
               const dayHolidays = holidaysMap[format(day, 'yyyy-MM-dd')];
-              const moonPhase = showMoonPhases ? getMoonPhase(day) : null;
+              const moonPhase = showMoonPhases ? getMoonPhase(day, moonPhaseLabels) : null;
               const MoonIcon = moonPhase ? MOON_PHASE_ICONS[moonPhase.key] : null;
 
               if (dayHolidays?.length) dayClassName += ` ${styles.hasHoliday}`;
@@ -182,9 +318,10 @@ const CalendarGrid = ({
                 <div
                   key={index}
                   className={dayClassName}
-                  onClick={() => isCurrentMonth && onDayClick(day)}
-                  onMouseDown={() => isCurrentMonth && onDayMouseDown(day)}
-                  onMouseEnter={() => isCurrentMonth && onDayMouseEnter(day)}
+                  aria-disabled={isDayBlocked || undefined}
+                  onClick={() => !isDayBlocked && onDayClick(day)}
+                  onMouseDown={() => !isDayBlocked && onDayMouseDown(day)}
+                  onMouseEnter={() => !isDayBlocked && onDayMouseEnter(day)}
                   style={holidayBorderColor ? { '--cp-holiday-border': holidayBorderColor } : undefined}
                 >
                   {format(day, 'd')}
@@ -227,16 +364,29 @@ const CalendarGrid = ({
             size="small"
             onClick={onClear}
             color="inherit"
+            hoverColor={hoverColor}
+            {...clearButtonProps}
+            style={{
+              ...(clearButtonColor ? { color: clearButtonColor } : {}),
+              ...(clearButtonProps?.style || {}),
+            }}
           >
-            {BUTTONS.CLEAR}
+            {labels.clear}
           </Button>
           <Button
             variant="ghost"
             size="small"
             onClick={onSetToday}
-            color={accentColor || 'var(--cp-accent, #6366f1)'}
+            disabled={disableToday}
+            color="inherit"
+            hoverColor={hoverColor}
+            {...todayButtonProps}
+            style={{
+              color: todayButtonColor || accentColor || 'var(--cp-accent, #6366f1)',
+              ...(todayButtonProps?.style || {}),
+            }}
           >
-            {BUTTONS.TODAY}
+            {labels.today}
           </Button>
         </div>
       )}

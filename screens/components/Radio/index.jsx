@@ -76,6 +76,8 @@ export function RadioGroup({
   bgColor,
   borderColor,
   disabled = false,
+  required = false,
+  requiredColor = 'red',
   children,
   className = '',
   style,
@@ -112,6 +114,7 @@ export function RadioGroup({
       {label && (
         <FormLabel id={labelId} className={styles.formLabel}>
           {label}
+          {required && <span style={{ color: requiredColor, marginLeft: '4px' }}>**</span>}
         </FormLabel>
       )}
       <MuiRadioGroup

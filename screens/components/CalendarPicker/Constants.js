@@ -1,6 +1,6 @@
 export const MONTHS = [
-  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 
-  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
 ];
 
 export const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
@@ -10,12 +10,59 @@ export const WEEKDAYS_ABBR = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 export const BUTTONS = {
   CLEAR: 'Borrar',
   TODAY: 'Hoy',
-  CONFIRM: 'Confirmar Selección'
+  CONFIRM: 'Confirmar Selección',
 };
 
 export const RANGE_HINTS = {
   START: 'Seleccioná la fecha de inicio',
   END: 'Seleccioná la fecha de fin',
+};
+
+export const NAV_MODES = {
+  MONTH: 'month',
+  YEAR: 'year',
+};
+
+export const INPUT_VARIANTS = {
+  OUTLINED: 'outlined',
+  UNDERLINE: 'underline',
+  STANDARD: 'standard',
+  FILLED: 'filled',
+};
+
+export const SELECTED_VARIANTS = {
+  FILLED: 'filled',
+  OUTLINE: 'outline',
+};
+
+export const DEFAULT_NAV_MODE = NAV_MODES.MONTH;
+export const DEFAULT_INPUT_VARIANT = INPUT_VARIANTS.OUTLINED;
+export const DEFAULT_SELECTED_VARIANT = SELECTED_VARIANTS.FILLED;
+export const DEFAULT_SHOW_FOOTER = false;
+export const DEFAULT_WEEK_STARTS_ON = 1;
+export const DEFAULT_DATE_FORMAT = 'dd/MM/yyyy';
+
+export const HOLD_INITIAL_DELAY_MS = 350;
+export const HOLD_REPEAT_INTERVAL_MS = 110;
+
+export const POPOVER_GAP = 8;
+export const POPOVER_VIEWPORT_MARGIN = 8;
+export const DEFAULT_POPOVER_Z_INDEX = 10500;
+
+export const DEFAULT_LABELS = {
+  month: 'Mes',
+  year: 'Año',
+  clear: BUTTONS.CLEAR,
+  today: BUTTONS.TODAY,
+  confirm: BUTTONS.CONFIRM,
+  rangeStart: RANGE_HINTS.START,
+  rangeEnd: RANGE_HINTS.END,
+  placeholder: 'dd/mm/aaaa',
+  rangePlaceholder: 'dd/mm/aaaa – dd/mm/aaaa',
+  prevMonth: 'Mes anterior',
+  nextMonth: 'Mes siguiente',
+  prevYear: 'Año anterior',
+  nextYear: 'Año siguiente',
 };
 
 // lucide-react no tiene las 8 fases lunares como íconos distintos (solo un
