@@ -6,17 +6,44 @@
   width: 100%;
 }
 
+.triggerWrapper {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+}
+
 .calendarPopover {
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
   z-index: 20;
   width: 320px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  max-width: calc(100vw - 16px);
+  box-sizing: border-box;
+  background-color: var(--cp-bg, #ffffff);
+  color: var(--cp-text, #1e293b);
+  border: 1px solid var(--cp-border, #e2e8f0);
   border-radius: 20px;
   box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12);
   padding: 1.25rem;
+  animation: popoverFadeIn 0.15s ease-out;
+}
+
+.calendarPopoverPortal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  animation: none;
+}
+
+.calendarPopoverMeasuring {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.calendarPopoverReady {
+  visibility: visible;
   animation: popoverFadeIn 0.15s ease-out;
 }
 
@@ -28,8 +55,9 @@
 .inlineWrapper {
   width: 100%;
   max-width: 880px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--cp-bg, #ffffff);
+  color: var(--cp-text, #0f172a);
+  border: 1px solid var(--cp-border, #e2e8f0);
   border-radius: 20px;
   box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
   padding: 2rem;

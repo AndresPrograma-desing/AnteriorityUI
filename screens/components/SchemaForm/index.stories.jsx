@@ -730,3 +730,142 @@ export const TextosYBadgesPersonalizados = {
     );
   },
 };
+
+const validacionWidgetsSchema = {
+  type: 'object',
+  required: ['titulo', 'detalle', 'categoria'],
+  properties: {
+    titulo: { type: 'string', title: 'Título', minLength: 3 },
+    detalle: { type: 'string', title: 'Detalle', minLength: 8 },
+    categoria: { type: 'string', title: 'Categoría', enum: ['general', 'soporte', 'consulta'] },
+  },
+};
+
+const validacionWidgetsUiSchema = {
+  detalle: {
+    'ui:widget': 'textarea',
+    'ui:placeholder': 'Escribe al menos 8 caracteres...',
+  },
+  categoria: {
+    'ui:widget': 'SelectWidget',
+    'ui:options': {
+      enumOptions: [
+        { value: 'general', label: 'General' },
+        { value: 'soporte', label: 'Soporte' },
+        { value: 'consulta', label: 'Consulta' },
+      ],
+    },
+  },
+};
+
+// Verifica que los errores de validación (ej. minLength en textarea o campo requerido en Select)
+// se muestren inline junto a cada campo sin enviar errores a la consola por defecto.
+export const ValidacionInlineEnWidgets = {
+  render: () => {
+    const [formData, setFormData] = useState({ titulo: 'Ok', detalle: 'Corto' });
+    return (
+      <div style={{ maxWidth: 460 }}>
+        <SchemaForm
+          schema={validacionWidgetsSchema}
+          uiSchema={validacionWidgetsUiSchema}
+          formData={formData}
+          inputVariant="underline"
+          onChange={setFormData}
+          onSubmit={() => {}}
+          submitText="Continuar"
+        />
+      </div>
+    );
+  },
+};
+
+const todosTiposRequiredSchema = {
+  type: 'object',
+  required: [
+    'texto',
+    'numero',
+    'textarea',
+    'selector',
+    'fecha',
+    'radio',
+    'checkboxes',
+    'checks',
+    'switch',
+    'color',
+    'rango',
+    'archivo',
+  ],
+  properties: {
+    texto: { type: 'string', title: 'Texto' },
+    numero: { type: 'number', title: 'Número' },
+    textarea: { type: 'string', title: 'Descripción larga' },
+    selector: { type: 'string', title: 'Selector', enum: ['a', 'b'] },
+    fecha: { type: 'string', title: 'Fecha', format: 'date' },
+    radio: { type: 'string', title: 'Opción única', enum: ['uno', 'dos'] },
+    checkboxes: {
+      type: 'array',
+      title: 'Selección múltiple',
+      items: { type: 'string', enum: ['x', 'y'] },
+      uniqueItems: true,
+      minItems: 1,
+    },
+    checks: { type: 'boolean', title: 'Aceptar términos' },
+    switch: { type: 'boolean', title: 'Activar opción' },
+    color: { type: 'string', title: 'Color', format: 'color' },
+    rango: { type: 'integer', title: 'Nivel', minimum: 0, maximum: 10 },
+    archivo: { type: 'string', title: 'Archivo adjunto', format: 'data-url' },
+  },
+};
+
+const todosTiposRequiredUiSchema = {
+  textarea: { 'ui:widget': 'textarea' },
+  selector: {
+    'ui:widget': 'SelectWidget',
+    'ui:options': {
+      enumOptions: [
+        { value: 'a', label: 'Opción A' },
+        { value: 'b', label: 'Opción B' },
+      ],
+    },
+  },
+  fecha: { 'ui:widget': 'DateWidget' },
+  radio: {
+    'ui:widget': 'radio',
+    'ui:options': {
+      enumOptions: [
+        { value: 'uno', label: 'Primera' },
+        { value: 'dos', label: 'Segunda' },
+      ],
+    },
+  },
+  checkboxes: {
+    'ui:widget': 'checkboxes',
+    'ui:options': {
+      enumOptions: [
+        { value: 'x', label: 'Ítem X' },
+        { value: 'y', label: 'Ítem Y' },
+      ],
+    },
+  },
+  checks: { 'ui:widget': 'ChecksWidget' },
+  switch: { 'ui:options': { labelPosition: 'left' } },
+  rango: { 'ui:widget': 'range' },
+};
+
+export const TodosLosTiposRequired = {
+  render: () => {
+    const [formData, setFormData] = useState({});
+    return (
+      <div style={{ maxWidth: 460 }}>
+        <SchemaForm
+          schema={todosTiposRequiredSchema}
+          uiSchema={todosTiposRequiredUiSchema}
+          formData={formData}
+          onChange={setFormData}
+          onSubmit={() => {}}
+          submitText="Validar todos"
+        />
+      </div>
+    );
+  },
+};

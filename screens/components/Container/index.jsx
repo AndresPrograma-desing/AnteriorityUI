@@ -1,13 +1,22 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import styles from './index.module.css';
 import Paginador from '../Material-UI/Components/Paginador';
 import Barnner from '../Barnner';
 import Loading from '../Loading/index';
-import { ContainerSkeleton } from './components/index.js';
-import { DEFAULT_SIZE as DEFAULT_STEPPER_SIZE } from '../Stepper/constants.js';
+import ModalTooltip from '../ModalTooltip/ModalTooltip';
+import { ContainerSkeleton } from './components/index';
+import { DEFAULT_SIZE as DEFAULT_STEPPER_SIZE } from '../Stepper/constants';
 import Stepper from '../Stepper/index';
-import { DEFAULT_INPUT_VARIANT, DEFAULT_LOADING_VARIANT, DEFAULT_WATERMARK_TEXT, DEFAULT_WATERMARK_BG_COLOR } from './constants.js';
-import { pickSchemaFields } from './utils.js';
+import {
+  DEFAULT_INPUT_VARIANT,
+  DEFAULT_LOADING_VARIANT,
+  DEFAULT_WATERMARK_TEXT,
+  DEFAULT_WATERMARK_BG_COLOR,
+  DEFAULT_HEADER_COLLAPSE_LABEL,
+  DEFAULT_HEADER_EXPAND_LABEL,
+} from './constants';
+import { pickSchemaFields, renderHeaderToggleIcon } from './utils';
 import SchemaFormLoader from '../../../common/schema-form/SchemaFormLoader/index';
 
 export default function Container({ 
@@ -49,19 +58,48 @@ export default function Container({
   showFormSkeleton,
   header,
   stickyHeader = true,
+  collapsibleHeader = false,
+  headerCollapsed,
+  defaultHeaderCollapsed = false,
+  onHeaderCollapsedChange,
+  headerCollapseLabel = DEFAULT_HEADER_COLLAPSE_LABEL,
+  headerExpandLabel = DEFAULT_HEADER_EXPAND_LABEL,
+  headerCollapseIcon,
+  headerExpandIcon,
+  headerToggleTooltipProps = {},
   headerBgColor,
   headerTextColor,
   headerBorderColor,
+  headerToggleBgColor,
+  headerToggleColor,
+  headerToggleBorderColor,
+  headerToggleHoverBgColor,
   bgImage,
   blurBackground = false,
   style,
   ...props
 }) {
+  const [internalHeaderCollapsed, setInternalHeaderCollapsed] = useState(defaultHeaderCollapsed);
+  const isHeaderControlled = headerCollapsed !== undefined;
+  const isHeaderCollapsed = collapsibleHeader
+    ? (isHeaderControlled ? Boolean(headerCollapsed) : internalHeaderCollapsed)
+    : false;
+
+  const handleToggleHeader = () => {
+    const next = !isHeaderCollapsed;
+    if (!isHeaderControlled) setInternalHeaderCollapsed(next);
+    onHeaderCollapsedChange?.(next);
+  };
+
   const containerStyle = {
     ...(borderColor ? { '--container-border': borderColor } : {}),
     ...(headerBgColor ? { '--container-header-bg': headerBgColor } : {}),
     ...(headerTextColor ? { '--container-header-text': headerTextColor } : {}),
     ...(headerBorderColor ? { '--container-header-border': headerBorderColor } : {}),
+    ...(headerToggleBgColor ? { '--container-header-toggle-bg': headerToggleBgColor } : {}),
+    ...(headerToggleColor ? { '--container-header-toggle-color': headerToggleColor } : {}),
+    ...(headerToggleBorderColor ? { '--container-header-toggle-border': headerToggleBorderColor } : {}),
+    ...(headerToggleHoverBgColor ? { '--container-header-toggle-hover-bg': headerToggleHoverBgColor } : {}),
     ...(bgImage ? { '--container-bg-image': `url(${bgImage})` } : {}),
     ...(bgImage && blurBackground ? { '--container-bg-blur': 'blur(12px)' } : {}),
     ...style,
@@ -98,8 +136,41 @@ export default function Container({
     >
 
       {header && (
-        <div className={`${styles.header} ${stickyHeader ? styles.headerSticky : ''}`}>
-          {header}
+        <div className={`${styles.headerShell} ${stickyHeader ? styles.headerSticky : ''}`}>
+          {collapsibleHeader ? (
+            <div
+              className={`${styles.headerCollapseWrap} ${
+                isHeaderCollapsed ? styles.headerCollapseWrapCollapsed : ''
+              }`.trim()}
+              aria-hidden={isHeaderCollapsed}
+            >
+              <div className={styles.headerCollapseInner}>
+                <div className={styles.header}>{header}</div>
+              </div>
+            </div>
+          ) : (
+            <div className={styles.header}>{header}</div>
+          )}
+          {collapsibleHeader && (
+            <div className={styles.headerToggleSlot}>
+              <ModalTooltip
+                text={isHeaderCollapsed ? headerExpandLabel : headerCollapseLabel}
+                {...headerToggleTooltipProps}
+              >
+                <button
+                  type="button"
+                  className={styles.headerToggleButton}
+                  onClick={handleToggleHeader}
+                  aria-expanded={!isHeaderCollapsed}
+                  aria-label={isHeaderCollapsed ? headerExpandLabel : headerCollapseLabel}
+                >
+                  {isHeaderCollapsed
+                    ? renderHeaderToggleIcon(headerExpandIcon, ChevronDown)
+                    : renderHeaderToggleIcon(headerCollapseIcon, ChevronUp)}
+                </button>
+              </ModalTooltip>
+            </div>
+          )}
         </div>
       )}
       {wattermark &&

@@ -3,6 +3,7 @@
   flex-direction: column;
   width: 100%;
   background-color: var(--cp-agenda-bg, #ffffff);
+  color: var(--cp-agenda-text, #0f172a);
 }
 
 .header {
@@ -26,7 +27,7 @@
 .monthName {
   font-size: 1.5rem;
   font-weight: 700;
-  color: var(--cp-agenda-text, #0f172a);
+  color: var(--cp-header-text, var(--cp-agenda-text, #0f172a));
   text-transform: capitalize;
 }
 
@@ -46,16 +47,17 @@
 .weekDaysRow {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
+  background-color: var(--cp-weekday-bg, #f1f5f9);
   border-bottom: 1px solid var(--cp-agenda-border, #e2e8f0);
 }
 
 .weekDayName {
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.03em;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--cp-agenda-muted, #94a3b8);
-  padding: 0.9rem 0.5rem;
+  color: var(--cp-weekday-color, var(--cp-agenda-text, #334155));
+  padding: 0.75rem 0.5rem;
   text-align: left;
 }
 
@@ -88,7 +90,7 @@
   border-right: none;
 }
 
-.dayCell:hover:not(.otherMonth) {
+.dayCell:hover:not(.otherMonth):not(.disabledDay) {
   background-color: var(--cp-agenda-hover, #f8fafc);
 }
 
@@ -105,13 +107,17 @@
   height: 24px;
   font-size: 0.85rem;
   font-weight: 600;
-  color: var(--cp-agenda-text, #0f172a);
+  color: var(--cp-day-color, var(--cp-agenda-text, #0f172a));
   border-radius: 50%;
 }
 
+.dayCell:hover:not(.otherMonth):not(.disabledDay) .dayNumber {
+  color: var(--cp-day-hover-color, var(--cp-day-color, var(--cp-agenda-text, #0f172a)));
+}
+
 .dayNumberToday {
-  color: var(--cp-selected, #0ea5e9);
-  background-color: color-mix(in srgb, var(--cp-selected, #0ea5e9) 14%, transparent) !important;
+  color: var(--cp-today-color, var(--cp-selected, #0ea5e9));
+  background-color: var(--cp-today-bg, color-mix(in srgb, var(--cp-selected, #0ea5e9) 14%, transparent)) !important;
 }
 
 .dayContent {
@@ -154,7 +160,16 @@
 }
 
 .otherMonth .dayNumber {
-  color: var(--cp-agenda-muted, #cbd5e1);
+  color: var(--cp-other-month-color, var(--cp-agenda-muted, #cbd5e1));
+}
+
+.disabledDay {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.disabledDay .dayNumber {
+  color: var(--cp-disabled-day-color, var(--cp-agenda-muted, inherit));
 }
 
 .selectedDay {
@@ -171,7 +186,8 @@
 }
 
 .inRange {
-  background-color: color-mix(in srgb, var(--cp-selected, #0ea5e9) 8%, transparent);
+  background-color: var(--cp-range-bg, color-mix(in srgb, var(--cp-selected, #0ea5e9) 8%, transparent));
+  color: var(--cp-range-text, inherit);
 }
 
 .rangePreviewEdge {

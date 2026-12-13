@@ -1,0 +1,208 @@
+.track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 3px;
+  border-radius: 10px;
+  background-color: var(--segmented-bg, #f1f5f9);
+  border: 1px solid var(--segmented-border, transparent);
+  box-sizing: border-box;
+  font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
+}
+
+.fullWidth {
+  display: flex;
+  width: 100%;
+}
+
+.fullWidth .option {
+  flex: 1 1 0;
+}
+
+.indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+  box-sizing: border-box;
+  border-radius: 7px;
+  background-color: var(--segmented-active-bg, #ffffff);
+  border: 1px solid var(--segmented-active-border, #e2e8f0);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.06);
+  opacity: 0;
+  will-change: transform, width, height;
+}
+
+.indicatorVisible {
+  opacity: 1;
+}
+
+.indicatorAnimated {
+  transition:
+    transform 0.3s cubic-bezier(0.34, 1.35, 0.64, 1),
+    width 0.3s cubic-bezier(0.34, 1.35, 0.64, 1),
+    height 0.24s ease,
+    opacity 0.16s ease;
+}
+
+.option {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--segmented-text, #475569);
+  font-family: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  transition: color 0.2s ease, transform 0.16s ease;
+}
+
+.option:hover:not(:disabled):not(.optionActive) {
+  color: var(--segmented-hover-text, #0f172a);
+}
+
+.option:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.option:focus-visible {
+  outline: 2px solid var(--segmented-active-text, #6366f1);
+  outline-offset: 1px;
+}
+
+.optionActive {
+  color: var(--segmented-active-text, #6366f1);
+}
+
+/* Fallback visual antes de que el indicador deslizante mida en el primer render (SSR) */
+.optionActiveFallback {
+  background-color: var(--segmented-active-bg, #ffffff);
+  border-color: var(--segmented-active-border, #e2e8f0);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.optionContent {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.optionActive .optionContent {
+  animation: optionEnter 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ripple {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 50%;
+  background-color: var(
+    --segmented-ripple-color,
+    color-mix(in srgb, var(--segmented-active-text, #6366f1) 22%, transparent)
+  );
+  transform: translate(-50%, -50%) scale(0);
+  animation: segmentedRipple 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.option:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Tamaños */
+.sizeSmall {
+  padding: 2px;
+  border-radius: 8px;
+}
+
+.sizeSmall .indicator,
+.sizeSmall .option {
+  border-radius: 6px;
+}
+
+.sizeSmall .option {
+  font-size: 0.75rem;
+  padding: 4px 10px;
+}
+
+.sizeMedium .indicator,
+.sizeMedium .option {
+  border-radius: 7px;
+}
+
+.sizeMedium .option {
+  font-size: 0.85rem;
+  padding: 6px 14px;
+}
+
+.sizeLarge {
+  padding: 4px;
+  border-radius: 12px;
+}
+
+.sizeLarge .indicator,
+.sizeLarge .option {
+  border-radius: 8px;
+}
+
+.sizeLarge .option {
+  font-size: 0.95rem;
+  padding: 8px 18px;
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+@keyframes segmentedRipple {
+  0% {
+    opacity: 0.75;
+    transform: translate(-50%, -50%) scale(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes optionEnter {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.85;
+  }
+  65% {
+    transform: scale(1.02);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .indicatorAnimated,
+  .option,
+  .optionActive .optionContent,
+  .ripple {
+    transition: none;
+    animation: none;
+  }
+}
