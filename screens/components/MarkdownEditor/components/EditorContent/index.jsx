@@ -10,6 +10,7 @@ function EditorContent({
   onChange,
   onKeyDown,
   onPaste,
+  autoCorrect,
   placeholder,
   textareaRef,
   images,
@@ -28,6 +29,7 @@ function EditorContent({
           onChange={onChange}
           onKeyDown={onKeyDown}
           onPaste={onPaste}
+          autoCorrect={autoCorrect}
           placeholder={placeholder}
           spellCheck={false}
         />
@@ -42,6 +44,7 @@ function EditorContent({
             onChange={onChange}
             onKeyDown={onKeyDown}
             onPaste={onPaste}
+            autoCorrect={autoCorrect}
             placeholder={placeholder}
             spellCheck={false}
           />

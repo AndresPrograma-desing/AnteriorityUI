@@ -20,6 +20,7 @@ const PlaceholderButton = ({
   min = "1",
   disabled = false,
   multiline = false,
+  autoCorrect = true,
   
   onSavePromise,
   clearCache,
@@ -102,6 +103,7 @@ const PlaceholderButton = ({
             onKeyDown={handleKeyDown}
             placeholder={placeholder}
             disabled={disabled}
+            autoCorrect={autoCorrect}
             multiline
             maxRows={4}
             variant="outlined" 
@@ -118,6 +120,7 @@ const PlaceholderButton = ({
               onKeyDown={handleKeyDown}
               placeholder={placeholder}
               disabled={disabled}
+              autoCorrect={autoCorrect}
               disableUnderline  
               fullWidth
               inputProps={{ 

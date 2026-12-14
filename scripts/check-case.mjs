@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const rootDir = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const sourceDirs = ['screens', 'common', 'features', 'hooks'];
+const sourceDirs = ['screens', 'common', 'features', 'hooks', 'utils'];
 const importRe = /from\s+['"](\.\.?\/[^'"]+)['"]/g;
 const candidateExts = ['', '.jsx', '.js', '.module.css', '.css'];
 const candidateIndexes = ['/index.jsx', '/index.js', '/Index.jsx', '/Index.js'];

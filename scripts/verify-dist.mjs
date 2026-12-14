@@ -48,12 +48,26 @@ async function main() {
       external: peerAndDeps,
       logLevel: 'silent',
     });
+    await build({
+      entryPoints: [
+        path.join(rootDir, 'dist', 'utils', 'index.js'),
+        path.join(rootDir, 'dist', 'utils', 'autocorrect.js'),
+      ],
+      bundle: true,
+      write: false,
+      outdir: path.join(rootDir, 'dist'),
+      format: 'esm',
+      platform: 'browser',
+      loader: { '.css': 'css' },
+      external: peerAndDeps,
+      logLevel: 'silent',
+    });
   } catch (err) {
     console.error('FAIL: el paquete compilado en dist/ tiene imports que no resuelven:\n');
     console.error(err.message);
     process.exit(1);
   }
-  console.log('OK: dist/index.js y dist/lucide-animated.js resuelven correctamente.');
+  console.log('OK: dist/index.js, dist/lucide-animated.js y dist/utils/* resuelven correctamente.');
 }
 
 main();

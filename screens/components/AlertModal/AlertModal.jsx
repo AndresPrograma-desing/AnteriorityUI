@@ -154,6 +154,7 @@ export default function AlertModal({
   onInputChange,
   inputOptions = [],
   inputError = '',
+  autoCorrect = true,
   imageUrl = '',
   showWarningIcon = true,
   bgColor,
@@ -223,6 +224,7 @@ export default function AlertModal({
                 onChange={onInputChange}
                 error={!!inputError}
                 helperText={inputError}
+                autoCorrect={autoCorrect}
                 fullWidth
               />
             </div>

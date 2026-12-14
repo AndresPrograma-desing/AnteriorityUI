@@ -1,12 +1,14 @@
-import React, { forwardRef, useRef, useState } from 'react';
-import { ChevronDown, Eye, Send } from 'lucide-react';
+import React, { forwardRef, useEffect, useRef, useState } from 'react';
+import { ChevronDown, Eye, Send, SpellCheck } from 'lucide-react';
 import Popper from '@mui/material/Popper';
 import ClickAwayListener from '@mui/material/ClickAwayListener';
 import MultilinePlaceholder from '../Material-UI/Components/MultilinePlaceholder/index';
 import ImagePastePreview from '../ImagePastePreview/index';
 import MarkdownContent from '../MarkdownContent/index';
 import Button from '../Button/index';
+import Swich from '../Swich/index';
 import usePasteImage from '../../../common/hooks/usePasteImage';
+import useSpanishAutocorrect, { normalizeAutocorrectProp } from '../../../common/hooks/useSpanishAutocorrect';
 import ComposerToolbar from './components/ComposerToolbar/index';
 import styles from './index.module.css';
 import {
@@ -19,6 +21,9 @@ import {
   DEFAULT_IMAGE_REMOVE_LABEL,
   DEFAULT_EMPTY_PREVIEW_TEXT,
   DEFAULT_SEND_MENU_LABEL,
+  DEFAULT_AUTOCORRECT_LABEL,
+  DEFAULT_AUTOCORRECT_ON_TOOLTIP,
+  DEFAULT_AUTOCORRECT_OFF_TOOLTIP,
 } from './constants.js';
 
 // Composer de chat: barra superior con botones configurables, textarea con Markdown (vista previa
@@ -28,6 +33,8 @@ const ChatComposer = forwardRef(({
   value = '',
   onChange,
   onSend,
+  onSave,
+  saveShortcut = false,
   placeholder = DEFAULT_PLACEHOLDER,
   rows = DEFAULT_ROWS,
   maxRows = DEFAULT_MAX_ROWS,
@@ -61,6 +68,13 @@ const ChatComposer = forwardRef(({
   // Props extra para el textarea (variant, size, id, autoFocus, inputProps…). Van antes que
   // value/onChange/onKeyDown, así el composer controla el estado.
   textareaProps,
+  autoCorrect,
+  autoCorrectToggle = true,
+  autoCorrectLabel = DEFAULT_AUTOCORRECT_LABEL,
+  onAutoCorrectChange,
+  autoCorrectLabelColor,
+  // Props extra para el Swich pequeño del autocorrector (activeColor, inactiveColor, thumbColor, tooltip…).
+  autoCorrectSwitchProps,
 
   bgColor,
   borderColor,
@@ -98,12 +112,45 @@ const ChatComposer = forwardRef(({
     disabled: !onImagePaste || disabled,
   });
 
+  const rawAutoCorrect =
+    autoCorrect !== undefined
+      ? autoCorrect
+      : textareaProps?.autoCorrect !== undefined
+        ? textareaProps.autoCorrect
+        : true;
+  const { enabled: initialAcEnabled, options: baseAcOptions } = normalizeAutocorrectProp(rawAutoCorrect);
+  const [autoCorrectEnabled, setAutoCorrectEnabled] = useState(initialAcEnabled);
+
+  useEffect(() => {
+    setAutoCorrectEnabled(initialAcEnabled);
+  }, [initialAcEnabled]);
+
+  const handleAutoCorrectToggle = (next) => {
+    if (disabled) return;
+    setAutoCorrectEnabled(next);
+    onAutoCorrectChange?.(next);
+  };
+
+  const effectiveAutoCorrect =
+    rawAutoCorrect && typeof rawAutoCorrect === 'object'
+      ? { ...rawAutoCorrect, enabled: autoCorrectEnabled }
+      : typeof rawAutoCorrect === 'string' && !autoCorrectEnabled
+        ? rawAutoCorrect
+        : autoCorrectEnabled;
+
+  const { flushInputElement } = useSpanishAutocorrect({
+    enabled: autoCorrectEnabled && !disabled,
+    ...baseAcOptions,
+  });
+
   const hasText = value.trim().length > 0;
   const canSend = !disabled && (hasText || previews.length > 0);
 
-  const send = () => {
-    if (!canSend) return;
-    onSend?.(value);
+  const send = (overrideValue) => {
+    const textToSend = overrideValue !== undefined ? overrideValue : value;
+    const canSendNow = !disabled && (textToSend.trim().length > 0 || previews.length > 0);
+    if (!canSendNow) return;
+    onSend?.(textToSend);
     clearAllPreviews();
   };
 
@@ -116,9 +163,25 @@ const ChatComposer = forwardRef(({
   };
 
   const handleKeyDown = (event) => {
+    if (
+      saveShortcut &&
+      !disabled &&
+      (event.ctrlKey || event.metaKey) &&
+      !event.shiftKey &&
+      !event.altKey &&
+      event.key.toLowerCase() === 's'
+    ) {
+      event.preventDefault();
+      const flushed = flushInputElement(event.target, event, null);
+      if (flushed) onChange?.(flushed.nextValue);
+      onSave?.(flushed ? flushed.nextValue : value);
+      return;
+    }
     if (!isSendShortcut(event)) return;
     event.preventDefault();
-    send();
+    const flushed = flushInputElement(event.target, event, null);
+    if (flushed) onChange?.(flushed.nextValue);
+    send(flushed ? flushed.nextValue : value);
   };
 
   // El toggle de vista previa (si hay markdown) va al final de la barra, después de los botones del consumidor.
@@ -148,6 +211,7 @@ const ChatComposer = forwardRef(({
     ...(menuBgColor ? { '--chat-composer-menu-bg': menuBgColor } : {}),
     ...(menuTextColor ? { '--chat-composer-menu-text': menuTextColor } : {}),
     ...(menuBorderColor ? { '--chat-composer-menu-border': menuBorderColor } : {}),
+    ...(autoCorrectLabelColor ? { '--chat-composer-autocorrect-color': autoCorrectLabelColor } : {}),
   };
 
   const showMarkdownView = markdown && preview;
@@ -196,6 +260,7 @@ const ChatComposer = forwardRef(({
             onChange={(event) => onChange?.(event.target.value)}
             onPaste={onPaste}
             onKeyDown={handleKeyDown}
+            autoCorrect={effectiveAutoCorrect}
             placeholder={placeholder}
             rows={rows}
             maxRows={maxRows}
@@ -208,10 +273,34 @@ const ChatComposer = forwardRef(({
         )}
       </div>
 
-      {(footerToolbar.length > 0 || showSend) && (
+      {(footerToolbar.length > 0 || showSend || autoCorrectToggle) && (
         <div className={styles.footer}>
           {footerToolbar.length > 0 && <ComposerToolbar items={footerToolbar} className={styles.footerTools} />}
           <span className={styles.spacer} />
+          {autoCorrectToggle && (
+            <div className={`${styles.autoCorrectToggle} ${disabled ? styles.autoCorrectToggleDisabled : ''}`.trim()}>
+              {autoCorrectLabel && (
+                <span
+                  className={styles.autoCorrectLabel}
+                  onClick={() => handleAutoCorrectToggle(!autoCorrectEnabled)}
+                >
+                  <SpellCheck size={14} aria-hidden="true" />
+                  <span>{autoCorrectLabel}</span>
+                </span>
+              )}
+              <Swich
+                tooltip={{
+                  enabled: DEFAULT_AUTOCORRECT_ON_TOOLTIP,
+                  disabled: DEFAULT_AUTOCORRECT_OFF_TOOLTIP,
+                }}
+                {...autoCorrectSwitchProps}
+                size={autoCorrectSwitchProps?.size ?? 'small'}
+                value={autoCorrectEnabled}
+                onChange={handleAutoCorrectToggle}
+                disabled={disabled}
+              />
+            </div>
+          )}
           {showSend && (
             <div
               className={`${styles.sendGroup} ${sendMenu.length > 0 ? styles.sendGroupWithMenu : ''}`.trim()}

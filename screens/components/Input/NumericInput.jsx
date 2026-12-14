@@ -116,6 +116,7 @@ const NumericInput = forwardRef(({
                 }}
                 ref={setRefs}
                 type="text"
+                autoCorrect={false}
                 slotProps={{
                     htmlInput: {
                         inputMode: allowDecimal ? 'decimal' : 'numeric',

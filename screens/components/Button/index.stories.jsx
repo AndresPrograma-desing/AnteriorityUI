@@ -100,6 +100,20 @@ export const CircleWithTooltip = {
   },
 };
 
+export const WithKeyboardShortcut = {
+  render: () => {
+    const [count, setCount] = React.useState(0);
+    return (
+      <div style={{ display: 'grid', gap: 12, justifyItems: 'start' }}>
+        <Button shortcut="ctrl+s" onClick={() => setCount((current) => current + 1)}>
+          Guardar (Ctrl+S)
+        </Button>
+        <span>Guardados: {count}</span>
+      </div>
+    );
+  },
+};
+
 export const TransparentOnColoredBackground = {
   render: () => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: 20, background: '#0d1b4c', borderRadius: 8, width: 320 }}>

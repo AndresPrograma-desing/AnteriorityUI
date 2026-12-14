@@ -211,6 +211,7 @@ import AlertModal from '../AlertModal/AlertModal'; // export default
 | `onInputChange` | function | — | Handler de cambio del input |
 | `inputOptions` | array | `[]` | Opciones para el `Selector` (`{ value, label }`) |
 | `inputError` | string | `''` | Mensaje de error mostrado bajo el `TextField` |
+| `autoCorrect` | boolean \| object \| `'on'` \| `'off'` | `true` | Autocorrección ortográfica en español en el `TextField` del modal (ignorado en `select`, `password`, `email`, `number`, etc.); pasar `false` para desactivarla |
 | `imageUrl` | string | `''` | Si se define, muestra una imagen de vista previa |
 | `showWarningIcon` | boolean | `true` | Muestra el ícono de alerta triangular junto al título |
 | `bgColor` | string | — | Sobrescribe el color de fondo del modal (`--alertmodal-bg`) |
@@ -316,6 +317,75 @@ import AppShell from '../AppShell/index'; // export default, archivo index.jsx
 ```
 
 **Notas:** Compone `Sidebar`, `TopBar`, `ScrollBar` y (con `useContainer`) `Container` internos del sistema — ver sus respectivas secciones para la lista completa de props disponibles vía `sidebarProps`/`topBarProps`/`containerProps`. El layout es `height: 100vh` (pensado para ocupar toda la ventana); el `Sidebar` ya trae su propio `height: 100vh` y el `TopBar` es `width: 100%` sin alto fijo, por lo que encajan sin ajustes adicionales. El área de `children` scrollea con el `ScrollBar` de la librería (track/thumb estilizados, auto-hide) en vez de la barra de scroll nativa del navegador — el scroll horizontal queda deshabilitado (`horizontal={false}`), ya que el área de contenido está pensada para crecer solo en alto. Si se pasa `onMenuClick`/`isMobileOpen`/`onCloseMobile` manualmente dentro de `topBarProps`/`sidebarProps`, reemplaza el manejo automático del estado mobile que `AppShell` provee por defecto. Ninguno de los dos trae un logo por defecto: sin `sidebarProps.headerContent` el bloque superior del sidebar queda vacío (o directamente no se renderiza, salvo que `collapsible` esté activo), y sin `topBarProps.logo` el `TopBar` arranca directo en el título — pasar el mismo logo a ambas props (`headerContent` y `logo`) es el uso esperado.
+
+---
+
+### common/autocorrect y useSpanishAutocorrect
+
+Utilidad no visual de la librería (bajo `common/autocorrect/` y `common/hooks/useSpanishAutocorrect.js`) que implementa **autocorrección ortográfica en español en tiempo real** en memoria (UTF-8 con soporte completo para `á, é, í, ó, ú, ü, ñ` y mayúsculas, búsqueda en `< 1 ms` por palabra).
+
+Viene **activada por defecto (`autoCorrect={true}`)** en todos los componentes de escritura de la librería (`TextField`, `Input`, `FormInput`, `MultilinePlaceholder`, `FormTextArea`, `InputWithIcon`, `ChatComposer`, `ChatWindow`, `MarkdownEditor`, `RichChatInput`, `SchemaForm`, `PlaceholderButton`, `AlertModal`, `UserEditPopover` y celdas editables de `Table`), y puede deshabilitarse con `autoCorrect={false}` o personalizarse pasando un objeto de configuración. Queda excluida de selectores (`Selector`, `CalendarPicker`, `HoursPicker`, `ColorPicker`), buscadores (`Search`, `CommandPalette`, `TopBar`, `type="search"`) y campos no-prosa (`numeric`, `password`, `email`, `url`, `tel`, códigos).
+
+**Import:**
+```jsx
+import {
+  useSpanishAutocorrect,
+  createSpanishAutocorrector,
+  correctSpanishWord,
+  isValidSpanishWord,
+} from 'anteriority-ui/utils/autocorrect';
+// o desde el barrel de utilidades:
+// import { useSpanishAutocorrect } from 'anteriority-ui/utils';
+```
+
+**Uso en componentes de la librería:**
+```jsx
+// Activa por defecto:
+<Input label="Título" value={title} onChange={(e) => setTitle(e.target.value)} />
+
+// Deshabilitada explícitamente por el consumidor:
+<Input label="Código interno" value={code} onChange={(e) => setCode(e.target.value)} autoCorrect={false} />
+
+// Con diccionario personalizado y exclusiones:
+<MultilinePlaceholder
+  label="Descripción"
+  value={desc}
+  onChange={(e) => setDesc(e.target.value)}
+  autoCorrect={{ customDictionary: ['AnteriorityUI', 'CórdobaTech'], ignoreWords: ['rjsf'] }}
+/>
+```
+
+**Uso en controles nativos propios (`<input>`, `<textarea>`, `contentEditable`) con el hook:**
+```jsx
+const { createInputHandlers, createContentEditableHandlers } = useSpanishAutocorrect({
+  customDictionary: ['AnteriorityUI'],
+  ignoreWords: ['plabrita'],
+});
+
+const handlers = createInputHandlers({ onChange: (e) => setText(e.target.value) });
+<textarea value={text} autoCorrect="off" {...handlers} />;
+
+const editableHandlers = createContentEditableHandlers();
+<div contentEditable autoCorrect="off" {...editableHandlers} />;
+```
+
+**Comportamiento:**
+- **Momento de evaluación:** evalúa únicamente al finalizar una palabra mediante un separador (Espacio, `.`, `,`, `;`, `:`, `!`, `?`, `)`, `]`, `}`, comillas o `Enter`), nunca mientras se escriben letras intermedias.
+- **Preservación de mayúsculas y cursor:** conserva la mayúscula inicial (`Espana` → `España`, `Plabra` → `Palabra`) y todo-mayúsculas (`PLABRA` → `PALABRA`), mantiene el separador presionado y deja el cursor inmediatamente después sin alterar texto posterior al editar en medio de un párrafo.
+- **Respeto a palabras válidas y homófonos:** las palabras válidas del diccionario español (incluyendo tildes, `ñ`, `ü` y homófonos como `hecho`/`echo`, `tubo`/`tuvo`) no se modifican. Tampoco se alteran letras sueltas, números, símbolos, siglas cortas (`DNI`, `PDF`, `API`), URLs, correos ni cadenas sin sugerencia clara.
+- **Reversión con Backspace:** presionar `Backspace` inmediatamente después de una autocorrección restaura la palabra original y evita volver a autocorregirla en el mismo contexto inmediato.
+- **Pegado (Ctrl+V):** pegar bloques de texto no dispara autocorrección palabra por palabra.
+
+**Opciones de `autoCorrect` / `useSpanishAutocorrect`:**
+
+| Opción | Tipo | Default | Descripción |
+|---|---|---|---|
+| `enabled` | boolean | `true` | Habilita o deshabilita la autocorrección (en componentes también se puede pasar directamente `autoCorrect={false}`). |
+| `customDictionary` | `string[]` | `[]` | Términos del negocio, nombres propios o tecnicismos que se consideran válidos (y se sugieren si se omiten tildes/ñ). |
+| `ignoreWords` | `string[]` | `[]` | Palabras excluidas explícitamente de la autocorrección (insensible a mayúsculas). |
+| `replacements` | `Record<string, string>` | — | Reemplazos deterministas propios `{ error: reemplazo }` (respetando mayúscula inicial). |
+| `onAutoCorrect` | `({ original, corrected, separator, start, end }) => void` | — | Callback disparado cada vez que se aplica una autocorrección automática. |
+| `onRevert` | `({ original, revertedFrom, start }) => void` | — | Callback disparado cuando el usuario revierte una autocorrección con `Backspace`. |
 
 ---
 
@@ -645,6 +715,9 @@ import Button, { VARIANTS, SIZES, COLORS } from '../Button'; // export default +
 | `circle` | boolean | `false` | Botón circular que muestra solo el ícono como children |
 | `ToolTip` | boolean \| string | `false` | Si es truthy, envuelve el botón en `ModalTooltip` (usa el string como texto, o `title` si es `true`) |
 | `title` | string | — | Texto de tooltip cuando `ToolTip={true}` |
+| `shortcut` | string | — | Combinación global que ejecuta el mismo `onClick` del botón (ej. `'ctrl+s'`, `'ctrl+shift+a'`, `'cmd+k'`). `ctrl` y `cmd`/`meta` son equivalentes entre Windows/Linux y macOS. Respeta `disabled`, `loading` y `success={false}`. |
+| `shortcutEnabled` | boolean | `true` | Permite activar o desactivar el atajo sin quitar su combinación. |
+| `shortcutPreventDefault` | boolean | `true` | Evita la acción nativa del navegador cuando se dispara el atajo (por ejemplo, el diálogo de guardar con Ctrl+S). |
 | `...props` | — | — | Cualquier otra prop se pasa directo a `MuiButton` |
 
 **Ejemplos:**
@@ -677,9 +750,13 @@ import Button, { VARIANTS, SIZES, COLORS } from '../Button'; // export default +
 >
   Inicio
 </Button>
+
+<Button shortcut="ctrl+s" onClick={handleSave}>
+  Guardar
+</Button>
 ```
 
-**Notas:** Es un `React.forwardRef`. Expone `Button.VARIANTS`, `Button.SIZES` y `Button.COLORS` como propiedades estáticas además de los named exports. Para asignarle un atajo de teclado global, envolverlo con `KeyboardShortcut` (ver sección correspondiente) en vez de una prop propia — así el mismo wrapper sirve para `Button`, `Input` o cualquier otro elemento. El hover/active de los botones `color="transparent"` (y en general cualquiera con `muiColor` `inherit`) ya no usa el blanco/negro translúcido fijo de MUI — se deriva de `currentColor`, por lo que se adapta solo al color de texto resultante sobre cualquier fondo heredado del contenedor (ej. filas de `Sidebar`, items de un popover con fondo de color). Usar `hoverColor`/`activeColor` solo cuando se necesite un color puntual distinto a ese default.
+**Notas:** Es un `React.forwardRef`. Expone `Button.VARIANTS`, `Button.SIZES` y `Button.COLORS` como propiedades estáticas además de los named exports. `shortcut` usa internamente el mismo `useKeyboardShortcut` que [KeyboardShortcut](#keyboardshortcut); el wrapper sigue disponible para asignar atajos a elementos que no sean `Button`. El hover/active de los botones `color="transparent"` (y en general cualquiera con `muiColor` `inherit`) ya no usa el blanco/negro translúcido fijo de MUI — se deriva de `currentColor`, por lo que se adapta solo al color de texto resultante sobre cualquier fondo heredado del contenedor (ej. filas de `Sidebar`, items de un popover con fondo de color). Usar `hoverColor`/`activeColor` solo cuando se necesite un color puntual distinto a ese default.
 
 ---
 
@@ -1304,6 +1381,7 @@ import ChatWindow from '../ChatWindow/index'; // export default
 | `loadingText` | string | `'Cargando hilo...'` | Texto base del `Loading` del hilo. |
 | `loadingProps` | object | `{}` | Props adicionales para el `Loading` del hilo (`variant`, `size`, `phrases`, `color`, `className`, etc.); se aplican al final y prevalecen sobre `loadingText` y el tamaño interno. |
 | `placeholder` | string | `'Escribe tu mensaje aquí...'` | Placeholder del textarea de composición |
+| `autoCorrect` | boolean \| object \| `'on'` \| `'off'` | `true` | Autocorrección ortográfica en español en tiempo real en el textarea del chat; pasar `false` para desactivarla (ver [common/autocorrect y useSpanishAutocorrect](#commonautocorrect-y-usespanishautocorrect)). |
 | `accentColor` | string | — | Color de acento (`--chat-accent`) |
 | `accentColorDark` | string | — | Color de acento oscuro (`--chat-accent-dark`) |
 
@@ -2098,6 +2176,7 @@ import { FormCard, FormInput, FormTextArea } from '../FormControls/index'; // na
 |---|---|---|---|
 | label | string | — | Etiqueta del campo, pasada a `TextField`. |
 | icon | componente | — | Se recibe pero actualmente no se renderiza (no tiene efecto visual). |
+| autoCorrect | boolean \| object \| `'on'` \| `'off'` | `true` | Autocorrección ortográfica en español (heredada de `TextField`); pasar `false` para deshabilitarla. |
 | ...props | any | — | Cualquier otra prop válida de `TextField` (placeholder, value, onChange, error, helperText, etc.). |
 
 #### FormTextArea
@@ -2105,6 +2184,7 @@ import { FormCard, FormInput, FormTextArea } from '../FormControls/index'; // na
 | Prop | Tipo | Default | Descripción |
 |---|---|---|---|
 | label | string | — | Etiqueta del campo, pasada a `MultilinePlaceholder`. |
+| autoCorrect | boolean \| object \| `'on'` \| `'off'` | `true` | Autocorrección ortográfica en español (heredada de `MultilinePlaceholder`); pasar `false` para deshabilitarla. |
 | icon | componente | — | Se recibe pero actualmente no se renderiza (no tiene efecto visual). |
 | ...props | any | — | Cualquier otra prop válida de `MultilinePlaceholder` (rows, placeholder, value, onChange, error, etc.). |
 
@@ -2890,6 +2970,7 @@ import Input from '../Input/index'; // export default, forwardRef, archivo index
 | showStepper | boolean | `true` | Muestra el popover de flechas (solo con `numeric`). |
 | popoverPlacement | `'top'` \| `'bottom'` | `'top'` | Lado del popover respecto al campo (se voltea solo si no hay espacio; solo con `numeric`). |
 | popoverBgColor / popoverIconColor | string | `'#ffffff'` / `'#0f172a'` | Colores del popover (solo con `numeric`). |
+| autoCorrect | boolean \| object \| `'on'` \| `'off'` | `true` | Autocorrección ortográfica en español en tiempo real (solo cuando `numeric` es `false`); pasar `false` para desactivarla (ver [common/autocorrect y useSpanishAutocorrect](#commonautocorrect-y-usespanishautocorrect)). |
 | ...props | any | — | Cualquier otra prop de `TextField` (`type`, `placeholder`, `value`, `onChange`, `disabled`, etc.). |
 
 **Ejemplos:**
@@ -2935,6 +3016,8 @@ const [texto, setTexto] = useState('');
 |---|---|---|---|
 | `value` / `onChange(text)` | string / function | `''` / — | Texto controlado (`onChange` recibe el string, no el evento). |
 | `onSend(text)` | function | — | Se llama con el atajo de envío (Ctrl+Shift+Enter por defecto) o con el botón de envío. Enter solo inserta un salto de línea. No limpia el texto solo: el consumidor decide. |
+| `saveShortcut` | boolean | `false` | Activa Ctrl/Cmd+S dentro del campo para guardar el borrador. Evita la acción nativa del navegador y no envía ni limpia el composer. |
+| `onSave(text)` | function | — | Recibe el texto actual cuando `saveShortcut` está activo y se presiona Ctrl/Cmd+S. |
 | `placeholder`, `rows`, `maxRows`, `disabled` | — | `'Escribí un mensaje… (Markdown soportado)'`, `3`, `15`, `false` | Campo de texto. Crece con el contenido hasta `maxRows` líneas, sin barra de scroll visible. |
 | `toolbar` | `Array<item>` | `[]` | Botones de la barra superior (ver tipos abajo). |
 | `markdown` | boolean | `true` | Habilita Markdown: el valor se renderiza con `MarkdownContent` cuando está activa la vista previa. |
@@ -2962,6 +3045,12 @@ const [texto, setTexto] = useState('');
 | `sendLoading` | boolean | `false` | Muestra el spinner en el botón de enviar (ej. mientras se envía el mensaje). |
 | `sendButtonProps` | object | — | Props extra para el botón de enviar (`size`, `activeColor`, `hoverColor`…). `disabled`, `onClick` y `loading` los controla el composer, así que no se pueden pisar desde acá. |
 | `textareaProps` | object | — | Props extra para el textarea (`variant`, `size`, `id`, `name`, `autoFocus`, `inputProps`…). `value`, `onChange` y `onKeyDown` los controla el composer. |
+| `autoCorrect` | boolean \| object \| `'on'` \| `'off'` | `true` | Autocorrección ortográfica en español en tiempo real en el textarea (también corrige la última palabra antes de enviar con `Enter`); pasar `false` para desactivarla (ver [common/autocorrect y useSpanishAutocorrect](#commonautocorrect-y-usespanishautocorrect)). |
+| `autoCorrectToggle` | boolean | `true` | Muestra un switch pequeño (`Swich` con `size="small"`) en el footer para activar o desactivar la autocorrección al vuelo. |
+| `autoCorrectLabel` | string \| false | `'Autocorrector'` | Etiqueta junto al switch del autocorrector; pasar `''` o `false` para mostrar solo el switch. |
+| `onAutoCorrectChange` | `(enabled: boolean) => void` | — | Callback disparado al alternar el switch del autocorrector. |
+| `autoCorrectLabelColor` | string | `mutedTextColor` / `'#64748b'` | Color del ícono y etiqueta junto al switch (`--chat-composer-autocorrect-color`). |
+| `autoCorrectSwitchProps` | object | — | Props extra reenviadas al `Swich` del autocorrector (`activeColor`, `inactiveColor`, `thumbColor`, `tooltip`, `showIcons`, etc.). `value`, `onChange` y `disabled` los controla el composer. |
 | `ref` | ref | — | Apunta al `<textarea>` del campo. Útil para enfocarlo desde afuera (ej. `ref.current.focus()` después de enviar). |
 | `width`, `maxWidth` | string \| number | `100%` (ancho) / — | Ancho del composer. Sin valor ocupa todo el contenedor padre. Ej.: `width={720}` o `maxWidth="60vw"`. |
 | `className`, `style` | — | — | Se aplican al contenedor. |
@@ -3009,6 +3098,7 @@ Cómo se aplica el formato: con los botones de la barra, con atajos (`Ctrl+B` ne
 | `imagePreviewLabel`, `imageRemoveLabel`, `imagePreviewProps` | string / string / object | `'Imagen'`, `'Quitar imagen'`, — | Chips de imagen (mismos que `ChatComposer`). |
 | `sendShortcut` | `'enter'` \| `'ctrl+enter'` \| `'ctrl+shift+enter'` \| `'none'` | `'enter'` | Atajo de envío. Con `'enter'`, Shift+Enter inserta un salto de línea; con los demás, Enter lo inserta. |
 | `placeholder`, `disabled`, `autoFocus` | — | `'Escribí un mensaje…'`, `false`, `false` | Campo editable. |
+| `autoCorrect` | boolean \| object \| `'on'` \| `'off'` | `true` | Autocorrección ortográfica en español en tiempo real sobre el editor `contentEditable` preservando formato, selección y rangos DOM; pasar `false` para desactivarla (ver [common/autocorrect y useSpanishAutocorrect](#commonautocorrect-y-usespanishautocorrect)). |
 | `minRows`, `maxRows` | number | `2`, `10` | Alto mínimo y máximo en líneas; pasado el máximo scrollea con el `ScrollBar` de la librería. |
 | `tools` | `Array<'bold'\|'italic'\|'strike'\|'code'\|'link'\|'emoji'>` | todas | Herramientas habilitadas (botón, atajo y autoformato). `'emoji'` abre el `EmojiPickerModal` anclado a la barra e inserta el emoji en el cursor (un ícono se muestra como SVG inline dentro del campo, con el color elegido, y se borra de una vez con Backspace; en el markdown queda como `{icon:Nombre}` o `{icon:Nombre:color}`, que renderiza `MarkdownContent`). |
 | `emojiPickerProps` | object | — | Props extra para el `EmojiPickerModal` (`locale`, `theme`, `quickEmojis`, colores…). `anchorEl`, `open`, `onClose` y `onSelect` los controla el componente. |
@@ -3343,6 +3433,7 @@ const [value, setValue] = useState('# Hello world');
 | labels | object | `{}` | Textos personalizables: `emojiTooltip` (tooltip del botón de emoji), `editorTab`, `splitTab`, `previewTab`, tooltips de cada botón (incluye `titleTooltip`, `imageTooltip`, `colorTooltip`, `copyableTooltip`), textos por defecto al insertar formato (incluye `imageAltDefaultText`, `imageUrlPlaceholder`, `colorDefaultText`, `copyableDefaultText`), `applyColorLabel` (texto del botón "Aplicar" del popover de color), encabezados de la tabla de ejemplo. |
 | activeColor | string | — | Color de acento del modo/pestaña activa (`--markdown-editor-active`). |
 | scrollbarColor | string | — | Color del thumb del scrollbar del textarea (mismo estilo delgado que usa `Selector`). |
+| autoCorrect | boolean \| object \| `'on'` \| `'off'` | `true` | Autocorrección ortográfica en español en tiempo real en el textarea del editor (modos `write` y `split`); pasar `false` para desactivarla (ver [common/autocorrect y useSpanishAutocorrect](#commonautocorrect-y-usespanishautocorrect)). |
 
 **Ejemplos:**
 ```jsx
@@ -3681,6 +3772,7 @@ import InputWithIcon from '../Material-UI/Components/InputWithIcon/index'; // ex
 | lineColor / lineFocusColor | string | colores de MUI | Con `underline`, `standard` y `row`: color de la línea en reposo / al enfocar. |
 | fullWidth | boolean | `true` | Si ocupa el 100% del ancho disponible. |
 | iconColor | string | `'black'` | Color del ícono (solo aplica en `standard` y `row`; en `outlined`/`filled` usa `currentColor`). |
+| autoCorrect | boolean \| object \| `'on'` \| `'off'` | `true` | Autocorrección ortográfica en español en tiempo real; pasar `false` para desactivarla (ver [common/autocorrect y useSpanishAutocorrect](#commonautocorrect-y-usespanishautocorrect)). |
 | ...props | any | — | Cualquier otra prop de `TextField`/`Input` de Material-UI. |
 
 **Ejemplos:**
@@ -3780,6 +3872,7 @@ import MultilinePlaceholder from '../Material-UI/Components/MultilinePlaceholder
 | imageThumbBorderColor | string | `'#cbd5e1'` | Color de borde propio de la miniatura de la imagen (el `<img>`). |
 | imageLabelBgColor | string | `'#dbeafe'` | Color de fondo del badge del label (prop `bgColor` de `Barnner`). |
 | imageLabelTextColor | string | `'#1e40af'` | Color de texto del badge del label (prop `textColor` de `Barnner`). |
+| autoCorrect | boolean \| object \| `'on'` \| `'off'` | `true` | Autocorrección ortográfica en español en tiempo real; pasar `false` para desactivarla (ver [common/autocorrect y useSpanishAutocorrect](#commonautocorrect-y-usespanishautocorrect)). |
 | ...props | any | — | Cualquier otra prop de `TextField` de Material-UI. |
 
 **Ejemplos:**
@@ -4064,6 +4157,7 @@ import TextField from '../Material-UI/Components/TextField/index'; // export def
 | requiredColor | string | `'red'` | Color del indicador de requerido. |
 | bgColor | string | `'#fff'` (`'transparent'` con `variant="underline"`) | Color de fondo del input (incluye fix de autofill de Chrome). |
 | textColor | string | `'#0f172a'` | Color de texto usado en el fix de autofill. |
+| autoCorrect | boolean \| object \| `'on'` \| `'off'` | `true` | Autocorrección ortográfica en español en tiempo real para inputs de texto (se desactiva automáticamente en `password`, `email`, `url`, `number`, `search`, `tel`, etc.); pasar `false` para desactivarla (ver [common/autocorrect y useSpanishAutocorrect](#commonautocorrect-y-usespanishautocorrect)). |
 | ...props | any | — | Cualquier otra prop de `TextField` de Material-UI. |
 
 **Ejemplos:**
@@ -4377,6 +4471,7 @@ import PlaceholderButton from 'screens/components/PlaceholderButton';
 | `min` | `string` | `"1"` | Atributo `min` del input numérico. |
 | `disabled` | `boolean` | `false` | Deshabilita el input y el botón. |
 | `multiline` | `boolean` | `false` | Si es `true`, usa un textarea (`InputWithIcon` multilínea) en vez de input simple. |
+| `autoCorrect` | `boolean \| object \| 'on' \| 'off'` | `true` | Autocorrección ortográfica en español en modo texto/multilínea (se omite automáticamente cuando `inputType="number"`); pasar `false` para desactivarla. |
 | `onSavePromise` | `function` | — | Función que retorna una promesa; se invoca con el valor al guardar. |
 | `clearCache` | `function` | — | Callback opcional invocado tras guardar (limpieza de caché). |
 | `successMessage` | `string` | — | Mensaje mostrado tras guardar con éxito. |
@@ -4577,6 +4672,7 @@ const schema = {
 | `requiredColor` | string | `'red'` | Color del indicador `**` en todos los campos marcados como `required` en el JSON Schema (`--schemaform-required-color`; también configurable por campo vía `'ui:options': { requiredColor }`). |
 | `transformErrors` | function | — | `transformErrors` de rjsf; se aplica después de traducir los mensajes. |
 | `inputVariant` | `'outlined'` \| `'underline'` | — | Variante de todos los campos de texto/número/email/contraseña (`'underline'` = solo la línea inferior, sin caja). Un campo puede pisarla con `'ui:options': { variant }`; la línea se recolorea con `'ui:options': { lineColor, lineFocusColor }`. No afecta a `Selector`, `CalendarPicker` ni al resto de widgets. |
+| `autoCorrect` | boolean \| object \| `'on'` \| `'off'` | `true` | Autocorrección ortográfica en español en los campos de texto y textarea del formulario; pasar `false` para desactivarla globalmente o por campo con `'ui:options': { autoCorrect: false }` (ver [common/autocorrect y useSpanishAutocorrect](#commonautocorrect-y-usespanishautocorrect)). |
 | `fieldGap` | string | `'1.25rem'` | Espacio vertical entre campos (cualquier valor CSS: `'2rem'`, `'24px'`). En `DrawPanel` se pasa con `schemaFormProps={{ fieldGap: '2rem' }}`. |
 | `showErrorList` | boolean \| `'top'` \| `'bottom'` | `false` | Lista de errores de rjsf arriba/abajo del form. Por defecto se muestran solo inline. |
 
@@ -5451,7 +5547,7 @@ const [value, setValue] = useState(false);
 
 ### Table
 
-Tabla unificada: `variant` elige `'A'` compacta, `'B'` cómoda o `'results'` para resultados organizados en columnas con cabecera acentuada, resumen destacado y valores comparables por fila. `TableA` y `TableB` siguen existiendo como wrappers de compatibilidad.
+Tabla unificada: `variant` elige `'A'` compacta, `'B'` cómoda, `'responsive'` para conservar columnas principales y agrupar las secundarias en un popover de tres puntos por fila, o `'results'` para resultados organizados en columnas con cabecera acentuada, resumen destacado y valores comparables por fila. `TableA` y `TableB` siguen existiendo como wrappers de compatibilidad.
 
 **Import:**
 ```jsx
@@ -5467,7 +5563,14 @@ import { Table } from 'anteriority-ui'; // o import Table from 'screens/componen
 
 | Prop | Tipo | Default | Descripción |
 |---|---|---|---|
-| `variant` | `'A'` \| `'B'` \| `'results'` | `'A'` | `'results'` muestra columnas visuales amplias, resumen por columna y acciones contextuales. |
+| `variant` | `'A'` \| `'B'` \| `'responsive'` \| `'results'` | `'A'` | `'responsive'` usa la apariencia compacta de A y evita ensanchar la tabla: deja columnas principales visibles y muestra las restantes en un popover por fila. `'results'` muestra columnas visuales amplias, resumen por columna y acciones contextuales. |
+| `responsiveVisibleColumns` / `responsiveMobileVisibleColumns` | number | `3` / `1` | Cantidad de columnas principales visibles en la variante `responsive`. El valor mobile se aplica cuando el viewport no supera `responsiveBreakpoint`. Siempre se conserva al menos una. |
+| `responsiveBreakpoint` | number | `640` | Ancho de viewport en px a partir del cual `responsive` usa `responsiveMobileVisibleColumns`. |
+| `moreOptionsLabel` / `moreOptionsIcon` | string / componente | `'Más opciones'` / `MoreHorizontal` | Etiqueta accesible e ícono del botón de tres puntos que abre las columnas secundarias de cada fila. |
+| `moreOptionsMaxHeight` | number \| string | `320` | Alto máximo del `ScrollBar` vertical dentro del popover de columnas secundarias. |
+| `moreOptionsIconColor` / `moreOptionsButtonBgColor` / `moreOptionsButtonHoverBgColor` | string | heredan de `mutedTextColor` / transparente / `hoverColor` | Colores del disparador de tres puntos. |
+| `moreOptionsPopoverBgColor` / `moreOptionsPopoverBorderColor` / `moreOptionsPopoverTextColor` / `moreOptionsLabelColor` / `moreOptionsDividerColor` | string | heredan de los colores de la tabla | Colores del popover, etiquetas de columna y separadores en la variante `responsive`. |
+| `moreOptionsButtonProps` / `moreOptionsPopoverProps` / `moreOptionsScrollBarProps` | object | — | Props adicionales para el `Button`, `MenuPopover` y `ScrollBar` que componen las opciones secundarias. |
 | `summary` / `summaryLabel` | object / string | — / `'Total'` | Fila de totales al inicio de `results`; cada clave usa el mismo formato de su columna. Si falta el valor de la primera columna se muestra `summaryLabel`. |
 | `cellBgColor` / `cellColor` | string o función `(row, rowIndex, column)` | — | Color de fondo y texto de las celdas de `results`. Cada columna puede sobrescribirlos en `columns` o `uiSchema[field]['ui:options']`. |
 | `alternateCellBgColor` | string | `'#f8fafc'` | Fondo de las filas alternas en `results`. Si se pasa `cellBgColor` como string y no esta prop, ambos fondos usan `cellBgColor`. |
@@ -5506,6 +5609,18 @@ import { Table } from 'anteriority-ui'; // o import Table from 'screens/componen
 | `filterChipProps` / `clearFiltersButtonProps` | `object` | — | Props passthrough reenviadas a cada `Chip` (`AvatarChip`) y al `Button` «Limpiar filtros» de la barra superior. |
 
 **Opciones de `col.filter` por columna:** `{ value, onChange, options: [{ value, label, disabled? }], mode?, selectionMode?, multiple?, showChecks?, showCount?, showSelectAll?, searchable?, closeOnSelect?, title?, emptyValue?, chipColumnLabel?, formatChipLabel?, tooltip?, icon?, maxHeight?, selectAllLabel?, clearLabel?, searchPlaceholder?, emptyLabel?, buttonProps?, popoverProps?, scrollBarProps?, checkProps?, optionButtonProps?, searchInputProps?, selectAllButtonProps?, clearButtonProps? }`. En modo `'multiple'`, `value` es un array de valores seleccionados.
+
+**Variante responsive:** las primeras `responsiveVisibleColumns` se muestran como columnas normales. Si existen más, se agrega una columna angosta con tres puntos; su popover presenta cada columna secundaria como etiqueta/valor y reutiliza el renderer original, incluidos badges, links, inputs y acciones. En celulares muestra por defecto solo la primera columna. El popover se desplaza automáticamente para mantenerse dentro del viewport cuando falta espacio arriba o abajo, y su ancho/alto quedan limitados a la pantalla. El listado usa `ScrollBar`, no scroll nativo.
+
+```jsx
+<Table
+  variant="responsive"
+  columns={columns}
+  data={rows}
+  responsiveVisibleColumns={3}
+  responsiveMobileVisibleColumns={1}
+/>
+```
 
 **Tabla dinámica (tipos de celda y `schema`):** cada columna acepta `type` para renderizar distintos campos. Los de datos leen `row[key]`; todos los handlers reciben la fila para que el consumidor actualice su estado.
 
@@ -5845,6 +5960,7 @@ const [enabled, setEnabled] = useState(false);
 | `inactiveColor` | `string` | `'#919191'` | Color de fondo del switch cuando está inactivo. |
 | `thumbColor` | `string` | `'#ffffff'` | Color del círculo deslizante (thumb / redondito blanco). |
 | `variant` | `'default'` \| `'icons'` \| `'labels'` \| `'both'` | `'default'` | Variante visual: `'icons'` muestra check/X en el thumb; `'labels'` muestra SI/NO en la parte libre del track; `'both'` activa ambos. |
+| `size` | `'default'` \| `'small'` | `'default'` | Tamaño del interruptor (`'default'` 50×24 px; `'small'` 32×18 px para barras compactas como el footer de `ChatComposer`). |
 | `showIcons` / `icons` | `boolean` | `true` | Muestra un check cuando está activo y una X cuando está inactivo dentro del círculo blanco (thumb). Es el comportamiento por defecto; para un switch liso usar `showIcons={false}` (con `icons` sin definir). |
 | `showLabels` / `labels` | `boolean` | `false` | Muestra texto descriptivo en la parte que queda libre del track (por defecto "SI" cuando está activo y "NO" cuando está inactivo). |
 | `yesText` | `string` | `'SI'` | Texto para el estado activo cuando `showLabels` está habilitado. |
@@ -6202,6 +6318,7 @@ import UserEditPopover from 'screens/components/UserEditPopover';
 | `onClose`     | `function`          | —       | Callback al cerrar el popover (también se llama tras guardar).                                                                       |
 | `currentName` | `string`            | —       | Nombre actual, usado para precargar el input al abrir.                                                                               |
 | `onSuccess`   | `function(newName)` | —       | Callback invocado con el nuevo nombre tras un guardado exitoso (o incluso si la llamada a la API falla, como fallback para pruebas). |
+| `autoCorrect` | `boolean \| object \| 'on' \| 'off'` | `true` | Autocorrección ortográfica en español en el campo de nombre; pasar `false` para desactivarla. |
 | `bgColor`     | `string`            | —       | Color de fondo del popover (`--usereditpopover-bg`).                                                                                 |
 | `saveColor`   | `string`            | —       | Color del botón guardar (`--usereditpopover-save`).                                                                                  |
 | `cancelColor` | `string`            | —       | Color del botón cancelar (`--usereditpopover-cancel`).                                                                               |

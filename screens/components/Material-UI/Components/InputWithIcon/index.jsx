@@ -6,11 +6,14 @@ import InputAdornment from '@mui/material/InputAdornment';
 import FormControl from '@mui/material/FormControl';
 import MuiTextField from '@mui/material/TextField';
 import { UNDERLINE_VARIANT, underlineSx } from '../../../../../common/utils/underlineSx';
+import useSpanishAutocorrect, { normalizeAutocorrectProp } from '../../../../../common/hooks/useSpanishAutocorrect';
 
 export default function InputWithIcon({
   label,
   value,
   onChange,
+  onKeyDown,
+  onPaste,
   icon: Icon,
   placeholder,
   type = 'text',
@@ -19,9 +22,21 @@ export default function InputWithIcon({
   iconColor = 'black',
   lineColor,
   lineFocusColor,
+  autoCorrect = true,
+  inputProps,
   ...props
 }) {
   const adornmentId = React.useId();
+  const { enabled: acEnabled, nativeAutoCorrect, options: acOptions } = normalizeAutocorrectProp(autoCorrect, type);
+  const { createInputHandlers } = useSpanishAutocorrect({
+    enabled: acEnabled,
+    ...acOptions,
+  });
+  const acHandlers = createInputHandlers({ onChange, onKeyDown, onPaste });
+  const mergedInputProps =
+    nativeAutoCorrect !== undefined
+      ? { autoCorrect: nativeAutoCorrect, ...inputProps }
+      : inputProps;
 
   // `underline`: igual que outlined (ícono dentro del campo) pero sin caja, solo la línea inferior.
   if (variant === UNDERLINE_VARIANT) {
@@ -30,7 +45,10 @@ export default function InputWithIcon({
         type={type}
         label={label}
         value={value}
-        onChange={onChange}
+        onChange={acHandlers.onChange}
+        onKeyDown={acHandlers.onKeyDown}
+        onPaste={acHandlers.onPaste}
+        inputProps={mergedInputProps}
         placeholder={placeholder}
         variant="standard"
         size="small"
@@ -58,7 +76,10 @@ export default function InputWithIcon({
           id={adornmentId}
           type={type}
           value={value}
-          onChange={onChange}
+          onChange={acHandlers.onChange}
+          onKeyDown={acHandlers.onKeyDown}
+          onPaste={acHandlers.onPaste}
+          inputProps={mergedInputProps}
           placeholder={placeholder}
           startAdornment={
             Icon && (
@@ -81,7 +102,10 @@ export default function InputWithIcon({
           type={type}
           label={label}
           value={value}
-          onChange={onChange}
+          onChange={acHandlers.onChange}
+          onKeyDown={acHandlers.onKeyDown}
+          onPaste={acHandlers.onPaste}
+          inputProps={mergedInputProps}
           placeholder={placeholder}
           variant="standard"
           fullWidth={fullWidth}
@@ -98,7 +122,10 @@ export default function InputWithIcon({
       type={type}
       label={label}
       value={value}
-      onChange={onChange}
+      onChange={acHandlers.onChange}
+      onKeyDown={acHandlers.onKeyDown}
+      onPaste={acHandlers.onPaste}
+      inputProps={mergedInputProps}
       placeholder={placeholder}
       variant={variant === 'filled' ? 'filled' : 'outlined'}
       size="small"

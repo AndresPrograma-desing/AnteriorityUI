@@ -1,6 +1,6 @@
 {
   "name": "anteriority-ui",
-  "version": "1.23.0",
+  "version": "1.24.0",
   "description": "Librería interna de componentes React (UI) construida sobre MUI, lucide-react y CSS Modules.",
   "packageManager": "pnpm@11.1.2",
   "main": "index.js",
@@ -15,6 +15,7 @@
     "check-scroll": "node scripts/check-native-scroll.mjs",
     "check-security": "node scripts/check-security.mjs",
     "sync-lucide-animated": "node scripts/sync-lucide-animated.mjs",
+    "sync-spanish-dictionary": "node scripts/sync-spanish-dictionary.mjs",
     "build": "node scripts/check-case.mjs && node scripts/build.mjs && node scripts/verify-dist.mjs",
     "plasmic:sync": "plasmic sync --yes"
   },
