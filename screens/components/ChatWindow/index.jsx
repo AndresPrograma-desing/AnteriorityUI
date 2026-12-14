@@ -10,6 +10,7 @@ import CopyableText from '../CopyText/index';
 import GreenHighlight from '../GreenHighlight/index';
 import BlueLink from '../BlueLink/index';
 import MarkdownContent from '../MarkdownContent/index';
+import useSpanishAutocorrect, { normalizeAutocorrectProp } from '../../../common/hooks/useSpanishAutocorrect';
 
 // Convierte la sintaxis propia del chat (**resaltado**, $etiqueta|url$, (copiable))
 // a Markdown real antes de pasarla al renderer, manteniendo esos formatos como
@@ -55,6 +56,7 @@ export default function ChatWindow({
   loadingText = 'Cargando hilo...',
   loadingProps = {},
   placeholder = "Escribe tu mensaje aquí...",
+  autoCorrect = true,
   accentColor,
   accentColorDark,
   className = '',
@@ -63,6 +65,11 @@ export default function ChatWindow({
   const [inputText, setInputText] = useState('');
   const [anchorEl, setAnchorEl] = useState(null);
   const chatMessagesRef = useRef(null);
+  const { enabled: acEnabled, nativeAutoCorrect, options: acOptions } = normalizeAutocorrectProp(autoCorrect);
+  const { createInputHandlers, flushInputElement } = useSpanishAutocorrect({
+    enabled: acEnabled,
+    ...acOptions,
+  });
 
   const lastScrolledContactIdRef = useRef(null);
 
@@ -107,9 +114,10 @@ export default function ChatWindow({
 
   const openFormats = Boolean(anchorEl);
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e, overrideText) => {
     e.preventDefault();
-    const trimmed = inputText.trim();
+    const rawText = overrideText !== undefined ? overrideText : inputText;
+    const trimmed = rawText.trim();
     if (trimmed && onSend) {
       setInputText('');
       await onSend(trimmed);
@@ -119,9 +127,15 @@ export default function ChatWindow({
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      handleSubmit(e);
+      const flushed = flushInputElement(e.target, e, null);
+      handleSubmit(e, flushed ? flushed.nextValue : inputText);
     }
   };
+
+  const textareaAcHandlers = createInputHandlers({
+    onChange: (e) => setInputText(e.target.value),
+    onKeyDown: handleKeyDown,
+  });
 
   return (
     <div
@@ -238,8 +252,10 @@ export default function ChatWindow({
             className={styles.composerInput}
             placeholder={placeholder}
             value={inputText}
-            onChange={(e) => setInputText(e.target.value)}
-            onKeyDown={handleKeyDown}
+            onChange={textareaAcHandlers.onChange}
+            onKeyDown={textareaAcHandlers.onKeyDown}
+            onPaste={textareaAcHandlers.onPaste}
+            autoCorrect={nativeAutoCorrect}
             rows={1}
           />
           <button 

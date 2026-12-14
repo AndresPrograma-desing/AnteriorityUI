@@ -17,7 +17,7 @@ const ROOT = resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2);
 const strict = args.includes('--strict');
 const targets = args.filter((a) => !a.startsWith('--'));
-const defaultTargets = ['screens', 'common', 'features', 'hooks', 'index.js'];
+const defaultTargets = ['screens', 'common', 'features', 'hooks', 'utils', 'index.js'];
 // Rutas que ya no existen (ej. archivos borrados en git status) se ignoran.
 const scanRoots = (targets.length ? targets : defaultTargets)
   .map((t) => resolve(ROOT, t))

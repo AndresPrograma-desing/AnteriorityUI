@@ -74,6 +74,32 @@
   flex: 1 1 auto;
 }
 
+.autoCorrectToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--chat-composer-autocorrect-color, var(--chat-composer-muted, #64748b));
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1;
+  user-select: none;
+}
+
+.autoCorrectToggleDisabled {
+  opacity: 0.55;
+}
+
+.autoCorrectLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.autoCorrectToggleDisabled .autoCorrectLabel {
+  cursor: not-allowed;
+}
+
 .sendGroup {
   display: inline-flex;
   align-items: stretch;

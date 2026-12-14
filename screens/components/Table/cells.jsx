@@ -105,6 +105,7 @@ export function InputCell({ col, row, value }) {
         max={col.max}
         showStepper={false}
         type={isNumber ? undefined : (col.inputType || 'text')}
+        autoCorrect={col.autoCorrect ?? true}
         value={text}
         placeholder={col.placeholder}
         disabled={resolve(col.disabled, row) ?? false}

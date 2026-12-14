@@ -772,6 +772,7 @@ const CalendarPicker = ({
           lineColor={lineColor}
           lineFocusColor={lineFocusColor}
           autoComplete="off"
+          autoCorrect={false}
           placeholder={range ? resolvedLabels.rangePlaceholder : resolvedLabels.placeholder}
           required={required}
           {...(requiredColor ? { requiredColor } : {})}

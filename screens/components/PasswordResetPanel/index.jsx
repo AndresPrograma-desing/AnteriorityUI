@@ -262,6 +262,7 @@ export default function PasswordResetPanel({
                   placeholder="usuario@correo.com"
                   disabled={pwdLoading || requestLoading}
                   autoComplete="off"
+                  autoCorrect={false}
                 />
               </>
             )}
@@ -291,6 +292,7 @@ export default function PasswordResetPanel({
                     placeholder="Mínimo 6 caracteres"
                     disabled={pwdLoading}
                     autoComplete="new-password"
+                    autoCorrect={false}
                     slotProps={{
                       input: {
                         endAdornment: (
@@ -311,6 +313,7 @@ export default function PasswordResetPanel({
                   placeholder="Repite la nueva contraseña"
                   disabled={pwdLoading}
                   autoComplete="new-password"
+                  autoCorrect={false}
                 />
               </>
             )}

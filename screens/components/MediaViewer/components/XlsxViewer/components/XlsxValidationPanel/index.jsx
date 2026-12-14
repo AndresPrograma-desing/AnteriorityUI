@@ -68,6 +68,7 @@ const XlsxValidationPanel = ({
                 label={labels.pattern}
                 size="small"
                 fullWidth
+                autoCorrect={false}
                 value={pattern}
                 placeholder={labels.patternPlaceholder}
                 textColor={textColor}

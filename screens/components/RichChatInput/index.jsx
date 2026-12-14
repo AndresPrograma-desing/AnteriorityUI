@@ -6,6 +6,7 @@ import EmojiPickerModal, { resolveIcon } from '../EmojiPickerModal/index';
 import ScrollBar from '../ScrollBar/index';
 import ImagePastePreview from '../ImagePastePreview/index';
 import usePasteImage from '../../../common/hooks/usePasteImage';
+import useSpanishAutocorrect, { normalizeAutocorrectProp } from '../../../common/hooks/useSpanishAutocorrect';
 import ComposerToolbar from '../ChatComposer/components/ComposerToolbar/index';
 import styles from './index.module.css';
 import {
@@ -66,6 +67,7 @@ const RichChatInput = forwardRef(({
   emojiPickerProps,
   // Botones extra de la barra (mismos items que ChatComposer: icon, button, toggle, custom…).
   extraTools = [],
+  autoCorrect = true,
 
   bgColor,
   borderColor,
@@ -419,6 +421,19 @@ const RichChatInput = forwardRef(({
     emit();
   };
 
+  const { enabled: acEnabled, nativeAutoCorrect, options: acOptions } = normalizeAutocorrectProp(autoCorrect);
+  const { createContentEditableHandlers } = useSpanishAutocorrect({
+    enabled: acEnabled && !disabled,
+    ...acOptions,
+  });
+
+  const editorAcHandlers = createContentEditableHandlers({
+    onInput: handleInput,
+    onKeyDown: handleKeyDown,
+    onPaste: handlePaste,
+    onEmit: emit,
+  });
+
   const toolItems = [
     has('bold') && { key: 'bold', type: 'icon', icon: Bold, tooltip: text.boldTooltip, active: active.bold, onClick: () => applyCommand('bold') },
     has('italic') && { key: 'italic', type: 'icon', icon: Italic, tooltip: text.italicTooltip, active: active.italic, onClick: () => applyCommand('italic') },
@@ -515,9 +530,10 @@ const RichChatInput = forwardRef(({
           data-placeholder={placeholder}
           data-empty={isEmpty}
           spellCheck
-          onInput={handleInput}
-          onKeyDown={handleKeyDown}
-          onPaste={handlePaste}
+          autoCorrect={nativeAutoCorrect}
+          onInput={editorAcHandlers.onInput}
+          onKeyDown={editorAcHandlers.onKeyDown}
+          onPaste={editorAcHandlers.onPaste}
           onClick={handleClick}
           onDrop={(event) => event.preventDefault()}
         />

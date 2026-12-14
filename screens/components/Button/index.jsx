@@ -3,6 +3,7 @@ import MuiButton from '@mui/material/Button';
 import { VARIANTS, SIZES, COLORS } from './utils';
 import styles from './index.module.css';
 import ModalTooltip from '../ModalTooltip/ModalTooltip';
+import useKeyboardShortcut from '../../../common/hooks/useKeyboardShortcut';
 
 const Button = React.forwardRef(({
   children,
@@ -29,6 +30,9 @@ const Button = React.forwardRef(({
   circle = false,
   ToolTip = false,
   title,
+  shortcut,
+  shortcutEnabled = true,
+  shortcutPreventDefault = true,
   ...props
 }, ref) => {
 
@@ -143,6 +147,15 @@ const Button = React.forwardRef(({
     }
     if (onClick) onClick(e);
   };
+
+  // El atajo ejecuta exactamente la misma acción del click y respeta todos sus estados
+  // bloqueados. Se registra globalmente para que también funcione cuando el botón no tiene foco.
+  useKeyboardShortcut({
+    shortcut,
+    enabled: Boolean(shortcut) && shortcutEnabled && !isButtonDisabled,
+    preventDefault: shortcutPreventDefault,
+    onTrigger: handleClick,
+  });
 
   const buttonElement = (
     <MuiButton

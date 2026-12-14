@@ -65,12 +65,13 @@ Subpath directo solo cuando necesitás exports nombrados que no pasan por el bar
 import Button, { VARIANTS, SIZES, COLORS } from 'anteriority-ui/screens/components/Button';
 ```
 
-Íconos:
+Íconos y utilidades:
 
 ```jsx
 import { Home, Bell, Search } from 'anteriority-ui/lucide';           // lucide-react completo
 import { ArchiveIcon, BellIcon } from 'anteriority-ui/lucide-animated'; // lucide-animated (469 íconos con motion)
 import { findIcons } from 'anteriority-ui/common/icons';              // buscar en react-icons
+import { useSpanishAutocorrect, createSpanishAutocorrector } from 'anteriority-ui/utils/autocorrect';
 ```
 
 **Nombres que no son el nombre de la carpeta:**
@@ -129,6 +130,7 @@ Nombres exactos del barrel.
 - `Checks`, `Swich`, `Radio` — checkbox de permisos, toggle, radio.
 - `EmojiPicker`, `EmojiPickerModal` — selector de emoji o ícono.
 - `PasteImageField` — envuelve un campo para pegar imágenes con Ctrl+V.
+- Utilidad `useSpanishAutocorrect` / `createSpanishAutocorrector` (`anteriority-ui/utils/autocorrect`) — autocorrección ortográfica en español en tiempo real para cualquier `<input>`, `<textarea>` o `contentEditable`. En todos los componentes de escritura de la librería viene activa por defecto (`autoCorrect={true}`, deshabilitable con `autoCorrect={false}`); excluida en selectores (`Selector`, `CalendarPicker`, `HoursPicker`, `ColorPicker`) y buscadores (`Search`).
 - `FormControls` — `FormCard`, `FormInput`, `FormTextArea` para armar formularios en tarjeta.
 - `SchemaForm` — formulario completo a partir de un JSON Schema (+ `uiSchema`). Requiere `@rjsf`.
 

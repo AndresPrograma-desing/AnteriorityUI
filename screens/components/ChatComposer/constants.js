@@ -7,3 +7,6 @@ export const DEFAULT_IMAGE_LABEL = 'Imagen';
 export const DEFAULT_IMAGE_REMOVE_LABEL = 'Quitar imagen';
 export const DEFAULT_EMPTY_PREVIEW_TEXT = 'Nada para previsualizar';
 export const DEFAULT_SEND_MENU_LABEL = 'Más opciones de envío';
+export const DEFAULT_AUTOCORRECT_LABEL = 'Autocorrector';
+export const DEFAULT_AUTOCORRECT_ON_TOOLTIP = 'Autocorrector ortográfico activado';
+export const DEFAULT_AUTOCORRECT_OFF_TOOLTIP = 'Autocorrector ortográfico desactivado';

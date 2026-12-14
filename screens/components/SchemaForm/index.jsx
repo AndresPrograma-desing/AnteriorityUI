@@ -44,6 +44,7 @@ const SchemaForm = ({
   errorColor,
   requiredColor,
   inputVariant,
+  autoCorrect = true,
   className = '',
   style,
   children,
@@ -60,7 +61,7 @@ const SchemaForm = ({
   };
   return (
     <Form
-      formContext={{ formData: currentData, inputVariant, requiredColor }}
+      formContext={{ formData: currentData, inputVariant, requiredColor, autoCorrect }}
       noHtml5Validate={noHtml5Validate}
       showErrorList={showErrorList}
       transformErrors={buildTransformErrors(errorMessages, transformErrors)}

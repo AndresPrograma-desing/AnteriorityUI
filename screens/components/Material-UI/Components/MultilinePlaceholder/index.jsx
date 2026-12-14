@@ -4,6 +4,7 @@ import ImagePastePreview from '../../../ImagePastePreview/index';
 import { formatHighlightedText } from '../../../GreenHighlight/utils';
 import { UNDERLINE_VARIANT, underlineSx } from '../../../../../common/utils/underlineSx';
 import usePasteImage from '../../../../../common/hooks/usePasteImage';
+import useSpanishAutocorrect, { normalizeAutocorrectProp } from '../../../../../common/hooks/useSpanishAutocorrect';
 import styles from './index.module.css';
 import {
   DEFAULT_BG_COLOR,
@@ -40,6 +41,8 @@ const MultilinePlaceholder = forwardRef(({
   imageThumbBorderColor = DEFAULT_IMAGE_THUMB_BORDER_COLOR,
   imageLabelBgColor = DEFAULT_IMAGE_LABEL_BG_COLOR,
   imageLabelTextColor = DEFAULT_IMAGE_LABEL_TEXT_COLOR,
+  autoCorrect = true,
+  onKeyDown,
   onPaste,
   wrapperClassName = '',
   wrapperStyle,
@@ -59,10 +62,21 @@ const MultilinePlaceholder = forwardRef(({
     disabled: !onImagePaste,
   });
 
-  const handlePaste = (event) => {
+  const handleCombinedPaste = (event) => {
     onPaste?.(event);
     handleImagePaste(event);
   };
+
+  const { enabled: acEnabled, nativeAutoCorrect, options: acOptions } = normalizeAutocorrectProp(autoCorrect);
+  const { createInputHandlers } = useSpanishAutocorrect({
+    enabled: acEnabled,
+    ...acOptions,
+  });
+  const acHandlers = createInputHandlers({
+    onChange,
+    onKeyDown,
+    onPaste: handleCombinedPaste,
+  });
 
   const { inputProps, ...restProps } = props;
 
@@ -75,7 +89,8 @@ const MultilinePlaceholder = forwardRef(({
       <MuiTextField
         label={displayLabel}
         value={value}
-        onChange={onChange}
+        onChange={acHandlers.onChange}
+        onKeyDown={acHandlers.onKeyDown}
         error={!!error}
         helperText={error || displayHelperText}
         variant={isUnderline ? 'standard' : variant}
@@ -91,8 +106,9 @@ const MultilinePlaceholder = forwardRef(({
           ...(isUnderline ? underlineSx(lineColor, lineFocusColor) : {}),
         }}
         inputRef={ref}
-        onPaste={handlePaste}
+        onPaste={acHandlers.onPaste}
         inputProps={{
+          ...(nativeAutoCorrect !== undefined ? { autoCorrect: nativeAutoCorrect } : {}),
           ...inputProps,
           className: [styles.textarea, inputProps?.className].filter(Boolean).join(' '),
         }}

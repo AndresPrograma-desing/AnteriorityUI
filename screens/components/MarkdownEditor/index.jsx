@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import usePasteImage from '../../../common/hooks/usePasteImage';
+import useSpanishAutocorrect, { normalizeAutocorrectProp } from '../../../common/hooks/useSpanishAutocorrect';
 import { Toolbar, EditorContent, ResizeHandle } from './components/index.js';
 import EmojiPickerModal, { toInlineValue } from '../EmojiPickerModal/index';
 import styles from './index.module.css';
@@ -31,6 +32,7 @@ export const MarkdownEditor = ({
   onImagesChange,
   onImageUpload,
   locale,
+  autoCorrect = true,
 }) => {
   const {
     editorTab,
@@ -326,6 +328,17 @@ export const MarkdownEditor = ({
     focusSelection(textarea, newSelectionStart, newSelectionEnd);
   };
 
+  const { enabled: acEnabled, nativeAutoCorrect, options: acOptions } = normalizeAutocorrectProp(autoCorrect);
+  const { createInputHandlers } = useSpanishAutocorrect({
+    enabled: acEnabled,
+    ...acOptions,
+  });
+  const editorAcHandlers = createInputHandlers({
+    onChange,
+    onKeyDown: handleKeyDown,
+    onPaste: handleTextareaPaste,
+  });
+
   return (
     <div
       className={`${styles.editorContainer} ${className}`.trim()}
@@ -396,9 +409,10 @@ export const MarkdownEditor = ({
         viewMode={viewMode}
         editorHeight={editorHeight}
         value={value}
-        onChange={onChange}
-        onKeyDown={handleKeyDown}
-        onPaste={handleTextareaPaste}
+        onChange={editorAcHandlers.onChange}
+        onKeyDown={editorAcHandlers.onKeyDown}
+        onPaste={editorAcHandlers.onPaste}
+        autoCorrect={nativeAutoCorrect}
         placeholder={placeholder}
         textareaRef={textareaRef}
         images={pastedImages}

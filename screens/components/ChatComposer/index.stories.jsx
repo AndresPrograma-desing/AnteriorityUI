@@ -140,6 +140,29 @@ export const ConMenuDeEnvio = {
   },
 };
 
+// Guardado de borrador desde el textarea. Ctrl+S evita el diálogo nativo del navegador y
+// entrega al consumidor el valor actual sin enviarlo ni limpiar el composer.
+export const ConGuardadoCtrlS = {
+  render: () => {
+    const [value, setValue] = useState('Borrador editable');
+    const [saved, setSaved] = useState('');
+    return (
+      <div style={{ maxWidth: 560 }}>
+        <ChatComposer
+          value={value}
+          onChange={setValue}
+          onSend={() => {}}
+          saveShortcut
+          onSave={(text) => setSaved(text)}
+        />
+        <div style={{ marginTop: 12, fontSize: 13 }}>
+          Presiona Ctrl+S dentro del campo. Último borrador: {saved || '—'}
+        </div>
+      </div>
+    );
+  },
+};
+
 // Props de los hijos expuestas por el composer: spinner en el envío, tamaño del botón,
 // variante del textarea y foco desde afuera con ref.
 export const ConPropsDeHijos = {
@@ -166,6 +189,29 @@ export const ConPropsDeHijos = {
           }}
         />
         <div style={{ marginTop: 12, fontSize: 13 }}>Al enviar muestra el spinner y devuelve el foco al campo.</div>
+      </div>
+    );
+  },
+};
+
+// Switch pequeño en el footer para activar o desactivar el autocorrector ortográfico al vuelo.
+export const ConSwitchDeAutocorrector = {
+  render: () => {
+    const [value, setValue] = useState('');
+    const [enabled, setEnabled] = useState(true);
+    return (
+      <div style={{ maxWidth: 560 }}>
+        <ChatComposer
+          value={value}
+          onChange={setValue}
+          onSend={() => setValue('')}
+          autoCorrect={enabled}
+          onAutoCorrectChange={setEnabled}
+          placeholder="Escribe 'plabra ' o 'Espana ' y prueba alternar el switch de abajo…"
+        />
+        <div style={{ marginTop: 12, fontSize: 13 }}>
+          Autocorrector: <strong>{enabled ? 'Activado' : 'Desactivado'}</strong>
+        </div>
       </div>
     );
   },

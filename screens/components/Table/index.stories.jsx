@@ -6,7 +6,7 @@ import { Info, RefreshCw } from 'lucide-react';
 export default {
   title: 'Components/Table',
   component: Table,
-  argTypes: { variant: { control: 'inline-radio', options: ['A', 'B', 'results'] } },
+  argTypes: { variant: { control: 'inline-radio', options: ['A', 'B', 'responsive', 'results'] } },
 };
 
 const data = [
@@ -41,6 +41,45 @@ export const VarianteA = {
 
 export const VarianteB = {
   args: { variant: 'B', columns: columnsB, data },
+};
+
+const responsiveColumns = [
+  { key: 'name', label: 'Nombre' },
+  { key: 'species', label: 'Especie' },
+  { key: 'status', label: 'Estado', type: 'badge', badgeType: (row) => (row.status === 'Activo' ? 'success' : 'warning') },
+  { key: 'owner', label: 'Responsable' },
+  { key: 'email', label: 'Correo' },
+  { key: 'phone', label: 'Teléfono' },
+  {
+    key: 'actions',
+    label: 'Acciones',
+    type: 'actions',
+    actions: [{ label: 'Editar', onClick: (row) => console.log('edit', row) }],
+  },
+];
+
+const responsiveData = [
+  { id: 1, name: 'Firulais', species: 'Perro', status: 'Activo', owner: 'Ana Torres', email: 'ana@example.com', phone: '+58 412-555-0101' },
+  { id: 2, name: 'Michi', species: 'Gato', status: 'Inactivo', owner: 'Luis Pérez', email: 'luis@example.com', phone: '+58 424-555-0102' },
+  { id: 3, name: 'Piolín', species: 'Ave', status: 'Activo', owner: 'María Díaz', email: 'maria@example.com', phone: '+58 414-555-0103' },
+];
+
+// En escritorio conserva tres columnas principales; el resto aparece por fila al pulsar
+// los tres puntos. En un viewport de hasta 640 px deja solo la primera columna visible.
+export const VarianteResponsiveConMasOpciones = {
+  args: {
+    variant: 'responsive',
+    columns: responsiveColumns,
+    data: responsiveData,
+    rowKey: 'id',
+  },
+};
+
+export const VarianteResponsiveEnCelular = {
+  ...VarianteResponsiveConMasOpciones,
+  parameters: {
+    viewport: { defaultViewport: 'mobile1' },
+  },
 };
 
 const resultsSchema = {

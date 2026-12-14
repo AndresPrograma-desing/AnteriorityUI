@@ -12,6 +12,7 @@ const Switch = ({
   inactiveColor = '#919191',
   thumbColor = '#ffffff',
   variant = 'default',
+  size = 'default',
   showIcons = true,
   icons = false,
   showLabels = false,
@@ -64,6 +65,8 @@ const Switch = ({
   const shouldShowTooltip = showTooltip !== false && tooltip !== false && ToolTip !== false;
 
   const statusClass = active ? styles.active : styles.inactive;
+  const sizeClass = size === 'small' ? styles.small : '';
+  const iconSize = size === 'small' ? 8 : 11;
 
   const dynamicStyle = {
     ...style,
@@ -84,7 +87,7 @@ const Switch = ({
       role="switch"
       aria-checked={active}
       disabled={disabled}
-      className={`${styles.switchButton} ${statusClass} ${className}`}
+      className={`${styles.switchButton} ${statusClass} ${sizeClass} ${className}`.trim()}
       style={dynamicStyle}
       onClick={handleClick}
     >
@@ -93,14 +96,14 @@ const Switch = ({
           <span key={active ? 'icon-check' : 'icon-x'} className={styles.thumbIcon}>
             {active ? (
               <Check
-                size={11}
+                size={iconSize}
                 strokeWidth={3}
                 color={iconActiveColor || activeColor}
                 aria-hidden="true"
               />
             ) : (
               <X
-                size={11}
+                size={iconSize}
                 strokeWidth={3}
                 color={iconInactiveColor || inactiveColor}
                 aria-hidden="true"

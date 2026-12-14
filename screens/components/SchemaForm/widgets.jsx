@@ -73,11 +73,13 @@ export function TextWidget({ id, value, required, disabled, readonly, label, pla
   // nativo de rjsf (sin label ni estilo) en vez de a Input. Ver registro de widgets
   // más abajo: EmailWidget/URLWidget/PasswordWidget también apuntan a TextWidget.
   const htmlType = options?.inputType || (schema?.format === 'email' ? 'email' : schema?.format === 'uri' ? 'url' : 'text');
+  const resolvedAutoCorrect = options?.autoCorrect !== undefined ? options.autoCorrect : formContext?.autoCorrect;
   return (
     <Input
       id={id}
       type={htmlType}
       {...inputStyleProps(options, formContext)}
+      {...(resolvedAutoCorrect !== undefined ? { autoCorrect: resolvedAutoCorrect } : {})}
       label={label}
       value={value ?? ''}
       required={required}
@@ -117,10 +119,12 @@ export function NumberWidget({ id, value, required, disabled, readonly, label, p
 }
 
 export function TextareaWidget({ id, value, required, disabled, readonly, label, placeholder, rawErrors, onChange, options, formContext }) {
+  const resolvedAutoCorrect = options?.autoCorrect !== undefined ? options.autoCorrect : formContext?.autoCorrect;
   return (
     <FormTextArea
       id={id}
       {...inputStyleProps(options, formContext)}
+      {...(resolvedAutoCorrect !== undefined ? { autoCorrect: resolvedAutoCorrect } : {})}
       {...(options?.rows ? { rows: options.rows } : {})}
       {...(options?.maxRows ? { maxRows: options.maxRows } : {})}
       label={label}

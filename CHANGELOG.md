@@ -6,6 +6,15 @@ Al hacer un cambio visible para quien consume la librería, se agrega una línea
 
 ## [Sin publicar]
 
+### Agregado
+
+- `Table`: nueva variante `responsive` que mantiene un número configurable de columnas principales y agrupa las restantes por fila en un `MenuPopover` accesible con botón de tres puntos; en celular reduce por defecto la vista a una columna, limita el popover al viewport y usa el `ScrollBar` de la librería.
+- `Button`: nuevas props `shortcut`, `shortcutEnabled` y `shortcutPreventDefault` para ejecutar su mismo `onClick` mediante una combinación global configurable, respetando los estados deshabilitado/loading.
+- `ChatComposer`: nuevas props `saveShortcut` y `onSave` para guardar el borrador con Ctrl/Cmd+S desde el campo sin enviarlo ni limpiar su contenido.
+- Autocorrección ortográfica en español en tiempo real como utilidad de la librería (`anteriority-ui/utils/autocorrect` y `anteriority-ui/utils`): motor en memoria (`common/autocorrect`, UTF-8 con tildes, `ñ` y `ü`, búsqueda en `< 1 ms` por palabra) y hook reutilizable `useSpanishAutocorrect` (compatible con `<input type="text">`, `<textarea>` y `contentEditable`). Evalúa únicamente al finalizar una palabra mediante delimitadores (Espacio, `.`, `,`, `;`, `:`, `!`, `?`, `Enter`, etc.), preserva mayúsculas iniciales y posición del cursor incluso editando en medio de un párrafo, respeta palabras válidas y homófonos (`hecho`/`echo`, `tubo`/`tuvo`), siglas, números y pegado (`Ctrl+V`), revierte al original al presionar `Backspace` inmediatamente después sin volver a autocorregir en el mismo contexto inmediato, y admite diccionario personalizado (`customDictionary`, `ignoreWords`, `replacements`) y callbacks (`onAutoCorrect`, `onRevert`).
+- Prop `autoCorrect` (`boolean | object | 'on' | 'off'`, por defecto `true` y deshabilitable con `false`) integrada en todos los componentes de escritura (`TextField`, `Input`, `FormInput`, `MultilinePlaceholder`, `FormTextArea`, `InputWithIcon`, `ChatComposer`, `ChatWindow`, `MarkdownEditor`, `RichChatInput`, `SchemaForm`, `PlaceholderButton`, `AlertModal`, `UserEditPopover` y celdas editables de `Table`), excluida en selectores (`Selector`, `CalendarPicker`, `HoursPicker`, `ColorPicker`), buscadores (`Search`, `CommandPalette`, `TopBar`, `type="search"`) y campos no-prosa (`numeric`, `password`, `email`, `url`, `tel`, códigos).
+- `ChatComposer` y `Swich`: `Swich` agrega tamaño compacto `size="small"` (32×18 px), y `ChatComposer` incorpora un switch pequeño en el footer (`autoCorrectToggle=true`) para habilitar o deshabilitar la autocorrección al vuelo con etiqueta configurable (`autoCorrectLabel`, `autoCorrectLabelColor`), callback (`onAutoCorrectChange`) y passthrough `autoCorrectSwitchProps`.
+
 ## [1.23.0] - 2026-12-13
 
 ### Agregado

@@ -1,7 +1,7 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import stylesA from './tableA.module.css';
 import stylesB from './tableB.module.css';
-import { ResultsTable, ColumnFilterPopover, ActiveFiltersBar } from './components';
+import { ResultsTable, ColumnFilterPopover, ActiveFiltersBar, OverflowColumnsPopover } from './components';
 import { AlertCircle, Inbox, ChevronDown, ChevronUp } from 'lucide-react';
 import Barnner from '../Barnner';
 import Button from '../Button';
@@ -38,6 +38,11 @@ import {
   DEFAULT_SCROLL_LEFT_LABEL,
   DEFAULT_SCROLL_RIGHT_LABEL,
   DEFAULT_SCROLL_SLIDER_LABEL,
+  DEFAULT_RESPONSIVE_VISIBLE_COLUMNS,
+  DEFAULT_RESPONSIVE_MOBILE_VISIBLE_COLUMNS,
+  DEFAULT_RESPONSIVE_BREAKPOINT,
+  DEFAULT_MORE_OPTIONS_LABEL,
+  DEFAULT_MORE_OPTIONS_MAX_HEIGHT,
   FILTER_MODES,
   FILTER_SELECTION_MODES,
   VARIANT_CONFIG,
@@ -145,13 +150,41 @@ const Table = ({
   scrollLeftLabel = DEFAULT_SCROLL_LEFT_LABEL,
   scrollRightLabel = DEFAULT_SCROLL_RIGHT_LABEL,
   scrollSliderLabel = DEFAULT_SCROLL_SLIDER_LABEL,
+  responsiveVisibleColumns = DEFAULT_RESPONSIVE_VISIBLE_COLUMNS,
+  responsiveMobileVisibleColumns = DEFAULT_RESPONSIVE_MOBILE_VISIBLE_COLUMNS,
+  responsiveBreakpoint = DEFAULT_RESPONSIVE_BREAKPOINT,
+  moreOptionsLabel = DEFAULT_MORE_OPTIONS_LABEL,
+  moreOptionsIcon,
+  moreOptionsMaxHeight = DEFAULT_MORE_OPTIONS_MAX_HEIGHT,
+  moreOptionsIconColor,
+  moreOptionsButtonBgColor,
+  moreOptionsButtonHoverBgColor,
+  moreOptionsPopoverBgColor,
+  moreOptionsPopoverBorderColor,
+  moreOptionsPopoverTextColor,
+  moreOptionsLabelColor,
+  moreOptionsDividerColor,
+  moreOptionsButtonProps,
+  moreOptionsPopoverProps,
+  moreOptionsScrollBarProps,
   className = '',
   style,
 }) => {
   // `schema` (+ `uiSchema`) genera las columnas; si además llega `columns`, esa definición manda.
   const columns = columnsProp ?? (schema ? columnsFromSchema(schema, uiSchema) : []);
   const [expandedKeys, setExpandedKeys] = useState({});
+  const [isResponsiveMobile, setIsResponsiveMobile] = useState(false);
   const scrollAreaRef = useRef(null);
+  const isResponsive = variant === 'responsive';
+
+  useEffect(() => {
+    if (!isResponsive || typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const query = window.matchMedia(`(max-width: ${responsiveBreakpoint}px)`);
+    const sync = () => setIsResponsiveMobile(query.matches);
+    sync();
+    query.addEventListener?.('change', sync);
+    return () => query.removeEventListener?.('change', sync);
+  }, [isResponsive, responsiveBreakpoint]);
   if (variant === 'results') {
     return <ResultsTable
       columns={columns} data={data} summary={summary} summaryLabel={summaryLabel}
@@ -169,13 +202,20 @@ const Table = ({
     />;
   }
   const isB = variant === 'B';
-  const config = VARIANT_CONFIG[isB ? 'B' : 'A'];
+  const config = VARIANT_CONFIG[isB ? 'B' : isResponsive ? 'responsive' : 'A'];
   const styles = isB ? stylesB : stylesA;
   const p = config.prefix;
   const resolvedEmptyMessage = emptyMessage ?? config.emptyMessage;
 
   const colHeader = (col) => col.header ?? col.label;
   const colValue = (col, row) => row[col.accessor ?? col.key];
+  const visibleColumnCount = Math.max(
+    1,
+    Number(isResponsiveMobile ? responsiveMobileVisibleColumns : responsiveVisibleColumns) || 1
+  );
+  const visibleColumns = isResponsive ? columns.slice(0, visibleColumnCount) : columns;
+  const overflowColumns = isResponsive ? columns.slice(visibleColumnCount) : [];
+  const hasOverflowColumns = overflowColumns.length > 0;
 
   const filterDefaults = {
     filterMode,
@@ -249,7 +289,7 @@ const Table = ({
   // MenuPopover cuando aparece la barra de chips al elegir el primer filtro.
   const needsRootWrapper = scrollFooter || hasFilterChipsBar || (showFilterChips && hasAnyColumnFilter);
   const wrapperClassName = `${styles[config.wrapper]} ${stickyFirstColumn ? styles.stickyFirstColumn : ''} ${stickyHeader ? styles.stickyHeader : ''} ${scrollFooter ? styles.withFooter : ''} ${needsRootWrapper ? '' : className}`.trim();
-  const colSpan = columns.length + (expandable ? 1 : 0);
+  const colSpan = visibleColumns.length + (hasOverflowColumns ? 1 : 0) + (expandable ? 1 : 0);
 
   const renderCell = (col, row, rowIndex) => {
     if (col.type === 'actions' && col.actions) {
@@ -351,11 +391,36 @@ const Table = ({
             }}
             style={{ cursor: pointer ? 'pointer' : isB ? 'default' : undefined }}
           >
-            {columns.map((col, colIndex) => (
+            {visibleColumns.map((col, colIndex) => (
               <td key={col.key || colIndex} style={cellStyle(col)}>
                 {renderCell(col, row, rowIndex)}
               </td>
             ))}
+            {hasOverflowColumns && (
+              <td className={styles.moreOptionsCell}>
+                <OverflowColumnsPopover
+                  columns={overflowColumns}
+                  row={row}
+                  rowIndex={rowIndex}
+                  getColumnLabel={colHeader}
+                  renderCell={renderCell}
+                  label={moreOptionsLabel}
+                  icon={moreOptionsIcon}
+                  maxHeight={moreOptionsMaxHeight}
+                  iconColor={moreOptionsIconColor ?? mutedTextColor}
+                  buttonBgColor={moreOptionsButtonBgColor}
+                  buttonHoverBgColor={moreOptionsButtonHoverBgColor ?? hoverColor}
+                  popoverBgColor={moreOptionsPopoverBgColor ?? surfaceColor}
+                  popoverBorderColor={moreOptionsPopoverBorderColor ?? borderColor}
+                  popoverTextColor={moreOptionsPopoverTextColor ?? textColor}
+                  labelColor={moreOptionsLabelColor ?? headingColor ?? mutedTextColor}
+                  dividerColor={moreOptionsDividerColor ?? borderColor}
+                  buttonProps={moreOptionsButtonProps}
+                  popoverProps={moreOptionsPopoverProps}
+                  scrollBarProps={moreOptionsScrollBarProps}
+                />
+              </td>
+            )}
             {expandable && (
               <td className={styles.expandCell}>
                 {canExpand ? (
@@ -368,7 +433,7 @@ const Table = ({
           </tr>
           {expandable && isExpanded && (
             <tr className={styles.expandedContentRow}>
-              <td colSpan={columns.length + 1} className={styles.expandedContentCell}>
+              <td colSpan={colSpan} className={styles.expandedContentCell}>
                 <div className={styles.expandedWrapper}>{expandable.expandedRowRender(row, rowIndex)}</div>
               </td>
             </tr>
@@ -391,7 +456,7 @@ const Table = ({
       <table className={styles[config.table]} style={width ? { width } : undefined}>
         <thead>
           <tr>
-            {columns.map((col, idx) => (
+            {visibleColumns.map((col, idx) => (
               <th key={col.key || idx} style={cellStyle(col)}>
                 {col.filter ? (
                   <div
@@ -444,6 +509,11 @@ const Table = ({
                 ) : colHeader(col)}
               </th>
             ))}
+            {hasOverflowColumns && (
+              <th className={styles.moreOptionsHeader} aria-label={moreOptionsLabel}>
+                <span className={styles.visuallyHidden}>{moreOptionsLabel}</span>
+              </th>
+            )}
             {expandable && <th className={styles.expandHeader}></th>}
           </tr>
         </thead>
@@ -451,11 +521,12 @@ const Table = ({
           {loading ? (
             Array.from({ length: skeletonRows }).map((_, rowIdx) => (
               <tr key={`skeleton-${rowIdx}`} className={isB ? undefined : styles.row}>
-                {columns.map((col, colIdx) => (
+                {visibleColumns.map((col, colIdx) => (
                   <td key={col.key || colIdx} style={cellStyle(col)}>
                     <Skeleton height="14px" width={col.align === 'right' || col.align === 'center' ? '60%' : '85%'} />
                   </td>
                 ))}
+                {hasOverflowColumns && <td className={styles.moreOptionsCell}><Skeleton height="28px" width="28px" /></td>}
                 {expandable && <td className={styles.expandCell} />}
               </tr>
             ))
@@ -518,7 +589,7 @@ const Table = ({
   );
 };
 
-Table.VARIANTS = { A: 'A', B: 'B', RESULTS: 'results' };
+Table.VARIANTS = { A: 'A', B: 'B', RESULTS: 'results', RESPONSIVE: 'responsive' };
 Table.FILTER_MODES = FILTER_MODES;
 Table.FILTER_SELECTION_MODES = FILTER_SELECTION_MODES;
 
