@@ -49,6 +49,38 @@
   transform: translateX(3px);
 }
 
+.small {
+  width: 32px;
+  height: 18px;
+  border-radius: 9px;
+}
+
+.small .thumb {
+  top: 2px;
+  width: 14px;
+  height: 14px;
+}
+
+.small.active .thumb {
+  transform: translateX(16px);
+}
+
+.small.inactive .thumb {
+  transform: translateX(2px);
+}
+
+.small .trackLabel {
+  font-size: 0.5rem;
+}
+
+.small .trackLabelActive {
+  width: 18px;
+}
+
+.small .trackLabelInactive {
+  width: 18px;
+}
+
 .thumbIcon {
   display: flex;
   align-items: center;

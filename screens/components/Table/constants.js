@@ -1,4 +1,4 @@
-export const VARIANTS = { A: 'A', B: 'B', RESULTS: 'results' };
+export const VARIANTS = { A: 'A', B: 'B', RESULTS: 'results', RESPONSIVE: 'responsive' };
 export const DEFAULT_VARIANT = 'A';
 
 export const FILTER_MODES = {
@@ -32,10 +32,16 @@ export const DEFAULT_SKELETON_ROWS = 6;
 export const DEFAULT_SCROLL_LEFT_LABEL = 'Desplazar tabla a la izquierda';
 export const DEFAULT_SCROLL_RIGHT_LABEL = 'Desplazar tabla a la derecha';
 export const DEFAULT_SCROLL_SLIDER_LABEL = 'Posición horizontal de la tabla';
+export const DEFAULT_RESPONSIVE_VISIBLE_COLUMNS = 3;
+export const DEFAULT_RESPONSIVE_MOBILE_VISIBLE_COLUMNS = 1;
+export const DEFAULT_RESPONSIVE_BREAKPOINT = 640;
+export const DEFAULT_MORE_OPTIONS_LABEL = 'Más opciones';
+export const DEFAULT_MORE_OPTIONS_MAX_HEIGHT = 320;
 
 // Cada variante conserva su look original: apunta a su propio CSS module y a su prefijo de
 // variables CSS (--tableA-* / --tableB-*). `emptyMessage` default también difiere (con/sin punto).
 export const VARIANT_CONFIG = {
   A: { prefix: 'tableA', wrapper: 'tableWrapper', table: 'table', row: 'row', emptyMessage: 'No hay datos disponibles' },
   B: { prefix: 'tableB', wrapper: 'tableContainer', table: 'modernTable', row: 'tableRow', emptyMessage: 'No hay datos disponibles.' },
+  responsive: { prefix: 'tableA', wrapper: 'tableWrapper', table: 'table', row: 'row', emptyMessage: 'No hay datos disponibles' },
 };

@@ -326,6 +326,7 @@ const ColorPickerPanel = ({ value, onChange, labels }) => {
                 <span className={styles.preview} style={{ '--swatch-color': hex }} />
                 {format === COLOR_FORMATS.HEX && (
                     <Input
+                        autoCorrect={false}
                         onBlur={restoreOnBlur('hex')}
                         onChange={(event) => handleHexChange(event.target.value)}
                         slotProps={{ htmlInput: { maxLength: 7, spellCheck: false, 'aria-invalid': Boolean(errors.hex) } }}

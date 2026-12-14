@@ -178,3 +178,27 @@
   background: var(--tableA-badge-danger-bg, #fee2e2) !important;
   color: var(--tableA-badge-danger-color, #991b1b) !important;
 }
+
+.moreOptionsHeader,
+.moreOptionsCell {
+  width: 52px;
+  min-width: 52px;
+  max-width: 52px;
+  text-align: center !important;
+}
+
+.moreOptionsCell > div {
+  display: inline-flex;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
