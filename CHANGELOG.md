@@ -6,6 +6,8 @@ Al hacer un cambio visible para quien consume la librería, se agrega una línea
 
 ## [Sin publicar]
 
+## [1.24.0] - 2026-12-14
+
 ### Agregado
 
 - `Table`: nueva variante `responsive` que mantiene un número configurable de columnas principales y agrupa las restantes por fila en un `MenuPopover` accesible con botón de tres puntos; en celular reduce por defecto la vista a una columna, limita el popover al viewport y usa el `ScrollBar` de la librería.
