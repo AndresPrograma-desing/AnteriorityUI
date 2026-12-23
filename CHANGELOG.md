@@ -6,6 +6,8 @@ Al hacer un cambio visible para quien consume la librería, se agrega una línea
 
 ## [Sin publicar]
 
+## [1.25.0] - 2026-12-23
+
 ### Agregado
 
 - Nuevo componente `Chip` (`screens/components/Chip/`): píldora compacta y configurable por props para contadores con ícono (ej. `[🖼 1]`), etiquetas y filtros activos; soporta `label`/`children`, `icon`, `showIcon`, `iconPosition` (`'left'`/`'right'`), `iconSize`, `endIcon`, `avatar`, `variant` (`'outlined'`/`'filled'`/`'soft'`), `size` (`'small'`/`'medium'`/`'large'`), `radius`, `fullWidth`, `maxWidth`, `clickable`, `selected`, `disabled`, `onClick`, `onDelete`, `deleteIcon`/`deleteIconSize`/`deleteButtonProps` y tematización completa (`bgColor`, `textColor`, `iconColor`, `borderColor`, `accentColor`, colores de hover y borrado).
