@@ -4,6 +4,7 @@
   align-items: center;
   gap: 4px;
   padding: 6px 8px;
+  color: var(--chat-composer-toolbar-icon, var(--chat-composer-muted, #64748b));
   background: var(--chat-composer-toolbar-bg, transparent);
   border-bottom: 1px solid var(--chat-composer-toolbar-border, #e2e8f0);
 }

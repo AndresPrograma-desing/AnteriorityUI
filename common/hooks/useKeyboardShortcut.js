@@ -12,6 +12,50 @@ const KEY_ALIASES = {
   space: ' ',
 };
 
+const DISPLAY_KEY_LABELS = {
+  space: 'Space',
+  escape: 'Esc',
+  enter: '↵',
+  backspace: '⌫',
+  delete: 'Del',
+  arrowup: '↑',
+  arrowdown: '↓',
+  arrowleft: '←',
+  arrowright: '→',
+};
+
+// Convierte un shortcut tipo "alt+a", "cmd+d", "ctrl+s" en etiqueta legible ("Alt+A", "Ctrl+D", "Ctrl+S")
+// sin símbolos Unicode que se renderizan mal en Windows.
+export function formatShortcut(shortcut) {
+  if (!shortcut || typeof shortcut !== 'string') return '';
+  const parts = shortcut.split('+').map((part) => part.trim()).filter(Boolean);
+  if (parts.length === 0) return '';
+
+  const lowerParts = parts.map((p) => p.toLowerCase());
+  const modifierSet = new Set(['ctrl', 'cmd', 'meta', 'alt', 'shift']);
+  const rawKey = parts.find((p) => !modifierSet.has(p.toLowerCase()));
+  if (!rawKey) return shortcut;
+
+  const isMac =
+    typeof navigator !== 'undefined' && /mac|iphone|ipad|ipod/i.test(navigator.platform || navigator.userAgent || '');
+
+  const hasCtrlOrMeta =
+    lowerParts.includes('ctrl') || lowerParts.includes('cmd') || lowerParts.includes('meta');
+  const hasAlt = lowerParts.includes('alt');
+  const hasShift = lowerParts.includes('shift');
+
+  const keyLabel =
+    DISPLAY_KEY_LABELS[rawKey.toLowerCase()] ??
+    (rawKey.length === 1 ? rawKey.toUpperCase() : rawKey[0].toUpperCase() + rawKey.slice(1));
+
+  const tokens = [];
+  if (hasCtrlOrMeta) tokens.push(isMac && (lowerParts.includes('cmd') || lowerParts.includes('meta')) ? 'Cmd' : 'Ctrl');
+  if (hasAlt) tokens.push('Alt');
+  if (hasShift) tokens.push('Shift');
+  tokens.push(keyLabel);
+  return tokens.join('+');
+}
+
 export function parseShortcut(shortcut) {
   if (!shortcut) return null;
   const parts = shortcut.toLowerCase().split('+').map((part) => part.trim()).filter(Boolean);

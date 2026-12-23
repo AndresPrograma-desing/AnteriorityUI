@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import Table from './index';
 import { Info, RefreshCw } from 'lucide-react';
@@ -327,9 +327,9 @@ const filterableRows = [
 // - Estado: lista limpia sin Checks (`selectionMode: 'none'`)
 // El popover permanece abierto al elegir opciones y se cierra al hacer click afuera.
 export const FiltrosConPopoverYChips = {
-  render: () => {
+  render: (args) => {
     const [categorias, setCategorias] = useState(['Software', 'Soporte']);
-    const [prioridad, setPrioridad] = useState('');
+    const [prioridad, setPrioridad] = useState('Alta');
     const [estado, setEstado] = useState('');
 
     const filtered = filterableRows.filter((row) => {
@@ -341,6 +341,7 @@ export const FiltrosConPopoverYChips = {
 
     return (
       <Table
+        {...args}
         variant="A"
         data={filtered}
         filterActiveColor="#2563eb"
@@ -398,12 +399,17 @@ export const FiltrosConPopoverYChips = {
       />
     );
   },
+  args: {
+    showFilterChipIcon: true,
+    filterChipSize: 'small',
+    filterChipVariant: 'outlined',
+  },
 };
 
 // Personalización completa de colores del MenuPopover de filtro, contador, Search (opt-in con
 // `searchable: true` y botón X para limpiar), checks y chips en tema oscuro.
 export const FiltrosPopoverTemaOscuro = {
-  render: () => {
+  render: (args) => {
     const [categorias, setCategorias] = useState(['Software', 'Soporte']);
     const [estado, setEstado] = useState('Pendiente');
 
@@ -416,6 +422,7 @@ export const FiltrosPopoverTemaOscuro = {
     return (
       <div style={{ padding: '1rem', background: '#020617', borderRadius: 12 }}>
         <Table
+          {...args}
           variant="A"
           data={filtered}
           surfaceColor="#0f172a"
@@ -483,4 +490,125 @@ export const FiltrosPopoverTemaOscuro = {
       </div>
     );
   },
+  args: {
+    showFilterChipIcon: true,
+    filterChipSize: 'small',
+    filterChipVariant: 'outlined',
+  },
+};
+
+const asyncFilterDataset = [
+  {
+    id: 'ORD-101',
+    cliente: 'Ana Gómez',
+    detalle: 'Renovación anual',
+    categoria: 'Software',
+    estado: 'Completado',
+  },
+  {
+    id: 'ORD-102',
+    cliente: 'Corporación Internacional de Logística y Transporte S.A.',
+    detalle: 'Implementación completa de infraestructura redundante y monitoreo 24/7',
+    categoria: 'Infraestructura',
+    estado: 'En revisión',
+  },
+  {
+    id: 'ORD-103',
+    cliente: 'Luis Pérez',
+    detalle: 'Soporte puntual',
+    categoria: 'Soporte',
+    estado: 'Pendiente',
+  },
+  {
+    id: 'ORD-104',
+    cliente: 'Consultora Financiera del Atlántico Sur',
+    detalle: 'Auditoría de seguridad, migración de bases de datos y capacitación técnica',
+    categoria: 'Infraestructura',
+    estado: 'Completado',
+  },
+];
+
+// Simula filtrado contra servidor con retraso de carga (`loading={true}`), filas con
+// contenidos de distinto ancho y una opción sin resultados: los títulos de columna
+// permanecen visibles y estables durante la carga, y los cambios de ancho se animan con transición.
+export const FiltrosConCargaYTransicion = {
+  render: (args) => {
+    const [categoria, setCategoria] = useState('');
+    const [estado, setEstado] = useState('');
+    const [loading, setLoading] = useState(false);
+    const [rows, setRows] = useState(asyncFilterDataset);
+    const timerRef = useRef(null);
+
+    const runAsyncFilter = (nextCat, nextEst) => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      setLoading(true);
+      timerRef.current = setTimeout(() => {
+        const nextRows = asyncFilterDataset.filter((row) => {
+          if (nextCat && row.categoria !== nextCat) return false;
+          if (nextEst && row.estado !== nextEst) return false;
+          return true;
+        });
+        setRows(nextRows);
+        setLoading(false);
+      }, 650);
+    };
+
+    useEffect(() => () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    }, []);
+
+    return (
+      <Table
+        {...args}
+        loading={loading}
+        skeletonRows={4}
+        data={rows}
+        filterActiveColor="#2563eb"
+        columns={[
+          { header: 'Código', accessor: 'id' },
+          { header: 'Cliente', accessor: 'cliente' },
+          { header: 'Detalle del servicio', accessor: 'detalle' },
+          {
+            header: 'Categoría',
+            accessor: 'categoria',
+            filter: {
+              selectionMode: 'single',
+              value: categoria,
+              onChange: (next) => {
+                setCategoria(next);
+                runAsyncFilter(next, estado);
+              },
+              options: [
+                { value: 'Software', label: 'Software (corto)' },
+                { value: 'Infraestructura', label: 'Infraestructura (ancho)' },
+                { value: 'Soporte', label: 'Soporte (corto)' },
+                { value: 'SinDatos', label: 'Sin resultados' },
+              ],
+            },
+          },
+          {
+            header: 'Estado',
+            accessor: 'estado',
+            type: 'badge',
+            badgeType: (row) =>
+              row.estado === 'Completado' ? 'success' : row.estado === 'En revisión' ? 'warning' : 'danger',
+            filter: {
+              selectionMode: 'single',
+              value: estado,
+              onChange: (next) => {
+                setEstado(next);
+                runAsyncFilter(categoria, next);
+              },
+              options: [
+                { value: 'Completado', label: 'Completado' },
+                { value: 'En revisión', label: 'En revisión' },
+                { value: 'Pendiente', label: 'Pendiente' },
+              ],
+            },
+          },
+        ]}
+      />
+    );
+  },
+  args: { variant: 'B' },
 };

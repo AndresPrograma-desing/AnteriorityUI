@@ -9,6 +9,7 @@ import Loading from '../Loading/index';
 import Skeleton from '../Skeleton/index';
 import ScrollBar from '../ScrollBar';
 import TableScrollFooter from '../../../common/table/TableScrollFooter';
+import useColumnWidthTransition from './useColumnWidthTransition';
 import {
   columnsFromSchema,
   collectActiveFilterChips,
@@ -25,6 +26,9 @@ import {
   DEFAULT_FILTER_CLOSE_ON_SELECT,
   DEFAULT_SHOW_FILTER_COUNT,
   DEFAULT_SHOW_FILTER_SELECT_ALL,
+  DEFAULT_SHOW_FILTER_CHIP_ICON,
+  DEFAULT_FILTER_CHIP_SIZE,
+  DEFAULT_FILTER_CHIP_VARIANT,
   DEFAULT_FILTER_ACTIVE_COLOR,
   DEFAULT_FILTER_POPOVER_MAX_HEIGHT,
   DEFAULT_FILTER_POPOVER_Z_INDEX,
@@ -103,6 +107,10 @@ const Table = ({
   filterSearchable = DEFAULT_FILTER_SEARCHABLE,
   filterCloseOnSelect = DEFAULT_FILTER_CLOSE_ON_SELECT,
   showFilterChips = true,
+  showFilterChipIcon = DEFAULT_SHOW_FILTER_CHIP_ICON,
+  filterChipIcon,
+  filterChipSize = DEFAULT_FILTER_CHIP_SIZE,
+  filterChipVariant = DEFAULT_FILTER_CHIP_VARIANT,
   onClearAllFilters,
   formatFilterChipLabel,
   clearFiltersLabel = DEFAULT_CLEAR_FILTERS_LABEL,
@@ -127,7 +135,10 @@ const Table = ({
   filterClearColumnColor,
   filterChipBgColor,
   filterChipTextColor,
+  filterChipIconColor,
   filterChipBorderColor,
+  filterChipDeleteIcon,
+  filterChipDeleteIconColor,
   clearFiltersColor,
   filterButtonProps,
   filterPopoverProps,
@@ -175,6 +186,7 @@ const Table = ({
   const [expandedKeys, setExpandedKeys] = useState({});
   const [isResponsiveMobile, setIsResponsiveMobile] = useState(false);
   const scrollAreaRef = useRef(null);
+  const tableRef = useRef(null);
   const isResponsive = variant === 'responsive';
 
   useEffect(() => {
@@ -221,12 +233,25 @@ const Table = ({
     filterMode,
     filterSelectionMode,
     filterShowChecks,
+    filterIcon,
+    filterChipIcon,
+    showFilterChipIcon,
   };
 
   const activeFilterChips = useMemo(
     () => (showFilterChips ? collectActiveFilterChips(columns, colHeader, formatFilterChipLabel, filterDefaults) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [showFilterChips, columns, formatFilterChipLabel, filterMode, filterSelectionMode, filterShowChecks]
+    [
+      showFilterChips,
+      columns,
+      formatFilterChipLabel,
+      filterMode,
+      filterSelectionMode,
+      filterShowChecks,
+      filterIcon,
+      filterChipIcon,
+      showFilterChipIcon,
+    ]
   );
 
   const handleRemoveFilterChip = (chipItem) => {
@@ -290,6 +315,33 @@ const Table = ({
   const needsRootWrapper = scrollFooter || hasFilterChipsBar || (showFilterChips && hasAnyColumnFilter);
   const wrapperClassName = `${styles[config.wrapper]} ${stickyFirstColumn ? styles.stickyFirstColumn : ''} ${stickyHeader ? styles.stickyHeader : ''} ${scrollFooter ? styles.withFooter : ''} ${needsRootWrapper ? '' : className}`.trim();
   const colSpan = visibleColumns.length + (hasOverflowColumns ? 1 : 0) + (expandable ? 1 : 0);
+
+  const columnSignature = [
+    ...visibleColumns.map((col, idx) => String(col.key ?? col.accessor ?? idx)),
+    ...(hasOverflowColumns ? ['__moreOptions'] : []),
+    ...(expandable ? ['__expandable'] : []),
+  ].join('|');
+
+  const declaredWidths = [
+    ...visibleColumns.map((col) => col.width ?? ''),
+    ...(hasOverflowColumns ? [''] : []),
+    ...(expandable ? [''] : []),
+  ];
+
+  const freezeColumnWidths = Boolean(loading || error || !data || data.length === 0);
+
+  useColumnWidthTransition({
+    tableRef,
+    scrollAreaRef,
+    columnSignature,
+    declaredWidths,
+    explicitTableWidth: width,
+    freezeWidths: freezeColumnWidths,
+    data,
+    loading,
+    error,
+    transitionClassName: styles.columnsTransitioning,
+  });
 
   const renderCell = (col, row, rowIndex) => {
     if (col.type === 'actions' && col.actions) {
@@ -392,7 +444,7 @@ const Table = ({
             style={{ cursor: pointer ? 'pointer' : isB ? 'default' : undefined }}
           >
             {visibleColumns.map((col, colIndex) => (
-              <td key={col.key || colIndex} style={cellStyle(col)}>
+              <td key={col.key ?? col.accessor ?? colIndex} style={cellStyle(col)}>
                 {renderCell(col, row, rowIndex)}
               </td>
             ))}
@@ -453,17 +505,17 @@ const Table = ({
       className={wrapperClassName}
       style={themeVars}
     >
-      <table className={styles[config.table]} style={width ? { width } : undefined}>
+      <table ref={tableRef} className={styles[config.table]} style={width ? { width } : undefined}>
         <thead>
           <tr>
             {visibleColumns.map((col, idx) => (
-              <th key={col.key || idx} style={cellStyle(col)}>
+              <th key={col.key ?? col.accessor ?? idx} style={cellStyle(col)}>
                 {col.filter ? (
                   <div
                     className={styles.headerFilterWrap}
                     style={{ justifyContent: col.align === 'right' ? 'flex-end' : col.align === 'center' ? 'center' : 'flex-start' }}
                   >
-                    <span>{colHeader(col)}</span>
+                    <span className={styles.headerTitle}>{colHeader(col)}</span>
                     <ColumnFilterPopover
                       columnLabel={colHeader(col)}
                       filter={col.filter}
@@ -495,6 +547,7 @@ const Table = ({
                       emptyOptionsLabel={filterEmptyOptionsLabel}
                       popoverMaxHeight={filterPopoverMaxHeight}
                       popoverZIndex={filterPopoverZIndex}
+                      popoverOffsetTop={isB ? 18 : 10}
                       buttonClassName={styles.headerFilterBtn}
                       buttonProps={filterButtonProps}
                       popoverProps={filterPopoverProps}
@@ -506,7 +559,9 @@ const Table = ({
                       clearButtonProps={filterClearColumnButtonProps}
                     />
                   </div>
-                ) : colHeader(col)}
+                ) : (
+                  <span className={styles.headerTitle}>{colHeader(col)}</span>
+                )}
               </th>
             ))}
             {hasOverflowColumns && (
@@ -522,7 +577,7 @@ const Table = ({
             Array.from({ length: skeletonRows }).map((_, rowIdx) => (
               <tr key={`skeleton-${rowIdx}`} className={isB ? undefined : styles.row}>
                 {visibleColumns.map((col, colIdx) => (
-                  <td key={col.key || colIdx} style={cellStyle(col)}>
+                  <td key={col.key ?? col.accessor ?? colIdx} style={cellStyle(col)}>
                     <Skeleton height="14px" width={col.align === 'right' || col.align === 'center' ? '60%' : '85%'} />
                   </td>
                 ))}
@@ -560,14 +615,23 @@ const Table = ({
           onClearAll={handleClearAllFilters}
           clearLabel={clearFiltersLabel}
           clearIcon={clearFiltersIcon}
+          chipIcon={filterChipIcon ?? filterIcon}
+          showChipIcon={showFilterChipIcon}
+          chipSize={filterChipSize}
+          chipVariant={filterChipVariant}
           chipBgColor={
             filterChipBgColor ??
             (surfaceColor ? `color-mix(in srgb, ${filterActiveColor} 16%, ${surfaceColor})` : undefined)
           }
           chipTextColor={filterChipTextColor ?? (surfaceColor ? filterActiveColor : undefined)}
+          chipIconColor={filterChipIconColor ?? filterChipTextColor ?? (surfaceColor ? filterActiveColor : undefined)}
           chipBorderColor={
             filterChipBorderColor ??
             (surfaceColor ? `color-mix(in srgb, ${filterActiveColor} 45%, ${borderColor || surfaceColor})` : undefined)
+          }
+          chipDeleteIcon={filterChipDeleteIcon}
+          chipDeleteIconColor={
+            filterChipDeleteIconColor ?? filterChipTextColor ?? (surfaceColor ? filterActiveColor : undefined)
           }
           clearColor={clearFiltersColor ?? (surfaceColor ? filterActiveColor : undefined)}
           clearHoverBgColor={hoverColor}

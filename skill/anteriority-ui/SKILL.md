@@ -154,6 +154,7 @@ Nombres exactos del barrel.
 - `DrawPanel` — drawer deslizante con header, footer de acciones y protección contra cierre con cambios sin guardar.
 - `Frame` — tarjeta con título, ícono, estado de error/carga; inline o como modal.
 - `NotificationsPanel` — lista de notificaciones con scroll, descarte y estado vacío.
+- `Chip` — píldora compacta con ícono opcional (`icon`, `showIcon`, `iconPosition`, `endIcon`), variantes (`outlined`/`filled`/`soft`), tamaños, interacción (`onClick`/`onDelete`) y props de color completas; usada también para contadores con ícono y chips de filtro de `Table`.
 - `Badge`, `Barnner` (chip de estado: default/success/warning/danger), `DateTag`, `ToggleCard`, `InfoTooltip`, `ModalTooltip`, `CountdownBar`.
 
 **Texto, contenido y chat**

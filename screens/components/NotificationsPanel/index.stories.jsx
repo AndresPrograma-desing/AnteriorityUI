@@ -1,43 +1,379 @@
 import React, { useState } from 'react';
-import { VARIANTS, COLORS } from '../Button/index';
-import NotificationsPanel from './index.jsx';
+import { Bell } from 'lucide-react';
+import Button from '../Button/index';
+import NotificationsPanel from './index';
 
 export default {
   title: 'Components/NotificationsPanel',
   component: NotificationsPanel,
 };
 
-const baseNotifications = [
+// Datos ficticios inventados para Storybook (proyectos, despliegues, equipo y facturación).
+const sampleNotifications = [
   {
-    id: 1,
-    title: 'Nueva cita agendada - Firulais',
-    message: 'Se agendó una cita para Firulais el 08/10/2026 a las 15:00 con el Dr. Doctor Doctor.',
-    timestamp: 'Hace 5 minutos',
-    actions: [
-      { key: 'confirm', label: 'Confirmar asistencia', variant: VARIANTS.PRIMARY, onClick: () => console.log('confirmar') },
-      { key: 'decline', label: 'No podré asistir', variant: VARIANTS.OUTLINE, color: COLORS.RED, onClick: () => console.log('rechazar') },
-    ],
+    id: 'evt-1',
+    category: 'Despliegue',
+    variant: 'success',
+    title: 'Versión publicada en producción',
+    code: '[REL-2026-84F2A1]',
+    message: 'El paquete de servicios principales terminó sin incidentes en la región sur.',
+    timestamp: 'hace 8 min',
+    actionLabel: 'Ver resumen',
+    onAction: () => console.log('ver resumen despliegue'),
+    read: false,
   },
   {
-    id: 2,
-    title: 'Tu solicitud de cita fue aceptada',
-    message: 'La clínica aceptó tu solicitud de cita y se pondrá en contacto para confirmar fecha y hora. Mensaje de la clínica: si podremos atenderte, en un momento la agendo.',
-    timestamp: 'Hace 2 horas',
+    id: 'evt-2',
+    category: 'Despliegue',
+    variant: 'info',
+    title: 'Copia de respaldo completada',
+    code: '[BKP-2026-19C04E]',
+    message: 'Se archivó el snapshot diario de la base principal con verificación íntegra.',
+    timestamp: '14 oct, 19:40',
+    actionLabel: 'Ver detalle',
+    onAction: () => console.log('ver detalle respaldo'),
+    read: true,
   },
   {
-    id: 3,
-    title: 'Recordatorio de pago',
-    message: 'La factura #00234 vence mañana. Evitá recargos abonando antes de las 23:59.',
-    timestamp: 'Ayer',
-    actions: [
-      { key: 'pay', label: 'Ir a pagar', variant: VARIANTS.PRIMARY, onClick: () => console.log('pagar') },
-    ],
+    id: 'evt-3',
+    category: 'Atención',
+    variant: 'warning',
+    title: 'Aprobación de presupuesto pendiente',
+    code: '[FIN-2026-70B312]',
+    message: 'Falta confirmación del responsable financiero para liberar la orden trimestral.',
+    timestamp: '13 oct, 11:25',
+    actionLabel: 'Revisar solicitud',
+    onAction: () => console.log('revisar solicitud'),
+    read: false,
+  },
+  {
+    id: 'evt-4',
+    category: 'Seguridad',
+    variant: 'danger',
+    title: 'Nuevo acceso desde dispositivo desconocido',
+    code: '[SEC-2026-55D901]',
+    message: 'Se detectó un inicio de sesión desde Montevideo. Confirmá si reconocés esta actividad.',
+    timestamp: '12 oct, 22:10',
+    actionLabel: 'Verificar sesión',
+    onAction: () => console.log('verificar sesion'),
+    read: false,
+  },
+  {
+    id: 'evt-5',
+    category: 'Equipo',
+    variant: 'neutral',
+    title: 'Nuevo comentario en tablero de diseño',
+    code: '[PRJ-2026-30A118]',
+    message: 'Valeria dejó observaciones sobre los componentes de navegación móvil.',
+    timestamp: '11 oct, 16:05',
+    actionLabel: 'Abrir hilo',
+    onAction: () => console.log('abrir hilo'),
+    read: true,
+  },
+  {
+    id: 'evt-6',
+    category: 'Reportes',
+    variant: 'info',
+    title: 'Informe mensual de métricas listo',
+    code: '[REP-2026-09E774]',
+    message: 'Ya podés consultar la evolución de tiempos de respuesta y uso por módulo.',
+    timestamp: '10 oct, 09:00',
+    actionLabel: 'Abrir reporte',
+    onAction: () => console.log('abrir reporte'),
+    read: true,
   },
 ];
 
+// Maqueta interactiva: contador de nuevas, marcar individual (✓) y global, descartar (×)
+// y botón inferior "Ver todas las notificaciones (N) →" que expande el listado dentro de ScrollBar.
 export const Default = {
+  render: (args) => {
+    const [items, setItems] = useState(sampleNotifications);
+    return (
+      <NotificationsPanel
+        {...args}
+        notifications={items}
+        maxVisible={3}
+        onMarkAsRead={(id) =>
+          setItems((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)))
+        }
+        onMarkAllRead={() =>
+          setItems((prev) => prev.map((n) => ({ ...n, read: true })))
+        }
+        onDismiss={(id) =>
+          setItems((prev) => prev.filter((n) => n.id !== id))
+        }
+        onSettingsClick={() => console.log('abrir configuración de alertas')}
+      />
+    );
+  },
+};
+
+// Simulación del panel desplegado bajo la campana de una barra superior (con flecha superior).
+export const PopoverDesdeCampana = {
+  render: () => {
+    const [open, setOpen] = useState(true);
+    const [items, setItems] = useState(sampleNotifications);
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
+        <div
+          style={{
+            width: 440,
+            maxWidth: '100%',
+            height: 52,
+            borderRadius: 12,
+            background: '#1e3350',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Button
+            variant={Button.VARIANTS.GHOST}
+            color="#e2e8f0"
+            style={{
+              width: 36,
+              height: 36,
+              minWidth: 36,
+              padding: 0,
+              borderRadius: 9,
+              backgroundColor: 'rgba(255, 255, 255, 0.12)',
+            }}
+            ToolTip="Notificaciones"
+            aria-label="Abrir notificaciones"
+            onClick={() => setOpen((v) => !v)}
+          >
+            <Bell size={18} />
+          </Button>
+        </div>
+
+        {open && (
+          <NotificationsPanel
+            showArrow
+            arrowAlign="center"
+            notifications={items}
+            maxVisible={3}
+            onMarkAsRead={(id) =>
+              setItems((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)))
+            }
+            onMarkAllRead={() =>
+              setItems((prev) => prev.map((n) => ({ ...n, read: true })))
+            }
+            onDismiss={(id) => setItems((prev) => prev.filter((n) => n.id !== id))}
+            onSettingsClick={() => console.log('configuración')}
+          />
+        )}
+      </div>
+    );
+  },
+};
+
+// Payload JSON completo con la estructura opcional `{ meta, items }` (datos 100% inventados).
+const sampleJsonPayload = {
+  meta: {
+    totalCount: 18,
+    unreadCount: 2,
+  },
+  items: [
+    {
+      id: 'srv-001',
+      read: false,
+      dismissible: true,
+      timestamp: new Date(Date.now() - 12 * 60 * 1000).toISOString(),
+      banner: {
+        tone: 'success',
+        color: '#230ee2ff',
+      },
+      badge: {
+        label: 'DESPLIEGUE',
+        tone: 'success',
+        color: '#4008daff',
+      },
+      title: 'Release publicado',
+      referenceCode: 'REL-2026-84F2A1',
+      message: 'Todos los nodos de la región sur respondieron correctamente.',
+      actions: [
+        {
+          id: 'act-rel-1',
+          label: 'Ver resumen',
+          href: '/releases/REL-2026-84F2A1',
+        },
+      ],
+    },
+    {
+      id: 'srv-002',
+      read: true,
+      dismissible: true,
+      timestamp: '2026-12-11T21:01:00Z',
+      banner: {
+        tone: 'neutral',
+      },
+      badge: {
+        label: 'RESPALDO',
+        tone: 'neutral',
+      },
+      title: 'Snapshot archivado',
+      referenceCode: 'BKP-2026-19C04E',
+      message: 'Copia diaria verificada y guardada en almacenamiento frío.',
+      actions: [
+        {
+          id: 'act-bkp-2',
+          label: 'Ver detalle',
+          href: '/backups/BKP-2026-19C04E',
+        },
+      ],
+    },
+    {
+      id: 'srv-003',
+      read: false,
+      dismissible: true,
+      timestamp: '2026-12-10T14:15:00Z',
+      banner: {
+        tone: 'warning',
+        color: '#D97706',
+      },
+      badge: {
+        label: 'ATENCIÓN',
+        tone: 'warning',
+        color: '#D97706',
+      },
+      title: 'Aprobación pendiente',
+      referenceCode: 'FIN-2026-70B312',
+      message: 'Se requiere validación del líder de área para liberar el presupuesto.',
+      actions: [
+        {
+          id: 'act-fin-3',
+          label: 'Revisar solicitud',
+          href: '/presupuestos/FIN-2026-70B312',
+        },
+      ],
+    },
+  ],
+};
+
+// Carga directa desde el JSON `{ meta: { totalCount, unreadCount }, items: [...] }`.
+export const DesdeJSON = {
+  render: () => {
+    const [lastAction, setLastAction] = useState('');
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start' }}>
+        <NotificationsPanel
+          data={sampleJsonPayload}
+          allowMarkAsRead
+          onSettingsClick={() => setLastAction('Ajustes abiertos')}
+          onActionClick={(action, item) =>
+            setLastAction(`Acción "${action.label}" (${action.href}) en ${item.id}`)
+          }
+          onViewAll={({ totalCount }) => setLastAction(`Ver todas las notificaciones (${totalCount})`)}
+        />
+        {lastAction && (
+          <div style={{ fontSize: 12, color: '#475569' }}>Último evento: {lastAction}</div>
+        )}
+      </div>
+    );
+  },
+};
+
+// Tema oscuro completo usando únicamente las props de color del componente y de cada botón.
+export const TemaOscuro = {
+  render: () => {
+    const [items, setItems] = useState(sampleNotifications);
+    return (
+      <div style={{ background: '#070b14', padding: 24, borderRadius: 16, display: 'inline-block' }}>
+        <NotificationsPanel
+          notifications={items}
+          maxVisible={3}
+          bgColor="#0f172a"
+          borderColor="#1e293b"
+          dividerColor="#1e293b"
+          titleColor="#f1f5f9"
+          itemTitleColor="#f8fafc"
+          textColor="#cbd5e1"
+          mutedTextColor="#94a3b8"
+          iconColor="#e2e8f0"
+          unreadBgColor="rgba(30, 41, 59, 0.55)"
+          itemHoverBgColor="rgba(51, 65, 85, 0.45)"
+          accentColor="#60a5fa"
+          actionLinkColor="#60a5fa"
+          chipBgColor="#1e293b"
+          chipTextColor="#e2e8f0"
+          codeChipBgColor="#1e293b"
+          codeChipTextColor="#e2e8f0"
+          codeChipBorderColor="#334155"
+          markAllBgColor="rgba(30, 41, 59, 0.7)"
+          markAllTextColor="#f1f5f9"
+          markAllBorderColor="#334155"
+          markAllHoverBgColor="rgba(51, 65, 85, 0.8)"
+          settingsBgColor="rgba(30, 41, 59, 0.7)"
+          settingsIconColor="#e2e8f0"
+          settingsBorderColor="#334155"
+          viewAllBgColor="rgba(30, 41, 59, 0.5)"
+          viewAllTextColor="#f1f5f9"
+          viewAllBorderColor="#334155"
+          viewAllHoverBgColor="rgba(51, 65, 85, 0.7)"
+          markReadTextColor="#cbd5e1"
+          dismissIconColor="#94a3b8"
+          onMarkAsRead={(id) =>
+            setItems((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)))
+          }
+          onMarkAllRead={() =>
+            setItems((prev) => prev.map((n) => ({ ...n, read: true })))
+          }
+          onDismiss={(id) => setItems((prev) => prev.filter((n) => n.id !== id))}
+          onSettingsClick={() => console.log('ajustes oscuros')}
+        />
+      </div>
+    );
+  },
+};
+
+// Modo no controlado con `allowMarkAsRead` y props reenviadas a los hijos (`unreadChipProps`, `codeChipProps`).
+export const ConPassthroughsYLocaleEn = {
   args: {
-    notifications: baseNotifications,
+    locale: 'en',
+    allowMarkAsRead: true,
+    maxVisible: 2,
+    notifications: [
+      {
+        id: 'en-1',
+        category: 'Build',
+        variant: 'success',
+        title: 'Pipeline finished cleanly',
+        code: '[CI-2026-411]',
+        message: 'All verification artifacts were generated without warnings.',
+        timestamp: '5m ago',
+        actionLabel: 'Inspect logs',
+        onAction: () => console.log('inspect logs'),
+        read: false,
+      },
+      {
+        id: 'en-2',
+        category: 'Review',
+        variant: 'warning',
+        title: 'Changes requested on module',
+        code: '[PR-2026-908]',
+        message: 'Two teammates suggested adjustments before merging.',
+        timestamp: 'Yesterday',
+        actionLabel: 'Open review',
+        onAction: () => console.log('open review'),
+        read: false,
+      },
+      {
+        id: 'en-3',
+        category: 'Billing',
+        variant: 'neutral',
+        title: 'Monthly statement ready',
+        code: '[INV-2026-042]',
+        message: 'Your workspace summary for this period is available.',
+        timestamp: '2 days ago',
+        actionLabel: 'Download PDF',
+        onAction: () => console.log('download pdf'),
+        read: true,
+      },
+    ],
+    unreadChipProps: { bgColor: '#dbeafe', textColor: '#1d4ed8' },
+    codeChipProps: { radius: 999 },
+    onSettingsClick: () => console.log('settings'),
   },
 };
 
@@ -47,55 +383,20 @@ export const Empty = {
   },
 };
 
-export const EmptyMessages = {
-  name: 'Empty (Mensajes - Screenshot)',
-  args: {
-    title: 'Mensajes',
-    emptyMessage: 'No tienes mensajes.',
-    notifications: [],
-  },
-};
-
 export const EmptyCustom = {
   args: {
-    title: 'Bandeja de entrada',
+    title: 'Bandeja de alertas',
     emptyTitle: 'Todo al día',
-    emptyMessage: 'No tienes notificaciones pendientes en este momento.',
+    emptyMessage: 'No hay novedades pendientes por revisar en este momento.',
     emptyIconSize: 52,
     emptyIconColor: '#38bdf8',
     notifications: [],
-    notificacionCloseText: 'wehdiff',
-  },
-};
-
-export const Dismissible = {
-  render: (args) => {
-    const [items, setItems] = useState(baseNotifications);
-    return (
-      <NotificationsPanel
-        {...args}
-        notifications={items}
-        onDismiss={(id) => setItems((prev) => prev.filter((n) => n.id !== id))}
-      />
-    );
-  },
-};
-
-export const ScrollableManyItems = {
-  args: {
-    notifications: Array.from({ length: 10 }, (_, index) => ({
-      id: index + 1,
-      title: `Notificación #${index + 1}`,
-      message: 'Este panel scrollea internamente sin mostrar una barra de scroll visible.',
-      timestamp: `Hace ${index + 1} horas`,
-    })),
-    maxHeight: 320,
   },
 };
 
 export const LoadingSkeleton = {
   args: {
-    notifications: baseNotifications,
+    notifications: sampleNotifications,
     isLoading: true,
     loadingType: 'skeleton',
     skeletonCount: 3,
@@ -104,83 +405,34 @@ export const LoadingSkeleton = {
 
 export const LoadingSpinner = {
   args: {
-    notifications: baseNotifications,
+    notifications: sampleNotifications,
     isLoading: true,
     loadingType: 'spinner',
-    loadingVariant: 'bars',
     loadingProps: { variant: 'prism-3d', color: '#7c3aed', text: 'Actualizando avisos...' },
-  },
-};
-
-export const Clickable = {
-  args: {
-    notifications: [
-      {
-        id: 1,
-        title: 'Nueva cita agendada - Firulais',
-        message: 'Se agendó una cita para Firulais el 08/10/2026 a las 15:00. Click para ver el detalle completo.',
-        timestamp: 'Hace 5 minutos',
-        onClick: () => console.log('navegar a detalle de la cita'),
-      },
-      {
-        id: 2,
-        title: 'Factura disponible',
-        message: 'Tu factura #00234 ya está disponible para descargar.',
-        timestamp: 'Ayer',
-        href: '#factura-00234',
-      },
-    ],
-  },
-};
-
-export const CustomColors = {
-  args: {
-    bgColor: '#0f172a',
-    iconColor: '#38bdf8',
-    notifications: [
-      {
-        id: 1,
-        variant: 'danger',
-        title: 'Pago rechazado',
-        message: 'No se pudo procesar el pago de la factura #00234. Reintentá con otro medio.',
-        timestamp: 'Hace 10 minutos',
-        actions: [
-          { key: 'retry', label: 'Reintentar pago', variant: VARIANTS.PRIMARY, onClick: () => console.log('reintentar') },
-        ],
-      },
-      {
-        id: 2,
-        title: 'Notificación con colores propios',
-        message: 'Esta tarjeta define sus propios bgColor/borderColor/textColor, distintos al resto del panel.',
-        timestamp: 'Hace 1 hora',
-        bgColor: '#ecfdf5',
-        borderColor: '#a7f3d0',
-        textColor: '#065f46',
-      },
-      {
-        id: 3,
-        title: 'Notificación con el color por default del panel',
-        message: 'Esta usa itemBgColor/itemBorderColor/textColor definidos a nivel de NotificationsPanel.',
-        timestamp: 'Ayer',
-      },
-    ],
-    itemBgColor: '#eff6ff',
-    itemBorderColor: '#bfdbfe',
-    textColor: '#1e3a8a',
-    notificacionCloseText: 'wehdiff',
   },
 };
 
 export const AsModal = {
   render: (args) => {
     const [open, setOpen] = useState(true);
+    const [items, setItems] = useState(sampleNotifications);
     return open ? (
-      <NotificationsPanel {...args} isModal onClose={() => setOpen(false)} />
+      <NotificationsPanel
+        {...args}
+        notifications={items}
+        maxVisible={3}
+        isModal
+        onClose={() => setOpen(false)}
+        onMarkAsRead={(id) =>
+          setItems((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)))
+        }
+        onMarkAllRead={() =>
+          setItems((prev) => prev.map((n) => ({ ...n, read: true })))
+        }
+        onDismiss={(id) => setItems((prev) => prev.filter((n) => n.id !== id))}
+      />
     ) : (
-      <button onClick={() => setOpen(true)}>Abrir notificaciones</button>
+      <Button onClick={() => setOpen(true)}>Abrir notificaciones</Button>
     );
-  },
-  args: {
-    notifications: baseNotifications,
   },
 };

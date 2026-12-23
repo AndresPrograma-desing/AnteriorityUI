@@ -166,3 +166,43 @@
 .circle .iconWrapper {
   margin: 0;
 }
+
+.contentWithShortcut {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.contentLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shortcutBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--button-shortcut-border, color-mix(in srgb, currentColor 16%, transparent));
+  background-color: var(--button-shortcut-bg, color-mix(in srgb, currentColor 10%, transparent));
+  color: var(--button-shortcut-color, currentColor);
+  font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.shortcutBadgeDisabled {
+  opacity: 0.45;
+  background-color: color-mix(in srgb, currentColor 8%, transparent);
+  color: inherit;
+  border-color: color-mix(in srgb, currentColor 12%, transparent);
+}
