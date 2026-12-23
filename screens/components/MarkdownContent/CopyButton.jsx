@@ -1,15 +1,37 @@
 import { Copy, Check } from 'lucide-react';
 import Button from '../Button/index';
 import useCopyToClipboard from '../../../common/hooks/useCopyToClipboard';
+import useSmartMarkdownCopy from '../../../common/hooks/useSmartMarkdownCopy';
+import { extractMarkdownImages } from '../../../common/markdown/smartClipboard';
 
-export const CopyButton = ({ text, className = '', label = 'Copiar', copiedLabel = 'Copiado' }) => {
+export const CopyButton = ({
+  text,
+  className = '',
+  label = 'Copiar',
+  copiedLabel = 'Copiado',
+  smartCopy = false,
+  images,
+  resolveImageBlob,
+}) => {
   // Si el portapapeles no está disponible (permisos, contexto inseguro) simplemente no hay feedback.
-  const { copied, copy } = useCopyToClipboard({ resetMs: 1600 });
+  const plainCopy = useCopyToClipboard({ resetMs: 1600 });
+  const smartMarkdownCopy = useSmartMarkdownCopy({
+    resetMs: 1600,
+    images,
+    resolveImageBlob,
+  });
+
+  const copied = Boolean(plainCopy.copied || smartMarkdownCopy.copied);
 
   const handleCopy = (event) => {
     event.preventDefault();
     event.stopPropagation();
-    copy(text ?? '');
+    const content = text ?? '';
+    if (smartCopy && extractMarkdownImages(content, images).length > 0) {
+      smartMarkdownCopy.copy(content);
+      return;
+    }
+    plainCopy.copy(content);
   };
 
   return (

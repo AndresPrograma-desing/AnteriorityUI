@@ -69,6 +69,7 @@ const ColumnFilterPopover = ({
   emptyOptionsLabel = DEFAULT_FILTER_EMPTY_OPTIONS_LABEL,
   popoverMaxHeight = DEFAULT_FILTER_POPOVER_MAX_HEIGHT,
   popoverZIndex = DEFAULT_FILTER_POPOVER_Z_INDEX,
+  popoverOffsetTop = 10,
   buttonClassName = '',
   buttonProps,
   popoverProps,
@@ -260,6 +261,7 @@ const ColumnFilterPopover = ({
       {...mergedPopoverProps}
       menuProps={{
         ...(mergedPopoverProps.menuProps || {}),
+        marginThreshold: mergedPopoverProps.menuProps?.marginThreshold ?? 12,
         sx: { zIndex: popoverZIndex, ...(mergedPopoverProps.menuProps?.sx || {}) },
         slotProps: {
           ...(mergedPopoverProps.menuProps?.slotProps || {}),
@@ -273,7 +275,7 @@ const ColumnFilterPopover = ({
             style: {
               ...popoverVars,
               overflow: 'hidden',
-              marginTop: '6px',
+              marginTop: `${popoverOffsetTop}px`,
               ...(mergedPopoverProps.menuProps?.slotProps?.paper?.style || {}),
             },
           },

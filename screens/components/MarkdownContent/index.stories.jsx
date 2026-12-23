@@ -1,4 +1,7 @@
+import { useState } from 'react';
 import { MarkdownContent } from './index';
+import CopyText from '../CopyText/index';
+import Barnner from '../Barnner/index';
 
 export default {
   title: 'Components/MarkdownContent',
@@ -68,5 +71,38 @@ export const WithBarePastedImageUrl = {
   args: {
     children:
       '# Imagen pegada directa\n\nSi pegás una URL sola en su propia línea (sin escribir `![alt](url)`), se muestra como imagen automáticamente — útil para URLs de Google Images u otros servicios que no terminan en `.png`/`.jpg`.\n\nhttps://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTFvLKiCCYeL-dqH4i8rEAHVcLw9aMIxp3qFmMk-CMDjg&s=10',
+  },
+};
+
+const SAMPLE_PNG_DATA_URL =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHgAAABICAIAAACyfKYoAAACIUlEQVR42u3c2VLTYBiAYc6ELjRdIC2lC5Qj70sUV0QUVxREEVdEEBVXFBH37cQL8BJKk7ZJm7RN2l6B4zgDk5yqTBmBqe37zXsFz+Qg+f7J37LG7Mi0QAB0g0L37an29Vsl9lYT+6qJgUpioNK7v9J7wO5gueeQ3eFyz5FyfLAcHzTjR834kBkbMmPHzNiwER02oseN6AkjOmJERkqRk6XIKavu06XuM0Wrs8XwuWJ4tBgeLYTPF7ou2I0Vusb10LgeuqiHJvTghB68pAcva8FJTZzUxCuaOKWJU/nOq/nOa3bX8x03ch037W7lAtO5wLQauK0GZlT/jOq/o/pnFf+c4ptTfHcV37zinVe897Le+1bCg6ywkBUWMsLDjOdRxvPY7km6/ands3T7Ytq9KLufy+4XsntJdi3JrpeSa1lyLkvOV5JzRXKupByvU443Kcdbq7Z3qbb3q1YfVls/2n1Ktn5O7vpi9zUJNNBAAw000EADDTTQQAMNNNCbgfaIu2mDgAYaaKCBBhpooP8l4dsY0Nvr+3tAbztxLdxAb6XyBtY7BP3j5686DOh6hK5R+W/WQAMNdBNCb0r5j9ZA80QD3Zzv0UDzwQI00Ow62N4B/V/so2e/rzVYdXrCAjTQQAMNNNBND01AAw000EADDTTQQAMNNNBAAw000EADDXTDQ/PTPbcbAA000EADDTTQQAMNNNBAA7110Ax3/APN1Dzrkq9EbIZqSrMAAAAASUVORK5CYII=';
+
+// Copiado inteligente tanto desde el bloque `{copy}...{/copy}` como desde un botón aparte `CopyText`.
+export const SmartCopyBlockAndButton = {
+  render: () => {
+    const markdown = `### Guía con captura\n\nContenido **enriquecido** junto con una imagen embebida:\n\n![Captura de prueba](${SAMPLE_PNG_DATA_URL} "w=160")`;
+    const [lastResult, setLastResult] = useState(null);
+
+    return (
+      <div style={{ maxWidth: 640, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <CopyText
+            mode="button"
+            smartMarkdown
+            text={markdown}
+            label="Copiar desde botón aparte"
+            copiedLabel="¡Copiado!"
+            onCopy={setLastResult}
+          />
+          {lastResult && (
+            <Barnner type={lastResult.ok ? 'success' : 'warning'}>
+              Modo: {lastResult.mode} · Imágenes copiadas: {lastResult.copiedImages} · Omitidas: {lastResult.skippedImages}
+            </Barnner>
+          )}
+        </div>
+
+        <MarkdownContent>{`{copy}${markdown}{/copy}`}</MarkdownContent>
+      </div>
+    );
   },
 };

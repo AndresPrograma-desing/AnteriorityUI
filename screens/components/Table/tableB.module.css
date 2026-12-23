@@ -24,6 +24,12 @@
   border-spacing: 0;
   text-align: left;
   background-color: var(--tableB-surface, #ffffff);
+  box-sizing: border-box;
+}
+
+.modernTable th,
+.modernTable td {
+  box-sizing: border-box;
 }
 
 .modernTable th {
@@ -35,12 +41,24 @@
   letter-spacing: 0.05em;
   background-color: var(--tableB-header, #f9fafb);
   border-bottom: 1px solid var(--tableB-border, #e5e7eb);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.headerTitle {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .headerFilterWrap {
   display: flex;
   align-items: center;
+  flex-wrap: nowrap;
   gap: 0.25rem;
+}
+
+.columnsTransitioning td {
+  overflow: hidden;
 }
 
 .headerFilterBtn {
@@ -315,7 +333,7 @@
 }
 
 :where(.stickyFirstColumn) th:first-child {
-  z-index: 2;
+  z-index: 3;
 }
 
 :where(.stickyFirstColumn) td:first-child:not([colspan]) {

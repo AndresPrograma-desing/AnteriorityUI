@@ -718,6 +718,9 @@ import Button, { VARIANTS, SIZES, COLORS } from '../Button'; // export default +
 | `shortcut` | string | — | Combinación global que ejecuta el mismo `onClick` del botón (ej. `'ctrl+s'`, `'ctrl+shift+a'`, `'cmd+k'`). `ctrl` y `cmd`/`meta` son equivalentes entre Windows/Linux y macOS. Respeta `disabled`, `loading` y `success={false}`. |
 | `shortcutEnabled` | boolean | `true` | Permite activar o desactivar el atajo sin quitar su combinación. |
 | `shortcutPreventDefault` | boolean | `true` | Evita la acción nativa del navegador cuando se dispara el atajo (por ejemplo, el diálogo de guardar con Ctrl+S). |
+| `showShortcut` | boolean | `false` | Muestra a la derecha del contenido un indicador visual (`<kbd>`) con el comando formateado de `shortcut` (ej. `'alt+a'` → `Alt+A`, `'ctrl+d'` → `Ctrl+D`, `'ctrl+s'` → `Ctrl+S`). |
+| `shortcutLabel` | string | formateado desde `shortcut` | Etiqueta personalizada opcional para el indicador visual del atajo cuando `showShortcut` está activo. |
+| `shortcutBgColor` / `shortcutTextColor` / `shortcutBorderColor` | string | derivados de `currentColor` | Colores de fondo (`--button-shortcut-bg`), texto (`--button-shortcut-color`) y borde (`--button-shortcut-border`) del badge de comando. |
 | `...props` | — | — | Cualquier otra prop se pasa directo a `MuiButton` |
 
 **Ejemplos:**
@@ -1442,6 +1445,67 @@ import PermissionCheckboxItem from '../Checks/index'; // export default
 
 ---
 
+### Chip
+
+Píldora compacta y reutilizable para contadores con ícono (ej. `[🖼 1]`), etiquetas, filtros activos y acciones rápidas (sin MUI). Soporta ícono izquierdo o derecho configurable (`icon`, `showIcon`, `iconPosition`, `iconSize`, `endIcon`), variantes (`outlined`, `filled`, `soft`), tamaños (`small`, `medium`, `large`), radio de borde, estado interactivo/seleccionado, botón de borrado (`onDelete`) y personalización completa de colores por prop. Reutilizado internamente por la barra de filtros activos de `Table`.
+
+**Import:**
+```jsx
+import { Chip } from 'anteriority-ui'; // o import Chip from 'screens/components/Chip';
+```
+
+**Uso básico:**
+```jsx
+import { Chip } from 'anteriority-ui';
+import { Image } from 'anteriority-ui/lucide';
+
+<Chip
+  icon={Image}
+  label={1}
+  size="small"
+  variant="outlined"
+  bgColor="#1f2433"
+  textColor="#cbd5e1"
+  iconColor="#cbd5e1"
+  borderColor="#334155"
+/>
+```
+
+**Props:**
+
+| Prop | Tipo | Default | Descripción |
+|---|---|---|---|
+| `label` | `node` | — | Texto o valor principal (soporta números incluido `0`, strings o JSX). Si se omite, renderiza `children`. |
+| `children` | `node` | — | Contenido alternativo cuando no se pasa `label`. |
+| `icon` | componente \| JSX | — | Ícono principal (componente de `lucide-react` o nodo JSX). |
+| `showIcon` | `boolean` | `true` | Muestra u oculta `icon` sin necesidad de quitar la prop. |
+| `iconPosition` | `'left'` \| `'right'` | `'left'` | Posición de `icon` respecto al contenido. |
+| `iconSize` | `number` | `14` / `16` / `18` según `size` | Tamaño del ícono en px. |
+| `endIcon` | componente \| JSX | — | Ícono adicional al final (antes del botón de borrado). |
+| `avatar` | `node` | — | Avatar opcional a la izquierda (compatibilidad con uso de `<Chip avatar={<Avatar />} />`). |
+| `variant` | `'outlined'` \| `'filled'` \| `'soft'` | `'outlined'` | Variante visual (`soft` deriva fondo, texto y borde suaves desde `accentColor`). |
+| `size` | `'small'` \| `'medium'` \| `'large'` | `'medium'` | Escala de altura, padding y tipografía. |
+| `radius` | `number` \| `string` | `'999px'` | Radio del borde (`--chip-radius`). |
+| `fullWidth` | `boolean` | `false` | Hace que el chip ocupe el 100% del ancho disponible. |
+| `maxWidth` | `number` \| `string` | — | Ancho máximo opcional; trunca el texto largo con elipsis. |
+| `clickable` | `boolean` | `Boolean(onClick)` | Activa estilos e interacción de botón (teclado `Enter`/`Space`). |
+| `selected` | `boolean` | `false` | Resalta el chip como seleccionado. |
+| `disabled` | `boolean` | `false` | Deshabilita interacción y reduce opacidad. |
+| `onClick` | `function(event)` | — | Handler al pulsar el chip. |
+| `onDelete` | `function(event)` | — | Muestra el botón de borrado (`×`) y ejecuta el callback deteniendo la propagación. |
+| `deleteIcon` | componente \| JSX | `X` (`lucide-react`) | Ícono personalizado del botón de borrado. |
+| `deleteIconSize` | `number` | `12` / `14` / `16` según `size` | Tamaño del ícono de borrado en px. |
+| `deleteAriaLabel` | `string` | `'Eliminar'` | Etiqueta accesible del botón de borrado. |
+| `deleteButtonProps` | `object` | `{}` | Props passthrough reenviadas al `<button>` interno de borrado. |
+| `bgColor` / `textColor` / `iconColor` / `borderColor` / `accentColor` | `string` | según `variant` | Colores de fondo (`--chip-bg`), texto (`--chip-text`), ícono (`--chip-icon`), borde (`--chip-border`) y acento (`--chip-accent`). |
+| `hoverBgColor` / `hoverBorderColor` / `hoverTextColor` | `string` | derivados | Colores de hover cuando el chip es interactivo. |
+| `deleteIconColor` / `deleteHoverBgColor` / `deleteHoverColor` | `string` | heredan de `iconColor` / `currentColor` | Colores del botón de borrado en reposo y hover. |
+| `className` / `style` / `...props` | `string` / `object` | `''` / `{}` | Clase, estilos inline y atributos adicionales sobre el contenedor raíz. |
+
+**Constantes estáticas:** `Chip.VARIANTS` (`OUTLINED`, `FILLED`, `SOFT`), `Chip.SIZES` (`SMALL`, `MEDIUM`, `LARGE`), `Chip.ICON_POSITIONS` (`LEFT`, `RIGHT`).
+
+---
+
 ### ColorPicker
 
 Selector de color: botón con muestra + hex que despliega un popover con área de saturación/brillo, barra de matiz y edición numérica en HEX, RGB o HSL. Lógica portada del `ColorPickerPanel` de Workspace-Backoffice-Web (sin `energy-ui` ni `i18next`).
@@ -1634,26 +1698,44 @@ const config = {
 
 ### CopyText
 
-Texto/código con click-to-copy: al hacer click copia el valor al portapapeles vía `navigator.clipboard` y muestra feedback visual (ícono de check) durante 2 segundos.
+Texto/código con click-to-copy o **botón independiente** (`mode="button"` / `iconOnly`) para copiar texto plano o **Markdown con imágenes** (`smartMarkdown`, vía `ClipboardItem` multi-formato `text/plain` + `text/html` + `image/png` con degradación segura ante CORS/errores). Muestra feedback visual (ícono de check) y `ModalTooltip`.
 
 **Import:**
 ```jsx
-import CopyableText from '../CopyText/index'; // export default
+import { CopyText } from 'anteriority-ui';
 ```
 
 **Uso básico:**
 ```jsx
-<CopyableText text="ABC-12345-XYZ" />
+{/* Inline clásico */}
+<CopyText text="ABC-12345-XYZ" />
+
+{/* Botón independiente con copiado inteligente de Markdown + imágenes */}
+<CopyText
+  mode="button"
+  smartMarkdown
+  text={markdownConImagenes}
+  label="Copiar contenido"
+  copiedLabel="¡Copiado!"
+/>
 ```
 
 **Props:**
 
 | Prop | Tipo | Default | Descripción |
 |---|---|---|---|
-| `text` | string | — | Texto a mostrar y copiar al portapapeles |
-| `bgColor` | string | — | Color de fondo (`--copytext-bg`) |
-| `borderColor` | string | — | Color de borde (`--copytext-border`) |
-| `textColor` | string | — | Color de texto (`--copytext-text`) |
+| `text` | string | `''` | Texto o Markdown a copiar al portapapeles (también se muestra en `mode="inline"`). |
+| `mode` | `'inline'` \| `'button'` | `'inline'` | `'inline'` muestra la pastilla con el texto; `'button'` renderiza un `Button` independiente sin imprimir el texto largo. |
+| `iconOnly` | boolean | `false` | Muestra solo el ícono circular (`Copy` / `Check`) usando `Button`. |
+| `smartMarkdown` | boolean | `true` si se pasan `images`/`resolveImageBlob`, si no `false` | Usa `useSmartMarkdownCopy` (`copyMarkdownSmart`) para copiar Markdown + HTML seguro + binario `image/png` (con fallback a texto). |
+| `images` / `resolveImageBlob` | object \| `Map` / `(src, ref) => Promise<Blob \| string>` | — | Mapa o resolver personalizado de imágenes para `smartMarkdown`. |
+| `includeHtml` / `includeImageBinary` | boolean / boolean | `true` / `true` | Controla qué formatos MIME se adjuntan en `ClipboardItem` cuando `smartMarkdown` está activo. |
+| `label` / `copiedLabel` | string / string | `'Copiar'` / `'Copiado'` | Texto del botón en `mode="button"` (y `aria-label` en `iconOnly`). |
+| `tooltip` / `copiedTooltip` | string / string | `'Haga clic para copiar'` / `'¡Copiado!'` | Textos del `ModalTooltip`. |
+| `variant` / `size` / `disabled` / `resetMs` | string / string / boolean / number | `'outline'` / `'small'` / `false` / `2000` | Configuración del `Button` en `mode="button"` y duración del feedback. |
+| `bgColor` / `borderColor` / `textColor` / `iconColor` / `copiedColor` / `hoverBgColor` | string | — | Props de color completas (inline y botón). |
+| `onCopy(result)` / `onError(result)` | function | — | Callbacks con el resultado (`{ ok, mode, copiedImages, skippedImages }`). |
+| `buttonProps` | object | `{}` | Props passthrough reenviadas al `Button` interno en `mode="button"`. |
 
 **Ejemplos:**
 ```jsx
@@ -3019,11 +3101,19 @@ const [texto, setTexto] = useState('');
 | `saveShortcut` | boolean | `false` | Activa Ctrl/Cmd+S dentro del campo para guardar el borrador. Evita la acción nativa del navegador y no envía ni limpia el composer. |
 | `onSave(text)` | function | — | Recibe el texto actual cuando `saveShortcut` está activo y se presiona Ctrl/Cmd+S. |
 | `placeholder`, `rows`, `maxRows`, `disabled` | — | `'Escribí un mensaje… (Markdown soportado)'`, `3`, `15`, `false` | Campo de texto. Crece con el contenido hasta `maxRows` líneas, sin barra de scroll visible. |
-| `toolbar` | `Array<item>` | `[]` | Botones de la barra superior (ver tipos abajo). |
-| `markdown` | boolean | `true` | Habilita Markdown: el valor se renderiza con `MarkdownContent` cuando está activa la vista previa. |
-| `previewToggle` | boolean | `true` | Agrega al final de la barra el botón de vista previa (solo si `markdown`). |
-| `defaultPreview` | boolean | `false` | Vista previa activa al montar. |
-| `previewLabel`, `emptyPreviewText` | string | `'Vista previa'`, `'Nada para previsualizar'` | Textos del toggle y de la vista previa vacía. |
+| `toolbar` | `Array<item>` | `[]` | Botones propios de la barra superior (ver tipos abajo). |
+| `markdownTools` | `Array<string>` | `[]` | Array configurable de herramientas Markdown a mostrar en la barra (en el orden indicado): `'bold'`, `'italic'`, `'heading1'` (`'h1'`), `'heading2'` (`'h2'`), `'heading3'` (`'h3'`), `'bulletList'`, `'orderedList'`, `'quote'`, `'code'` (`'codeBlock'`), `'link'`, `'image'`, `'table'`, `'copyable'`, `'emoji'`, `'color'`, `'separator'`. Disponibles en `ChatComposer.MARKDOWN_TOOLS` y `ChatComposer.ALL_MARKDOWN_TOOLS`. |
+| `markdownToolLabels` | object | `{}` | Overrides opcionales de cualquier texto de `markdownTools` (se mezclan sobre el preset del `locale` activo `'es'`/`'en'` definido en `common/markdown/constants`): tooltips (`boldTooltip`, `tableTooltip`, etc.), textos por defecto (`boldDefaultText`, `codeDefaultText`, `colorDefaultText`, etc.), botón de color (`applyColorLabel`), tabla (`tableColumnLabels`, `tableRowLabels`, `addRow`, `addColumn`, `removeTable`) y popovers de enlace/imagen (`linkUrlLabel`, `linkUrlPlaceholder`, `linkTextLabel`, `linkSubmitLabel`, `imageUrlLabel`, `imageUrlInputPlaceholder`, `imageTextLabel`, `imageSubmitLabel`). |
+| `markdown` | boolean | `true` | Habilita Markdown: el valor se renderiza con `MarkdownContent` dentro de `ScrollBar` en vista previa o dividida. |
+| `richMode` | boolean | `true` si `markdownTools` tiene elementos; `false` si está vacío | Activa la edición visual WYSIWYG sin sintaxis Markdown (`RichMarkdownSurface` dentro de `ScrollBar`): negrita, cursiva, títulos, listas, citas, código, color, texto copiable, enlaces/imágenes vía popover (o pegadas con `Ctrl+V` cuando no se usa `onImagePaste`), imágenes con tamaño compacto inicial y redimensionables arrastrando la esquina (persisten su ancho como `![alt](url "w=NNN")`), y tablas editables celda por celda (`Tab`/`Shift+Tab` navega y agrega fila al final, con barra contextual `+ Fila`, `+ Columna`, `Quitar tabla`). El pegado de texto siempre es texto plano y sanitiza URLs/colores; `value`/`onChange`/`onSend` siguen siendo Markdown estándar. Pasar `richMode={false}` para editar Markdown crudo. |
+| `imageDefaultWidth` / `resizableImages` | number \| false / boolean | `240` / `true` | Ancho inicial compacto (en px) y habilitación de redimensionado interactivo de imágenes tanto en `RichMarkdownSurface` como en la vista previa (`MarkdownContent`). |
+| `smartCopy` / `resolveImageBlob` / `onImageUpload` | boolean / `(src, ref) => Promise<Blob \| string>` / `(file) => Promise<string>` | `true` / — / — | Activa el copiado y pegado inteligente de Markdown con imágenes (`ClipboardItem` con `text/plain`, `text/html` e `image/png`, degradando a solo texto ante CORS/errores). Al pegar contenido híbrido en `richMode`, resuelve binarios y renderiza el fragmento visualmente sin enlaces rotos. |
+| `previewToggle` / `splitPreview` | boolean / boolean | `false` en `richMode`, `true` en Markdown plano / `false` | Agrega los botones de vista previa y/o vista dividida (editor + preview lado a lado con `Resizable` horizontal). En `richMode` el propio campo ya renderiza el contenido visualmente, por lo que ambos quedan ocultos por defecto (`splitPreview` solo aplica en modo Markdown plano `richMode={false}`). |
+| `defaultViewMode` / `defaultPreview` | `'write'` \| `'split'` \| `'preview'` / boolean | `'write'` / `false` | Modo de vista inicial (`defaultPreview={true}` fuerza `'preview'`). |
+| `previewLabel`, `splitLabel`, `emptyPreviewText` | string | `'Vista previa'`, `'Dividido'`, `'Nada para previsualizar'` | Textos de los toggles y de la vista previa vacía. |
+| `previewMaxHeight` | number \| string | `280` | Alto máximo del `ScrollBar` de la vista previa/dividida. |
+| `splitResizableProps` | object | — | Props passthrough reenviadas al `Resizable` de la vista dividida. |
+| `emojiPickerProps` / `colorPickerProps` / `locale` | object / object / `'es'` \| `'en'` | — / — / `'es'` | Props passthrough para `EmojiPickerModal` (herramienta `'emoji'`) y `ColorPickerPanel` (herramienta `'color'`), e idioma base (`'es'` o `'en'`) para las etiquetas de `markdownTools` (sobrescribible en cualquier idioma vía `markdownToolLabels`) y el selector de emojis. |
 | `markdownProps` | object | — | Props extra para el `MarkdownContent` (`components`, `linkColor`, `images`…). |
 | `onImagePaste(files, event)` | function | — | Recibe las imágenes pegadas (array de `File`). Sin este prop el pegado de imágenes está desactivado. |
 | `imagePreviewLabel`, `imageRemoveLabel` | string | `'Imagen'`, `'Quitar imagen'` | Textos de los chips de imagen. |
@@ -3040,7 +3130,7 @@ const [texto, setTexto] = useState('');
 | `imagePreviewProps` | object | — | Props extra que se reenvían tal cual a `ImagePastePreview` (ej. `style`, o cualquier prop nueva de ese componente). Tiene prioridad sobre las props `image*` de arriba. |
 | `footerToolbar` | `Array<item>` | `[]` | Botones de la parte inferior del campo, a la izquierda del envío (mismos tipos que `toolbar`). |
 | `bgColor`, `borderColor`, `textColor` | string | — | Fondo, borde y texto del composer (CSS vars `--chat-composer-*`). |
-| `toolbarBgColor`, `toolbarBorderColor` | string | — | Fondo y línea de la barra superior. |
+| `toolbarBgColor`, `toolbarBorderColor`, `toolbarIconColor` | string | — | Fondo, línea y color de íconos de la barra superior. |
 | `inputBgColor` | string | — | Fondo del campo de texto. |
 | `sendLoading` | boolean | `false` | Muestra el spinner en el botón de enviar (ej. mientras se envía el mensaje). |
 | `sendButtonProps` | object | — | Props extra para el botón de enviar (`size`, `activeColor`, `hoverColor`…). `disabled`, `onClick` y `loading` los controla el composer, así que no se pueden pisar desde acá. |
@@ -3065,7 +3155,7 @@ const [texto, setTexto] = useState('');
 | `custom` | `node` | Cualquier nodo React (selector, badge…). |
 | `separator` / `spacer` | — | Divisor vertical o espacio flexible (empuja lo que sigue a la derecha). |
 
-Los colores por item (`color`, `activeColor`) pasan directo al `Button`. Las stories: `Default`, `ConPegadoDeImagenes`, `SinVistaPreviaNiEnvio` y `TemaOscuro`.
+Los colores por item (`color`, `activeColor`) pasan directo al `Button`. Las stories: `Default`, `ConPegadoDeImagenes`, `SinVistaPreviaNiEnvio`, `TemaOscuro`, `ConMenuDeEnvio`, `ConGuardadoCtrlS`, `ConPropsDeHijos`, `ConSwitchDeAutocorrector`, `ConHerramientasMarkdown` y `ConSubconjuntoDeHerramientas`.
 
 ### RichChatInput
 
@@ -3353,6 +3443,11 @@ import { MarkdownContent } from '../MarkdownContent/index'; // named export (tam
 | copyTextLabel | string | `'Copiar'` | Tooltip/aria-label del botón de copiar sobre texto marcado con `{copy}...{/copy}` (inline o bloque). |
 | copiedTextLabel | string | `'Copiado'` | Tooltip/aria-label del botón tras copiar ese texto. |
 | images | object | — | Mapa `id -> url/base64` para resolver tokens `[imagen:id]` (los inserta `MarkdownEditor` al pegar una captura del portapapeles). |
+| imageDefaultWidth | number \| false | `240` | Ancho inicial compacto (en px) para imágenes sin ancho explícito (`![alt](url)`), evitando que capturas o fotos grandes ocupen todo el ancho o rompan tablas. Pasar `false` para usar el tamaño natural acotado a `100%`. Si la imagen incluye `"w=NNN"` en su `title` Markdown (`![alt](url "w=360")`), se respeta ese ancho. |
+| imageMinWidth / imageMaxWidth | number / number | `96` / `960` | Límites mínimo y máximo (en px) al redimensionar imágenes o al leer `"w=NNN"`. |
+| resizableImages | boolean | `true` | Habilita ampliar/contraer la imagen con clic (o con el botón flotante en hover) y redimensionarla arrastrando su esquina inferior derecha (doble clic en el tirador restablece el tamaño inicial). |
+| expandImageLabel / shrinkImageLabel / resizeImageLabel | string | `'Ampliar imagen'` / `'Volver al tamaño compacto'` / `'Arrastra para cambiar el tamaño (doble clic para restablecer)'` | Tooltips/etiquetas accesibles de los controles de tamaño de imagen. |
+| smartCopy / resolveImageBlob | boolean / `(src, ref) => Promise<Blob \| string>` | `true` / — | Al copiar bloques `{copy}...{/copy}` que contienen imágenes, usa `copyMarkdownSmart` (`ClipboardItem` multi-formato con degradación segura a texto si falla la descarga o CORS). |
 
 **Ejemplos:**
 ```jsx
@@ -3429,11 +3524,16 @@ const [value, setValue] = useState('# Hello world');
 | onChange | function | — | Se llama con un evento simulado `{ target: { value } }`. |
 | placeholder | string | `''` | Placeholder del textarea. |
 | defaultHeight | number | `320` | Alto inicial (px) del área de contenido; ajustable arrastrando el handle inferior (entre 180 y 1200px). |
-| locale | `'es' \| 'en'` | `'es'` | Idioma del selector de emojis e íconos que abre el botón de la toolbar. Al elegir, inserta el emoji tal cual o un ícono como `{icon:Nombre:color}` en la posición del cursor (lo renderiza [MarkdownContent](#markdowncontent)). |
+| defaultViewMode | `'write'` \| `'split'` \| `'preview'` | `'write'` | Modo de vista inicial del editor. |
+| defaultSplitRatio | number | `0.5` | Proporción inicial del panel del editor respecto al total en vista dividida (`0.15`–`0.85`); doble click en el divisor `Resizable` restablece esta proporción. |
+| splitMinWidth | number | `180` | Ancho mínimo (px) de cada panel (editor y vista previa) en vista dividida. |
+| splitResizableProps | object | — | Props passthrough reenviadas al `Resizable` horizontal de la vista dividida (`handleSize`, `lineColor`, `lineActiveColor`, `gripBgColor`, `onSizeChange`, `onResizeEnd`, etc.). |
+| locale | `'es' \| 'en'` | `'es'` | Idioma base para las etiquetas de la toolbar/pestañas (sobrescribible en cualquier idioma con `labels`) y para el selector de emojis e íconos que abre el botón de la toolbar. Al elegir, inserta el emoji tal cual o un ícono como `{icon:Nombre:color}` en la posición del cursor (lo renderiza [MarkdownContent](#markdowncontent)). |
 | labels | object | `{}` | Textos personalizables: `emojiTooltip` (tooltip del botón de emoji), `editorTab`, `splitTab`, `previewTab`, tooltips de cada botón (incluye `titleTooltip`, `imageTooltip`, `colorTooltip`, `copyableTooltip`), textos por defecto al insertar formato (incluye `imageAltDefaultText`, `imageUrlPlaceholder`, `colorDefaultText`, `copyableDefaultText`), `applyColorLabel` (texto del botón "Aplicar" del popover de color), encabezados de la tabla de ejemplo. |
 | activeColor | string | — | Color de acento del modo/pestaña activa (`--markdown-editor-active`). |
 | scrollbarColor | string | — | Color del thumb del scrollbar del textarea (mismo estilo delgado que usa `Selector`). |
 | autoCorrect | boolean \| object \| `'on'` \| `'off'` | `true` | Autocorrección ortográfica en español en tiempo real en el textarea del editor (modos `write` y `split`); pasar `false` para desactivarla (ver [common/autocorrect y useSpanishAutocorrect](#commonautocorrect-y-usespanishautocorrect)). |
+| smartCopy / resolveImageBlob | boolean / `(src, ref) => Promise<Blob \| string>` | `true` / — | Intercepta `Ctrl+C` cuando la selección incluye imágenes (`![alt](url)`, `<img>` o `[imagen:id]`) para copiar en formato híbrido (`text/plain` + `text/html` + `image/png`) con fallback seguro ante CORS/errores; al pegar contenido híbrido (`Ctrl+V`), preserva el Markdown y resuelve/sube binarios evitando rutas rotas. |
 
 **Ejemplos:**
 ```jsx
@@ -3816,6 +3916,8 @@ import MenuPopover from '../Material-UI/Components/MenuPopover/index'; // export
 | children | node \| function | — | Contenido personalizado del menú; si es función, recibe `{ handleClose }` (render prop). |
 | trigger | node \| function | — | Disparador personalizado que reemplaza al botón por defecto; si es función, recibe `{ open, handleClick, handleClose, menuId, buttonId }`. |
 | triggerProps | object | `{}` | Props adicionales que se mezclan en el botón disparador por defecto. |
+| open / anchorEl / onOpenChange | boolean / Element / function | — | Modo controlado con ancla externa (útil para menús contextuales por clic derecho sin envolver el disparador). |
+| showArrow | boolean | `false` | Dibuja una flecha direccional alineada dinámicamente al centro del elemento ancla (`bgColor` y `borderColor`). |
 | anchorOrigin / transformOrigin | object | `{ vertical: 'bottom', horizontal: 'right' }` / `{ vertical: 'top', horizontal: 'right' }` | Puntos de anclaje del `Menu` de MUI. |
 | menuProps | object | `{}` | Props passthrough reenviadas al `Menu` interno de MUI (`sx`, `slotProps`, etc.). |
 | onClose | function | — | Callback al cerrar el menú. |
@@ -4055,7 +4157,7 @@ import Selector from '../Material-UI/Components/Selector/index'; // export defau
 | label | string | — | Etiqueta del campo. |
 | value | string | — | Valor seleccionado (se busca en `options` por `value` o, si no matchea, de forma normalizada). |
 | onChange | function | — | Se llama con un evento simulado `{ target: { value } }`, no con `(event, newValue)` de MUI. |
-| options | array | `[]` | Lista de opciones `{ value, label, icon? }` (`icon` es una URL de imagen mostrada en el listado). |
+| options | array | `[]` | Lista de opciones `{ value, label, dotColor?, icon?, iconColor? }`. `dotColor` dibuja un punto de color (ej. `'#22c55e'`); `icon` acepta un componente React/Lucide, nodo JSX, URL de imagen o emoji/texto corto (con color opcional en `iconColor`). Ambos se muestran tanto en el listado desplegable como delante del valor seleccionado (en modo simple). |
 | id | string | `'custom-autocomplete'` | id del `Autocomplete`. |
 | style | object | `{}` | Estilo inline del `Autocomplete` (prop `style` nativa, no `sx`) — útil para pisar el ancho default sin pelear con `fullWidth` (ej. `style={{ width: 200 }}`). |
 | className | string | `''` | Clase CSS adicional. |
@@ -4076,11 +4178,19 @@ import Selector from '../Material-UI/Components/Selector/index'; // export defau
 | chipBgColor | string | — | Fondo de los chips de selección (modo `multiSelect`). |
 | chipTextColor | string | — | Color de texto de los chips. |
 | chipIconColor | string | — | Color del ícono "X" de cada chip. |
+| maxVisibleChips | number | auto (según ancho) | Límite máximo opcional de chips visibles en `multiSelect`. Por defecto el selector mide su propio ancho (`ResizeObserver`), muestra solo los chips que caben sin reducirse y agrupa las opciones restantes en un chip `+X` (activando el tooltip con todas las selecciones si `showSelectedTooltip=true`). |
+| overflowChipLabel | `(hiddenCount: number) => string` | `(n) => \`+\${n}\`` | Texto del chip resumen de opciones ocultas en `multiSelect`. |
+| overflowChipBgColor / overflowChipTextColor / overflowChipBorderColor | string | `chipBgColor` / `chipTextColor` / — | Colores del chip `+X` en `multiSelect`. |
 | variant | `'outlined'` \| `'underline'` \| `'flat'` | `'outlined'` | `'outlined'`: caja con borde (comportamiento de siempre). `'underline'`: sin caja, solo la línea inferior (igual que `Input`/`TextField`); ancho completo por default y recoloreable con `lineColor`/`lineFocusColor`. `'flat'`: sin caja, borde ni subrayado; el texto se muestra completo (ancho según contenido, sin `…`) y el listado sigue abriéndose al clickear. Con `flat`, `fullWidth` default pasa a `false`. |
 | textColor | string | — | Color del texto del campo (todas las variantes) y fallback de `dropdownTextColor`/`labelColor`/`iconColor` en `outlined`/`underline`. Sin prop, usa el tema de MUI. |
 | bgColor | string | — | Fondo del campo (en `outlined`/`underline` también se propaga al desplegable `Paper` salvo que se defina `dropdownBgColor`; en `flat` colorea el badge). |
 | borderColor | string | — | Color del borde del campo (en `outlined`/`underline` también se propaga a `dropdownBorderColor` y `lineColor`; en `flat` colorea el borde del badge). |
-| hoverBorderColor | string | `borderColor` | Color del borde al hacer hover en `variant="outlined"`. |
+| hoverBorderColor | string | `borderColor` | Color del borde al hacer hover en `variant="outlined"` y `variant="flat"`. |
+| hoverBgColor | string | — | Color de fondo del campo al hacer hover en `variant="flat"` y `variant="outlined"`. |
+| borderRadius | number \| string | `'15px'` en `flat` / default MUI en `outlined` | Radio de borde del campo (ej. `borderRadius={8}` para pills rectangulares redondeadas). |
+| fontSize | number \| string | — | Tamaño de fuente del valor seleccionado (en `flat` también ajusta el cálculo de ancho del texto). |
+| popupIcon | `'chevron'` \| component \| node | default MUI | Ícono del indicador desplegable; pasar `'chevron'` (o un componente como `ChevronDown`) para usar chevron fino. |
+| dotSize / optionIconSize / showSelectedAdornment | number / number / boolean | `8` / `15` / `true` | Tamaño del punto `option.dotColor` y de `option.icon`, y visibilidad del indicador delante del valor seleccionado. |
 | labelColor | string | `textColor` (si está definido) | Color de la etiqueta (`label`) del campo. |
 | placeholderColor | string | `labelColor` / `textColor` | Color del placeholder del campo. |
 | accentColor | string | — | Color de acento para borde/label en foco y estado seleccionado del desplegable. |
@@ -4196,6 +4306,8 @@ import ModalTooltip from 'screens/components/ModalTooltip/ModalTooltip';
 | `children` | `node` | — | Elemento(s) que disparan el tooltip al hacer hover o foco visible por teclado. |
 | `position` | `"auto"` \| `"top"` \| `"bottom"` \| `"left"` \| `"right"` | `"auto"` | Posición preferida del tooltip. Con `"auto"` elige el primer lado (`top`, `bottom`, `left`, `right`) que cabe sin desplazamiento; con una dirección fija intenta esa cara, se invierte a la opuesta o al eje perpendicular si no hay espacio, y mantiene la flecha apuntando al centro del disparador aunque el cuerpo se desplace junto al borde del viewport. |
 | `delay` | `number` | `150` | Milisegundos de espera antes de mostrar el tooltip tras el `mouseenter`. |
+| `open` | `boolean` | — | Controla manualmente la visibilidad del tooltip (modo controlado). |
+| `anchorEl` | `HTMLElement` \| `RefObject` | — | Elemento ancla externo para posicionar el tooltip sin envolverlo en un `span` (cuando se omite `children`). |
 | `className` | `string` | `""` | Clase CSS adicional para el `span` contenedor. |
 | `style` | `object` | — | Estilos inline adicionales para el contenedor `span` que envuelve a `children`. |
 | `bgColor` | `string` | — | Color de fondo del tooltip (`--modaltooltip-bg`). |
@@ -4250,11 +4362,11 @@ import ErrorMessage from 'screens/components/Notification/Error/ErrorMessage';
 
 ### NotificationsPanel
 
-Panel de notificaciones construido sobre `Frame` (header con ícono de campana + título). Cada notificación se renderiza con `Callout` (título, mensaje en Markdown, timestamp, ícono, paleta por `variant`, botones de acción vía `Button`, botón de descarte (×) y soporte de click/navegación). La lista scrollea internamente (vía la prop `scrollable` de `Frame`, que a su vez usa `ScrollBar`) sin mostrar una barra de scroll nativa — el thumb queda oculto hasta hover/scroll. Soporta modo inline o modal (overlay + portal) y loading en dos variantes (spinner o skeleton), todo heredado de `Frame`.
+Panel de notificaciones moderno compuesto con componentes existentes de la librería: **`Text`** (título, descripciones y fechas), **`Chip`** (contador de nuevas en el header y código/referencia por notificación), **`Barnner`** (etiqueta de categoría por variante), **`Button`** (marcar todas leídas, ajustes, descartar `×`, acción principal con flecha, `✓ Marcar leído` individual y botón inferior `Ver todas las notificaciones (N) →`), **`ScrollBar`** (scroll interno sin barras nativas), **`Loading`** y **`Skeleton`**. Soporta flecha superior opcional (`showArrow`) para popovers de campana, modo modal (`isModal`), localización (`locale="es" | "en"` + `labels`), tematización completa por props de color y passthroughs hacia cada subcomponente hijo.
 
 **Import:**
 ```jsx
-import NotificationsPanel from '../NotificationsPanel/index'; // export default
+import { NotificationsPanel } from 'anteriority-ui';
 ```
 
 **Uso básico:**
@@ -4262,17 +4374,23 @@ import NotificationsPanel from '../NotificationsPanel/index'; // export default
 <NotificationsPanel
   notifications={[
     {
-      id: 1,
-      title: 'Nueva cita agendada - Firulais',
-      message: 'Se agendó una cita para Firulais el 08/10/2026 a las 15:00 con el Dr. Doctor Doctor.',
-      timestamp: 'Hace 5 minutos',
-      actions: [
-        { label: 'Confirmar asistencia', variant: 'primary', onClick: () => {} },
-        { label: 'No podré asistir', variant: 'outline', color: 'red', onClick: () => {} },
-      ],
+      id: 'evt-1',
+      category: 'Despliegue',
+      variant: 'success',
+      title: 'Versión publicada en producción',
+      code: '[REL-2026-84F2A1]',
+      message: 'El paquete de servicios principales terminó sin incidentes.',
+      timestamp: 'hace 8 min',
+      actionLabel: 'Ver resumen',
+      onAction: () => {},
+      read: false,
     },
   ]}
-  onDismiss={(id) => console.log('quitar', id)}
+  maxVisible={3}
+  onMarkAsRead={(id) => marcarLeida(id)}
+  onMarkAllRead={() => marcarTodasLeidas()}
+  onDismiss={(id) => descartar(id)}
+  onSettingsClick={() => abrirAjustes()}
 />
 ```
 
@@ -4280,27 +4398,30 @@ import NotificationsPanel from '../NotificationsPanel/index'; // export default
 
 | Prop | Tipo | Default | Descripción |
 |---|---|---|---|
-| `title` | string | `'Notificaciones'` | Título del header (prop `title` de `Frame`). |
-| `icon` | node | `<Bell size={20} />` | Ícono del header (prop `icon` de `Frame`). |
-| `notifications` | array | `[]` | Lista de notificaciones. Cada item acepta: `{ id, title?, message?, timestamp?, icon?, variant?, actions?, onClick?, href?, bgColor?, borderColor?, iconColor?, textColor? }`. `message` se pasa como `children` de `Callout` (acepta Markdown). `actions` es un array de `{ key?, label, variant?, color?, fullWidth?, onClick? }`, renderizados con `Button`. `variant` es la misma paleta de `Callout` (`'info'` \| `'warning'` \| `'danger'` \| `'success'` \| `'neutral'`, default `'neutral'`). `onClick`/`href` hacen la tarjeta entera clickeable/navegable (ver `Callout`). Los `bgColor`/`borderColor`/`iconColor`/`textColor` del item individual tienen prioridad sobre los equivalentes globales del panel (`itemBgColor`, etc.). |
-| `onDismiss` | `function(id)` | — | Si se define, cada tarjeta muestra un botón (×) que lo invoca con el `id` de la notificación. El panel no quita el item solo — el consumidor controla el array `notifications` (ver ejemplo `Dismissible` en Storybook). |
-| `emptyMessage` | string | `'No tenés notificaciones nuevas.'` | Texto mostrado cuando `notifications` está vacío. |
-| `maxHeight` | number | `380` | Alto máximo (px) del área scrolleable (pasa a `Frame` como `maxHeight`, junto con `scrollable` activado automáticamente cuando hay notificaciones). |
-| `dismissLabel` | string | `'Quitar notificación'` | `aria-label` del botón de descarte (pasa a `Callout` como `closeLabel`). |
-| `isModal` | boolean | `false` | Renderiza como overlay modal (pasa a `Frame`). |
-| `onClose` | function | — | Click en el overlay cuando `isModal` (pasa a `Frame`). |
-| `isLoading` | boolean | `false` | Muestra el overlay de carga de `Frame` (spinner o skeleton genérico) en vez de la lista. |
-| `loadingType` | `'spinner'` \| `'skeleton'` | `'spinner'` (default de `Frame`) | Tipo de loading cuando `isLoading` (pasa a `Frame`). |
-| `loadingVariant` | string | `'default'` (default de `Frame`) | Con `loadingType="spinner"`, variant de `Loading` (pasa a `Frame`). |
-| `loadingProps` | object | `{}` | Props adicionales reenviadas al `Loading` de `Frame`; se aplican al final y prevalecen sobre `loadingVariant` y el tamaño interno. |
-| `skeletonCount` | number | `3` (default de `Frame`) | Con `loadingType="skeleton"`, cantidad de barras `Skeleton` (pasa a `Frame`). |
-| `className` | string | `''` | Clase adicional en el `Frame` raíz. |
-| `bgColor` | string | — | Color de fondo del panel (pasa a `Frame` como `bgColor`). |
-| `iconColor` | string | — | Color del ícono del header — la campana (pasa a `Frame` como `iconColor`). |
-| `itemBgColor` | string | — | Color de fondo por default de cada tarjeta (pasa a `Callout` como `bgColor`; cada item puede pisarlo con su propio `bgColor`). |
-| `itemBorderColor` | string | — | Color de borde por default de cada tarjeta (pasa a `Callout` como `borderColor`; pisable por item). |
-| `itemIconColor` | string | — | Color del ícono por default de cada tarjeta (pasa a `Callout` como `iconColor`; pisable por item). |
-| `textColor` | string | — | Color de texto (título + mensaje + timestamp) por default de cada tarjeta (pasa a `Callout`; pisable por item). |
+| `data` | `{ meta?: { totalCount?, unreadCount? }, items: Array }` | — | Payload JSON opcional listo para conectar directo desde un backend (también aceptado si se pasa directamente en `notifications`). Cada item del JSON soporta `{ id, read, dismissible, timestamp (ISO-8601 formateado automáticamente según `locale` o texto), banner: { tone, color }, badge: { label, tone, color, bgColor?, textColor?, borderColor? }, title, referenceCode, message, actions: [{ id, label, href, color?, variant? }] }`. Si no se usa `data`, el componente funciona con las props manuales (`notifications`, `totalCount`, `unreadCount`). |
+| `onActionClick` / `formatTimestamp` | `function(action, item, event)` / `function(timestamp, rawItem)` | — / formateador ISO automático | Callback global para interceptar acciones de los ítems (ideal con `data` JSON y routers SPA) y formateador opcional para timestamps. |
+| `title` | string | `'Notificaciones'` (según `locale`) | Título del header (`Text`). |
+| `icon` / `showHeaderIcon` | node \| component / boolean | `undefined` / `Boolean(icon)` | Ícono opcional junto al título del header. |
+| `notifications` | array | `[]` | Lista de notificaciones. Cada item acepta: `{ id, category? \| badge?, badgeType?, badgeIcon?, badgeBgColor?, badgeTextColor?, badgeBorderColor?, title?, titleColor?, code?, codeBgColor?, codeTextColor?, codeBorderColor?, message?, markdown?, timestamp?, variant?, read?, dotColor?, readDotColor?, actionLabel?, actionColor?, onAction?, href?, openInNewTab?, actions?, onClick?, dismissible?, bgColor?, borderColor?, textColor? }`. `variant` (`'neutral'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'`) define el color del punto indicador, el `type` del `Barnner` y el color del enlace de acción. |
+| `maxVisible` | number | — | Cantidad máxima de notificaciones visibles antes de mostrar el botón inferior `Ver todas las notificaciones (N) →`. Al hacer clic sin `onViewAll`, expande todas las notificaciones dentro de `ScrollBar` y cambia a `Mostrar menos`. |
+| `totalCount` / `unreadCount` | number / number | `notifications.length` / calculado por `read === false` | Contadores opcionales (útil si el backend pagina). |
+| `expanded` / `defaultExpanded` / `onExpandedChange` | boolean / boolean / `function(bool)` | — / `false` / — | Control opcional del estado expandido al ver todas las notificaciones. |
+| `onViewAll` / `showViewAll` / `viewAllLabel` / `showLessLabel` | `function` / boolean / string \| `(n) => string` / string | — / auto / i18n / i18n | Acción y textos del botón inferior `Ver todas las notificaciones (N) →`. |
+| `onMarkAsRead` / `onMarkAllRead` / `allowMarkAsRead` | `function(id, item)` / `function()` / boolean | — / — / `false` | Habilita el botón `✓ Marcar leído` en cada item no leído y el botón `Marcar leído` del header. Con `allowMarkAsRead={true}` el panel gestiona el estado de lectura internamente sin requerir estado externo. |
+| `showMarkAllRead` / `markAllReadLabel` / `markReadLabel` | boolean / string / string | auto / i18n / i18n | Visibilidad y textos de los botones de marcado como leído. |
+| `showUnreadBadge` / `unreadBadgeLabel` | boolean / string \| `(n) => string` | `true` / i18n (`'3 nuevas'`) | Muestra el `Chip` de contador junto al título cuando hay no leídas. |
+| `onSettingsClick` / `showSettings` / `settingsLabel` | `function` / boolean / string | — / `Boolean(onSettingsClick)` / i18n | Botón de configuración (`Settings` con `ToolTip`) en el header. |
+| `onDismiss` / `dismissLabel` / `notificacionCloseText` | `function(id, item)` / string / string | — / `'Quitar notificación'` / `'Quitar'` | Botón `×` (`Button` con `ModalTooltip`) en cada notificación. |
+| `width` / `maxHeight` | number \| string / number \| string | `420` / `400` | Ancho del panel y alto máximo de la lista scrolleable con `ScrollBar`. |
+| `showArrow` / `arrowAlign` | boolean / `'left'` \| `'center'` \| `'right'` | `false` / `'center'` | Flecha superior estilo popover (para anclar debajo de un botón de campana). |
+| `emptyTitle` / `emptyMessage` / `emptyIcon` / `emptyIconSize` / `emptyMinHeight` | — | — / i18n / auto / `46` / `200` | Configuración del estado vacío. |
+| `isModal` / `onClose` | boolean / `function` | `false` / — | Renderiza el panel centrado dentro de un overlay modal (`createPortal`, cierre con click afuera o `Escape`). |
+| `isLoading` / `loadingType` / `loadingVariant` / `loadingProps` / `skeletonCount` | — | `false` / `'spinner'` / `'default'` / `{}` / `3` | Estado de carga con `Loading` o `Skeleton`. |
+| `locale` / `labels` | `'es'` \| `'en'` / object | `'es'` / `{}` | Idioma base y overrides de etiquetas (`title`, `markAllRead`, `markRead`, `settings`, `dismiss`, `viewAll`, `showLess`, `unreadBadge`, `emptyMessage`). |
+| Colores del panel y texto | string | — | `bgColor`, `borderColor`, `dividerColor`, `headerBgColor`, `footerBgColor`, `titleColor`, `itemTitleColor`, `textColor`, `mutedTextColor`, `iconColor`, `accentColor`, `itemBgColor`, `unreadBgColor`, `itemHoverBgColor`, `itemBorderColor`, `unreadDotColor`, `readDotColor`, `emptyIconColor`, `emptyTextColor`. |
+| Colores de chips y botones | string | — | `chipBgColor`, `chipTextColor`, `chipBorderColor` (contador del header), `codeChipBgColor`, `codeChipTextColor`, `codeChipBorderColor` (código por ítem), `actionLinkColor`, `actionLinkHoverBgColor` (enlace con flecha), `actionButtonBgColor`, `actionButtonTextColor`, `actionButtonBorderColor`, `actionButtonHoverBgColor` (defaults compartidos para botones con borde), y overrides granulares por botón: `markAllBgColor`/`markAllTextColor`/`markAllBorderColor`/`markAllHoverBgColor`, `settingsBgColor`/`settingsIconColor`/`settingsBorderColor`/`settingsHoverBgColor`, `viewAllBgColor`/`viewAllTextColor`/`viewAllBorderColor`/`viewAllHoverBgColor`, `markReadTextColor`/`markReadHoverBgColor`, `dismissIconColor`/`dismissHoverBgColor`. |
+| Passthroughs a hijos | object | `{}` | `scrollBarProps` (`ScrollBar`), `unreadChipProps` (`Chip` del contador), `codeChipProps` (`Chip` de código), `bannerProps` (`Barnner` de categoría), `markAllButtonProps`, `settingsButtonProps`, `viewAllButtonProps` (`Button`). |
+| `className` / `style` | string / object | `''` / — | Clase y estilos adicionales en el contenedor del panel. |
 
 **Ejemplos:**
 ```jsx
@@ -5126,7 +5247,7 @@ import SegmentedControl, { SIZES } from '../SegmentedControl/index';
 
 | Prop | Tipo | Default | Descripción |
 |---|---|---|---|
-| `options` | `Array<string \| number \| { value, label, icon?, disabled? }>` | `[]` | Opciones del control. Acepta valores primitivos o objetos con `label`, `icon` (JSX o componente de ícono) y `disabled` individual. |
+| `options` | `Array<string \| number \| { value, label, icon?, disabled?, pinned?, pinnable? }>` | `[]` | Opciones del control. Acepta valores primitivos o objetos con `label`, `icon` (JSX o componente de ícono), `disabled`, `pinned` (estado inicial anclado en modo no controlado) y `pinnable: false` para excluir una opción puntual. |
 | `value` | `any` | — | Valor seleccionado en modo controlado. |
 | `defaultValue` | `any` | primera opción habilitada | Valor inicial en modo no controlado. |
 | `onChange` | `function(value, option)` | — | Se ejecuta cuando cambia la opción seleccionada. |
@@ -5134,6 +5255,23 @@ import SegmentedControl, { SIZES } from '../SegmentedControl/index';
 | `fullWidth` | `boolean` | `false` | Expande el control al 100% del contenedor repartiendo el ancho en partes iguales entre opciones. |
 | `disabled` | `boolean` | `false` | Deshabilita todas las opciones del control. |
 | `ariaLabel` | `string` | — | Etiqueta accesible (`aria-label`) del `radiogroup`. |
+| `overflowMode` | `'menu' \| 'scroll'` | `'menu'` | Cómo maneja el desborde horizontal cuando las opciones superan el contenedor o la pantalla (`SegmentedControl.OVERFLOW_MODES`): `'menu'` (default, activo incluso sin pasar la prop) oculta las opciones excedentes tras un botón `...` con `MenuPopover` + `ScrollBar`; `'scroll'` envuelve la pista en el `ScrollBar` horizontal de la librería y desplaza la opción activa a la vista. |
+| `overflowIcon` / `overflowLabel` / `overflowIconColor` | componente \| JSX / `string` / `string` | `MoreHorizontal` / `'Más opciones'` / `textColor` | Ícono, etiqueta accesible/tooltip y color del botón de tres puntos en `overflowMode="menu"`. |
+| `overflowButtonProps` / `overflowPopoverProps` / `overflowItemButtonProps` / `overflowScrollBarProps` | `object` | — | Props passthrough para el `Button` `...`, su `MenuPopover`, cada `Button` del listado oculto y su `ScrollBar` interno en `overflowMode="menu"`. |
+| `scrollBarProps` | `object` | — | Props passthrough reenviadas al `ScrollBar` horizontal en `overflowMode="scroll"`. |
+| `pinnable` | `boolean` | `false` | Activa la capacidad de anclar/fijar opciones mediante menú contextual (clic derecho o `Shift+F10` / tecla `ContextMenu`) y atajo `Alt+A`. |
+| `pinnedValues` | `Array<any>` | — | Lista controlada de valores anclados. |
+| `defaultPinnedValues` | `Array<any>` | opciones con `pinned: true` | Lista inicial de valores anclados en modo no controlado. |
+| `onPinChange` | `function(nextPinnedValues, option, isPinned)` | — | Se ejecuta al anclar o desanclar una opción. |
+| `maxPinned` | `number` | — | Límite opcional de opciones ancladas simultáneamente (`1` reemplaza la anclada previa; `> 1` deshabilita anclar adicionales al llegar al tope). |
+| `movePinnedToStart` | `boolean` | `true` | Mueve automáticamente las opciones ancladas al inicio de la barra respetando su orden de anclado. |
+| `showPinIndicator` | `boolean` | `true` | Muestra el ícono indicador de anclado junto al texto de las opciones fijadas. |
+| `enablePinShortcut` | `boolean` | `true` | Habilita el atajo `pinShortcut` sobre la opción enfocada (y en el `Button` del menú contextual) mostrando su badge visual. |
+| `pinLabel` / `unpinLabel` | `string` | `'Anclar pestaña'` / `'Desanclar pestaña'` | Etiquetas de la acción de fijar/desfijar en el menú contextual. |
+| `pinShortcut` / `pinShortcutLabel` | `string` | `'alt+a'` / formateado (`Alt+A`) | Comando real pasado a `Button` (`shortcut`) y etiqueta visual opcional (`shortcutLabel`). |
+| `pinIcon` / `unpinIcon` | componente \| JSX | `Pin` / `PinOff` | Íconos usados en el indicador de fijado y en el menú contextual. |
+| `optionActions` | `Array \| (option, ctx) => Array` | — | Acciones adicionales opcionales para el menú contextual (ej. Duplicar, Cerrar): `{ id?, label, icon?, shortcut?, shortcutLabel?, danger?, disabled?, dividerBefore?, buttonProps?, onClick(option, ctx) }`. Cada ítem se renderiza con `Button` (ejecutando su `shortcut` con indicador visual) dentro de `MenuPopover` + `ScrollBar`. |
+| `contextMenuProps` / `menuButtonProps` / `menuZIndex` | `object` / `object` / `number` | — / — / `10600` | Props passthrough para el `MenuPopover` (con `showArrow`) y cada `Button` interno del menú contextual, además del `z-index`. |
 | `bgColor` | `string` | `'#f1f5f9'` | Color de fondo de la pista contenedora (`--segmented-bg`). |
 | `borderColor` | `string` | `'transparent'` | Color del borde exterior de la pista (`--segmented-border`). |
 | `activeBgColor` | `string` | `'#ffffff'` | Color de fondo de la opción activa (`--segmented-active-bg`). |
@@ -5142,6 +5280,9 @@ import SegmentedControl, { SIZES } from '../SegmentedControl/index';
 | `hoverTextColor` | `string` | `'#0f172a'` | Color de texto al pasar el mouse sobre una opción inactiva (`--segmented-hover-text`). |
 | `activeTextColor` | `string` | `'#6366f1'` | Color de texto e ícono de la opción activa (`--segmented-active-text`). |
 | `rippleColor` | `string` | derivado de `activeTextColor` | Color de la onda (ripple) al cambiar de opción (`--segmented-ripple-color`). |
+| `pinColor` | `string` | `activeTextColor` | Color del indicador de opción anclada y del punto en el encabezado del menú (`--segmented-pin-color`). |
+| `menuBgColor` / `menuBorderColor` / `menuTextColor` / `menuMutedColor` / `menuHoverBgColor` / `menuDividerColor` | `string` | heredan de `bgColor`/`borderColor`/`hoverTextColor`/`textColor`/`activeBgColor` | Colores del menú contextual flotante, su flecha, encabezado, hover y divisor. |
+| `menuShortcutBgColor` / `menuShortcutTextColor` / `menuDangerColor` / `menuDangerBgColor` | `string` | derivados / `'#ef4444'` | Colores de los badges de atajos de teclado y de las acciones destructivas (`danger: true`). |
 | `className` | `string` | `''` | Clase CSS adicional en el contenedor raíz. |
 | `style` | `object` | — | Estilos inline adicionales en el contenedor raíz. |
 | `...props` | — | — | Props adicionales pasadas al `div` raíz (`role="radiogroup"`). |
@@ -5577,7 +5718,7 @@ import { Table } from 'anteriority-ui'; // o import Table from 'screens/componen
 | `summaryBgColor` / `summaryTextColor` / `accentColor` | string | — | Colores de los resúmenes y del acento de cabecera. `surfaceColor`, `headerColor`, `headingColor`, `textColor`, `mutedTextColor`, `borderColor` y `hoverColor` también aplican. |
 | `resultsScrollBarProps` / `resultsSkeletonProps` | object | — | Props adicionales para `ScrollBar` y `Skeleton` de carga en `results`. Se reenvían al final; en `ScrollBar`, `className` y `style` se combinan con los del panel. |
 | `errorLoadingProps` | object | `{}` | En variante B, props adicionales para el `Loading` del estado de error (`variant`, `size`, `text`, `phrases`, `color`, `className`, etc.); se aplican al final. |
-| `stickyHeader` | `boolean` | `true` | Mantiene siempre visibles los nombres de columna. La tabla scrollea verticalmente por dentro hasta `maxHeight`; usar `false` solo cuando se prefiera que crezca con todo su contenido. |
+| `stickyHeader` | `boolean` | `true` | Mantiene siempre visibles los nombres de columna (en una línea, sin colapsarse ni quedar tapados al filtrar o cargar). La tabla scrollea verticalmente por dentro con `ScrollBar` hasta `maxHeight`, conserva los anchos de columna durante `loading`/vacío/error y aplica una transición suave cuando los datos requieren reajustar anchos; usar `false` solo cuando se prefiera que crezca con todo su contenido. |
 | `maxHeight` | `string` \| `number` | `'70vh'` | Alto máximo del área con scroll interno cuando `stickyHeader` está activo. |
 | `columns` | `Array` | `[]` | Acepta `header`/`accessor` (estilo A) o `label`/`key` (estilo B) en cualquier variante, además de `type: 'badge' \| 'actions'`, `render(row, index)`, `filter`, `align`, `width`. |
 | `keyExtractor` / `rowKey` | `function` / `string` | — / `'id'` | Clave de fila: `keyExtractor(row)` si existe, si no `row[rowKey]`, si no el índice. |
@@ -5592,7 +5733,10 @@ import { Table } from 'anteriority-ui'; // o import Table from 'screens/componen
 | `filterShowChecks` | `boolean` | `filterSelectionMode !== 'none'` | Muestra u oculta los `Checks` en las opciones del `MenuPopover` de filtro. |
 | `filterSearchable` | `boolean` | `false` | Activa un buscador (`Search`, con botón `×` para limpiar) dentro del `MenuPopover` de filtro. Por defecto es `false`; sobrescribible por columna en `col.filter.searchable`. |
 | `filterCloseOnSelect` | `boolean` | `false` | Por defecto `false`: el `MenuPopover` permanece abierto al seleccionar una opción y se cierra al hacer click afuera (o con `Escape`). Pasar `true` para cerrar tras elegir; sobrescribible por columna en `col.filter.closeOnSelect`. |
-| `showFilterChips` | `boolean` | `true` | Muestra encima de la tabla una barra con `Chip` (`AvatarChip`) por cada filtro activo (con botón `×` individual) y un `Button` para limpiar todos los filtros. |
+| `showFilterChips` | `boolean` | `true` | Muestra encima de la tabla una barra con `Chip` por cada filtro activo (con botón `×` individual) y un `Button` para limpiar todos los filtros. |
+| `showFilterChipIcon` | `boolean` | `true` | Muestra u oculta el ícono de filtro dentro de cada `Chip` activo (usa el mismo ícono de la columna `col.filter.icon` / `filterIcon`). Sobrescribible por columna en `col.filter.showChipIcon`. |
+| `filterChipIcon` | componente \| JSX | `filterIcon` (`Filter`) | Ícono por defecto para los chips de filtros activos si se desea diferenciarlo del ícono del encabezado. Sobrescribible por columna en `col.filter.chipIcon`. |
+| `filterChipSize` / `filterChipVariant` | `'small'` \| `'medium'` \| `'large'` / `'outlined'` \| `'filled'` \| `'soft'` | `'small'` / `'outlined'` | Tamaño y variante visual reenviados al `Chip` de cada filtro activo. |
 | `onClearAllFilters` | `function()` | limpia cada columna filtrable | Callback al pulsar «Limpiar filtros». Si se omite, `Table` limpia automáticamente el filtro de todas las columnas activas llamando a su `filter.onChange`. |
 | `formatFilterChipLabel` | `function(columnLabel, optionLabel, ctx) => string` | `` `${columnLabel}: ${optionLabel}` `` | Personaliza el texto de cada chip de filtro activo. |
 | `clearFiltersLabel` / `clearFiltersIcon` | `string` / componente | `'Limpiar filtros'` / `X` | Texto e ícono del botón «Limpiar filtros» de la barra de chips. |
@@ -5604,11 +5748,12 @@ import { Table } from 'anteriority-ui'; // o import Table from 'screens/componen
 | `filterPopoverFooterBgColor` / `filterPopoverFooterBorderColor` | `string` | `'transparent'` / derivado de `filterPopoverBorderColor` | Fondo y borde superior del footer del `MenuPopover` de filtro (donde viven «Todos» y «Limpiar»). |
 | `filterOptionHoverBgColor` / `filterOptionSelectedBgColor` / `filterOptionSelectedTextColor` / `filterCheckBgColor` | `string` | derivados de `hoverColor` y `filterActiveColor` | Colores de hover, opción activa y `Checks` dentro del `MenuPopover` de filtro. |
 | `filterSelectAllColor` / `filterClearColumnColor` | `string` | `filterActiveColor` / `clearFiltersColor` | Colores de los botones «Todos» y «Limpiar» en el footer del `MenuPopover` de filtro. |
-| `filterChipBgColor` / `filterChipTextColor` / `filterChipBorderColor` / `clearFiltersColor` | `string` | `'#eff6ff'` / `'#1d4ed8'` / `'#bfdbfe'` / `'#2563eb'` | Colores de los chips de filtros activos y del botón «Limpiar filtros». |
+| `filterChipBgColor` / `filterChipTextColor` / `filterChipIconColor` / `filterChipBorderColor` / `filterChipDeleteIconColor` / `clearFiltersColor` | `string` | `'#eff6ff'` / `'#1d4ed8'` / `filterChipTextColor` / `'#bfdbfe'` / `filterChipTextColor` / `'#2563eb'` | Colores de los `Chip` de filtros activos (fondo, texto, ícono, borde y botón `×`) y del botón «Limpiar filtros». |
+| `filterChipDeleteIcon` | componente \| JSX | `X` | Ícono personalizado del botón de borrado dentro de cada `Chip` de filtro activo. |
 | `filterButtonProps` / `filterPopoverProps` / `filterScrollBarProps` / `filterCheckProps` / `filterOptionButtonProps` / `filterSearchInputProps` / `filterSelectAllButtonProps` / `filterClearColumnButtonProps` | `object` | — | Props passthrough reenviadas a los componentes hijos internos del filtro (`Button`, `MenuPopover`, `ScrollBar`, `Checks`, `Search`). También se aceptan por columna en `col.filter` (`buttonProps`, `popoverProps`, `scrollBarProps`, `checkProps`, `optionButtonProps`, `searchInputProps`, `selectAllButtonProps`, `clearButtonProps`). |
-| `filterChipProps` / `clearFiltersButtonProps` | `object` | — | Props passthrough reenviadas a cada `Chip` (`AvatarChip`) y al `Button` «Limpiar filtros» de la barra superior. |
+| `filterChipProps` / `clearFiltersButtonProps` | `object` | — | Props passthrough reenviadas al final a cada `Chip` (sobrescriben las props nombradas si coinciden; también aceptado por columna en `col.filter.chipProps`) y al `Button` «Limpiar filtros» de la barra superior. |
 
-**Opciones de `col.filter` por columna:** `{ value, onChange, options: [{ value, label, disabled? }], mode?, selectionMode?, multiple?, showChecks?, showCount?, showSelectAll?, searchable?, closeOnSelect?, title?, emptyValue?, chipColumnLabel?, formatChipLabel?, tooltip?, icon?, maxHeight?, selectAllLabel?, clearLabel?, searchPlaceholder?, emptyLabel?, buttonProps?, popoverProps?, scrollBarProps?, checkProps?, optionButtonProps?, searchInputProps?, selectAllButtonProps?, clearButtonProps? }`. En modo `'multiple'`, `value` es un array de valores seleccionados.
+**Opciones de `col.filter` por columna:** `{ value, onChange, options: [{ value, label, disabled? }], mode?, selectionMode?, multiple?, showChecks?, showCount?, showSelectAll?, showChipIcon?, searchable?, closeOnSelect?, title?, emptyValue?, chipColumnLabel?, formatChipLabel?, tooltip?, icon?, chipIcon?, maxHeight?, selectAllLabel?, clearLabel?, searchPlaceholder?, emptyLabel?, buttonProps?, popoverProps?, scrollBarProps?, checkProps?, optionButtonProps?, searchInputProps?, selectAllButtonProps?, clearButtonProps?, chipProps? }`. En modo `'multiple'`, `value` es un array de valores seleccionados.
 
 **Variante responsive:** las primeras `responsiveVisibleColumns` se muestran como columnas normales. Si existen más, se agrega una columna angosta con tres puntos; su popover presenta cada columna secundaria como etiqueta/valor y reutiliza el renderer original, incluidos badges, links, inputs y acciones. En celulares muestra por defecto solo la primera columna. El popover se desplaza automáticamente para mantenerse dentro del viewport cuando falta espacio arriba o abajo, y su ancho/alto quedan limitados a la pantalla. El listado usa `ScrollBar`, no scroll nativo.
 

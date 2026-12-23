@@ -105,10 +105,22 @@ export const WithKeyboardShortcut = {
     const [count, setCount] = React.useState(0);
     return (
       <div style={{ display: 'grid', gap: 12, justifyItems: 'start' }}>
-        <Button shortcut="ctrl+s" onClick={() => setCount((current) => current + 1)}>
-          Guardar (Ctrl+S)
+        <Button shortcut="ctrl+s" showShortcut onClick={() => setCount((current) => current + 1)}>
+          Guardar
         </Button>
-        <span>Guardados: {count}</span>
+        <Button
+          variant={VARIANTS.GHOST}
+          color="inherit"
+          shortcut="alt+a"
+          showShortcut
+          shortcutBgColor="#262c3d"
+          shortcutTextColor="#94a3b8"
+          style={{ background: '#141822', color: '#e2e8f0', width: 220 }}
+          onClick={() => setCount((current) => current + 1)}
+        >
+          Anclar pestaña
+        </Button>
+        <span>Acciones disparadas: {count}</span>
       </div>
     );
   },

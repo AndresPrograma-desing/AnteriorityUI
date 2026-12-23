@@ -52,6 +52,7 @@ async function main() {
       entryPoints: [
         path.join(rootDir, 'dist', 'utils', 'index.js'),
         path.join(rootDir, 'dist', 'utils', 'autocorrect.js'),
+        path.join(rootDir, 'dist', 'utils', 'markdownClipboard.js'),
       ],
       bundle: true,
       write: false,

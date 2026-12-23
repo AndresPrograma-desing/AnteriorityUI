@@ -22,6 +22,8 @@
 
 .field textarea {
   color: var(--chat-composer-text, inherit);
+  font-size: 0.9rem;
+  line-height: 1.6;
   /* Sin barra de scroll: el campo crece hasta maxRows (15 líneas) y el texto extra sigue scrolleando con la rueda. */
   scrollbar-width: none;
 }
@@ -30,11 +32,46 @@
   display: none;
 }
 
+.markdownScroll {
+  width: 100%;
+}
+
 .markdownView {
   min-height: 3lh;
-  padding: 6px 2px;
+  padding: 6px 4px 10px;
   color: var(--chat-composer-text, #0f172a);
   word-break: break-word;
+  box-sizing: border-box;
+}
+
+.splitArea {
+  display: flex;
+  width: 100%;
+  min-height: 140px;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.splitResizable {
+  flex-shrink: 0;
+  min-height: 100%;
+}
+
+.splitEditorPane {
+  width: 100%;
+  height: 100%;
+  padding-right: 6px;
+  box-sizing: border-box;
+}
+
+.splitPreviewPane {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-left: 10px;
+  background: color-mix(in srgb, var(--chat-composer-text, #0f172a) 3%, transparent);
+  border-radius: 0 8px 8px 0;
+  overflow: hidden;
 }
 
 .emptyPreview {

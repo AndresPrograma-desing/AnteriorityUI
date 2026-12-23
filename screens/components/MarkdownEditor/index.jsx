@@ -1,10 +1,24 @@
 import { useRef, useState } from 'react';
 import usePasteImage from '../../../common/hooks/usePasteImage';
 import useSpanishAutocorrect, { normalizeAutocorrectProp } from '../../../common/hooks/useSpanishAutocorrect';
+import {
+  copyMarkdownSmart,
+  extractMarkdownImages,
+  resolveSmartClipboardPaste,
+} from '../../../common/markdown/smartClipboard';
 import { Toolbar, EditorContent, ResizeHandle } from './components/index.js';
 import EmojiPickerModal, { toInlineValue } from '../EmojiPickerModal/index';
 import styles from './index.module.css';
-import { DEFAULT_LABELS, DEFAULT_PENDING_COLOR, DOUBLE_CLICK_COLLAPSED_HEIGHT, DOUBLE_CLICK_EXPANDED_HEIGHT, DOUBLE_CLICK_EXPAND_THRESHOLD } from './constants.js';
+import {
+  DEFAULT_LABELS,
+  DEFAULT_PENDING_COLOR,
+  DEFAULT_SPLIT_MIN_WIDTH,
+  DEFAULT_SPLIT_RATIO,
+  DOUBLE_CLICK_COLLAPSED_HEIGHT,
+  DOUBLE_CLICK_EXPANDED_HEIGHT,
+  DOUBLE_CLICK_EXPAND_THRESHOLD,
+  LABELS_BY_LOCALE,
+} from './constants';
 import {
   buildImageToken,
   buildLinePrefixInsertion,
@@ -23,6 +37,10 @@ export const MarkdownEditor = ({
   onChange,
   placeholder = '',
   defaultHeight = 320,
+  defaultViewMode = 'write',
+  defaultSplitRatio = DEFAULT_SPLIT_RATIO,
+  splitMinWidth = DEFAULT_SPLIT_MIN_WIDTH,
+  splitResizableProps,
   labels = {},
   activeColor,
   scrollbarColor,
@@ -31,9 +49,14 @@ export const MarkdownEditor = ({
   images,
   onImagesChange,
   onImageUpload,
+  smartCopy = true,
+  resolveImageBlob,
   locale,
   autoCorrect = true,
 }) => {
+  const normalizedLocale = String(locale || 'es').toLowerCase().split('-')[0];
+  const baseLabels = LABELS_BY_LOCALE[normalizedLocale] || DEFAULT_LABELS;
+
   const {
     editorTab,
     splitTab,
@@ -56,6 +79,7 @@ export const MarkdownEditor = ({
     copyableTooltip,
     emojiTooltip,
     resizeHandleTitle,
+    splitResizeHandleTitle,
     boldDefaultText,
     italicDefaultText,
     linkDefaultText,
@@ -67,17 +91,18 @@ export const MarkdownEditor = ({
     tableColumnLabels,
     tableRowLabels,
     copyableDefaultText,
-  } = { ...DEFAULT_LABELS, ...labels };
+  } = { ...baseLabels, ...labels };
 
-  const [viewMode, setViewMode] = useState('write'); // 'write' | 'split' | 'preview'
+  const [viewMode, setViewMode] = useState(defaultViewMode); // 'write' | 'split' | 'preview'
   const [editorHeight, setEditorHeight] = useState(defaultHeight);
   const [isDragging, setIsDragging] = useState(false);
   const [isColorPickerOpen, setIsColorPickerOpen] = useState(false);
   const [pendingColor, setPendingColor] = useState(DEFAULT_PENDING_COLOR);
   // Mapa interno id -> base64 de las imágenes pegadas (Ctrl+V) que todavía no se
   // reemplazaron por una URL real. Si `images` viene controlado (el consumidor ya subió
-  // algunas y las reemplazó), se parte de eso en vez de un mapa vacío.
+  // algunas y las reemplazó), se combina dinámicamente con las pegadas internamente.
   const [pastedImages, setPastedImages] = useState(() => images ?? {});
+  const effectiveImages = images ? { ...images, ...pastedImages } : pastedImages;
   const textareaRef = useRef(null);
   const colorButtonRef = useRef(null);
   const [isEmojiPickerOpen, setIsEmojiPickerOpen] = useState(false);
@@ -237,7 +262,67 @@ export const MarkdownEditor = ({
     });
   };
 
-  const { onPaste: handleTextareaPaste } = usePasteImage({ onImagePaste: handleImagePaste });
+  const { onPaste: handleImageOnlyPaste } = usePasteImage({ onImagePaste: handleImagePaste });
+
+  // CU01: al copiar texto seleccionado que incluye imágenes (![alt](url), <img> o [imagen:id]),
+  // escribe en el portapapeles el formato híbrido (text/plain + text/html + image/png).
+  const handleTextareaCopy = (event) => {
+    if (!smartCopy) return;
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    if (typeof start !== 'number' || typeof end !== 'number' || end <= start) return;
+
+    const selected = valueRef.current.slice(start, end);
+    if (extractMarkdownImages(selected, effectiveImages).length === 0) return;
+
+    event.preventDefault();
+    copyMarkdownSmart(selected, {
+      images: effectiveImages,
+      resolveImageBlob,
+    });
+  };
+
+  // CU02: si el portapapeles trae Markdown + binarios de imagen simultáneamente, inserta el
+  // Markdown preservado y resuelve/sube los binarios actualizando rutas locales sin perder el texto.
+  const handleTextareaPaste = (event) => {
+    const clipboardData = event.clipboardData;
+    const plainText = clipboardData?.getData?.('text/plain') || '';
+    const imageFiles = Array.from(clipboardData?.files || []).filter((f) =>
+      f?.type?.startsWith('image/')
+    );
+
+    const hasEmbeddedImages = Boolean(plainText && extractMarkdownImages(plainText).length > 0);
+
+    if (plainText && (imageFiles.length > 0 || (onImageUpload && hasEmbeddedImages))) {
+      event.preventDefault();
+      const textarea = textareaRef.current;
+      const start = textarea?.selectionStart ?? valueRef.current.length;
+      const end = textarea?.selectionEnd ?? start;
+
+      resolveSmartClipboardPaste(clipboardData, {
+        onUploadImage: onImageUpload
+          ? (file) => onImageUpload(file, generateImageId())
+          : undefined,
+      }).then((result) => {
+        if (!result?.markdown) return;
+        const { newContent, newSelectionStart, newSelectionEnd } = buildPlainInsertion(
+          valueRef.current,
+          start,
+          end,
+          result.markdown
+        );
+        onChangeRef.current({ target: { value: newContent } });
+        if (textareaRef.current) {
+          focusSelection(textareaRef.current, newSelectionStart, newSelectionEnd);
+        }
+      });
+      return;
+    }
+
+    handleImageOnlyPaste(event);
+  };
 
   const handleKeyDown = (event) => {
     // Shortcuts: Ctrl+B (Bold), Ctrl+I (Italic), Ctrl+K (Link)
@@ -412,10 +497,18 @@ export const MarkdownEditor = ({
         onChange={editorAcHandlers.onChange}
         onKeyDown={editorAcHandlers.onKeyDown}
         onPaste={editorAcHandlers.onPaste}
+        onCopy={handleTextareaCopy}
         autoCorrect={nativeAutoCorrect}
         placeholder={placeholder}
         textareaRef={textareaRef}
-        images={pastedImages}
+        images={effectiveImages}
+        smartCopy={smartCopy}
+        resolveImageBlob={resolveImageBlob}
+        activeColor={activeColor}
+        defaultSplitRatio={defaultSplitRatio}
+        splitMinWidth={splitMinWidth}
+        splitResizeHandleTitle={splitResizeHandleTitle}
+        splitResizableProps={splitResizableProps}
         splitEmptyPreview={splitEmptyPreview}
         previewEmptyPreview={previewEmptyPreview}
       />
