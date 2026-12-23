@@ -19,15 +19,18 @@ const ComposerToolbar = ({ items = [], className = '' }) => (
       if (item.type === 'custom') return <React.Fragment key={key}>{item.node}</React.Fragment>;
 
       const common = {
+        ref: item.buttonRef,
         icon: item.icon,
         disabled: item.disabled,
         onClick: item.onClick,
-        color: item.color,
+        color: item.color ?? 'inherit',
+        hoverColor: item.hoverColor,
         activeColor: item.activeColor,
         active: !!item.active,
         ToolTip: item.tooltip ?? false,
         variant: item.variant ?? Button.VARIANTS.GHOST,
         size: Button.SIZES.SMALL,
+        ...(item.buttonProps || {}),
       };
 
       if (item.type === 'icon') {

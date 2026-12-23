@@ -1,0 +1,56 @@
+.popoverPaper {
+  min-width: 228px;
+  max-width: min(304px, calc(100vw - 16px));
+  border-radius: 12px !important;
+  box-shadow:
+    0 18px 40px -10px rgba(0, 0, 0, 0.28),
+    0 6px 16px -6px rgba(0, 0, 0, 0.14) !important;
+  font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif);
+}
+
+.popoverBody {
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 8px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--segmented-menu-muted, #64748b);
+  user-select: none;
+}
+
+.headerDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background-color: var(--segmented-menu-dot, var(--segmented-pin-color, #6366f1));
+}
+
+.headerLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.divider {
+  height: 1px;
+  margin: 5px 4px;
+  background-color: var(--segmented-menu-divider, #e2e8f0);
+}

@@ -3,7 +3,7 @@ import MuiButton from '@mui/material/Button';
 import { VARIANTS, SIZES, COLORS } from './utils';
 import styles from './index.module.css';
 import ModalTooltip from '../ModalTooltip/ModalTooltip';
-import useKeyboardShortcut from '../../../common/hooks/useKeyboardShortcut';
+import useKeyboardShortcut, { formatShortcut } from '../../../common/hooks/useKeyboardShortcut';
 
 const Button = React.forwardRef(({
   children,
@@ -33,6 +33,11 @@ const Button = React.forwardRef(({
   shortcut,
   shortcutEnabled = true,
   shortcutPreventDefault = true,
+  showShortcut = false,
+  shortcutLabel,
+  shortcutBgColor,
+  shortcutTextColor,
+  shortcutBorderColor,
   ...props
 }, ref) => {
 
@@ -157,6 +162,23 @@ const Button = React.forwardRef(({
     onTrigger: handleClick,
   });
 
+  const resolvedShortcutText = shortcutLabel ?? (shortcut ? formatShortcut(shortcut) : '');
+  const shouldShowShortcut = Boolean(!circle && showShortcut && resolvedShortcutText);
+
+  const renderIcon = () => {
+    if (!Icon) return null;
+    if (React.isValidElement(Icon)) {
+      return React.cloneElement(Icon, { size: Icon.props.size ?? iconSize });
+    }
+    return <Icon size={iconSize} />;
+  };
+
+  const shortcutVars = {
+    ...(shortcutBgColor ? { '--button-shortcut-bg': shortcutBgColor } : {}),
+    ...(shortcutTextColor ? { '--button-shortcut-color': shortcutTextColor } : {}),
+    ...(shortcutBorderColor ? { '--button-shortcut-border': shortcutBorderColor } : {}),
+  };
+
   const buttonElement = (
     <MuiButton
       ref={ref}
@@ -168,7 +190,7 @@ const Button = React.forwardRef(({
       disabled={isButtonDisabled}
       onClick={handleClick}
       className={className}
-      startIcon={!circle && Icon ? <span style={{ display: 'inline-flex' }}><Icon size={iconSize} /></span> : undefined}
+      startIcon={!circle && Icon ? <span style={{ display: 'inline-flex' }}>{renderIcon()}</span> : undefined}
       sx={{
         textTransform: 'none',
         borderRadius: '8px',
@@ -185,7 +207,17 @@ const Button = React.forwardRef(({
     >
       {/* If it's a circle button with an icon, we render the icon inside as children, without startIcon spacing */}
       {circle && Icon ? (
-        <span style={{ display: 'inline-flex' }}><Icon size={iconSize} /></span>
+        <span style={{ display: 'inline-flex' }}>{renderIcon()}</span>
+      ) : shouldShowShortcut ? (
+        <span className={styles.contentWithShortcut}>
+          <span className={styles.contentLabel}>{children}</span>
+          <kbd
+            className={`${styles.shortcutBadge} ${isButtonDisabled ? styles.shortcutBadgeDisabled : ''}`.trim()}
+            style={isButtonDisabled ? undefined : shortcutVars}
+          >
+            {resolvedShortcutText}
+          </kbd>
+        </span>
       ) : (
         children
       )}

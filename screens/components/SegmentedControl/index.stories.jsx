@@ -1,5 +1,17 @@
 import React, { useState } from 'react';
-import { Calendar, LayoutGrid, List, Table as TableIcon } from 'lucide-react';
+import {
+  Calendar,
+  LayoutGrid,
+  List,
+  Table as TableIcon,
+  History,
+  ListChecks,
+  FileText,
+  Folder,
+  MessageSquare,
+  Copy,
+  X,
+} from 'lucide-react';
 import SegmentedControl from './index';
 import Text from '../Text/index';
 
@@ -10,6 +22,10 @@ export default {
     size: {
       control: 'select',
       options: ['small', 'medium', 'large'],
+    },
+    overflowMode: {
+      control: 'inline-radio',
+      options: ['menu', 'scroll'],
     },
     fullWidth: { control: 'boolean' },
     disabled: { control: 'boolean' },
@@ -137,4 +153,235 @@ export const CustomColors = {
       />
     </div>
   ),
+};
+
+const initialDarkTabs = [
+  { value: 'sesiones', label: 'Sesiones', icon: History },
+  { value: 'pendientes', label: 'Pendientes', icon: ListChecks },
+  { value: 'notas', label: 'Notas', icon: FileText },
+  { value: 'archivos', label: 'Archivos', icon: Folder },
+  { value: 'feedback', label: 'FeedbackHub', icon: MessageSquare },
+];
+
+// Replica el diseño de referencia en tema oscuro: clic derecho sobre cualquier pestaña
+// abre el menú contextual con flecha para anclar/desanclar (⌥A), duplicar (⌘D) o cerrar (⌘W).
+export const AnclableTemaOscuro = {
+  render: (args) => {
+    const [tabs, setTabs] = useState(initialDarkTabs);
+    const [active, setActive] = useState('pendientes');
+    const [pinned, setPinned] = useState([]);
+
+    const handleDuplicate = (opt) => {
+      const nextValue = `${opt.value}-${Date.now().toString(36).slice(-3)}`;
+      setTabs((prev) => {
+        const idx = prev.findIndex((item) => item.value === opt.value);
+        const copy = { ...opt, value: nextValue, label: `${opt.label} copia` };
+        if (idx < 0) return [...prev, copy];
+        return [...prev.slice(0, idx + 1), copy, ...prev.slice(idx + 1)];
+      });
+      setActive(nextValue);
+    };
+
+    const handleClose = (opt) => {
+      setTabs((prev) => {
+        if (prev.length <= 1) return prev;
+        const next = prev.filter((item) => item.value !== opt.value);
+        if (active === opt.value) setActive(next[0]?.value);
+        return next;
+      });
+      setPinned((prev) => prev.filter((val) => val !== opt.value));
+    };
+
+    return (
+      <div
+        style={{
+          padding: '28px 24px 190px',
+          background: '#0d1017',
+          borderRadius: 14,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'flex-start',
+          gap: 12,
+        }}
+      >
+        <SegmentedControl
+          {...args}
+          size="medium"
+          options={tabs}
+          value={active}
+          onChange={setActive}
+          pinnable
+          pinnedValues={pinned}
+          onPinChange={setPinned}
+          bgColor="#121621"
+          borderColor="#23293a"
+          activeBgColor="#1e2436"
+          activeBorderColor="#3b4768"
+          textColor="#94a3b8"
+          hoverTextColor="#f1f5f9"
+          activeTextColor="#7c9bff"
+          pinColor="#7c9bff"
+          rippleColor="rgba(124, 155, 255, 0.25)"
+          menuBgColor="#141822"
+          menuBorderColor="#262c3d"
+          menuTextColor="#e2e8f0"
+          menuMutedColor="#8b95ab"
+          menuHoverBgColor="#202636"
+          menuDividerColor="#23293a"
+          menuShortcutBgColor="#262c3d"
+          menuShortcutTextColor="#94a3b8"
+          menuDangerColor="#f87171"
+          menuDangerBgColor="rgba(248, 113, 113, 0.16)"
+          optionActions={(opt, { isPinned }) => [
+            {
+              id: 'duplicate',
+              label: 'Duplicar',
+              icon: Copy,
+              shortcut: 'ctrl+d',
+              onClick: () => handleDuplicate(opt),
+            },
+            {
+              id: 'close',
+              label: 'Cerrar',
+              icon: X,
+              shortcut: 'ctrl+w',
+              danger: true,
+              disabled: tabs.length <= 1 || isPinned,
+              onClick: () => handleClose(opt),
+            },
+          ]}
+        />
+        <span style={{ fontSize: '0.78rem', color: '#64748b' }}>
+          Haz clic derecho sobre cualquier pestaña (o presiona Alt+A / Shift+F10) para anclar, duplicar o cerrar.
+          {pinned.length > 0 ? ` Ancladas: ${pinned.join(', ')}` : ''}
+        </span>
+      </div>
+    );
+  },
+  args: {
+    overflowMode: 'menu',
+    movePinnedToStart: true,
+    showPinIndicator: true,
+  },
+};
+
+export const AnclableTemaClaro = {
+  render: (args) => {
+    const [active, setActive] = useState('grid');
+    const [pinned, setPinned] = useState(['list']);
+
+    return (
+      <div style={{ padding: '16px 0 120px', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10 }}>
+        <SegmentedControl
+          {...args}
+          size="medium"
+          value={active}
+          onChange={setActive}
+          pinnable
+          pinnedValues={pinned}
+          onPinChange={setPinned}
+          options={[
+            { value: 'list', label: 'Lista', icon: List },
+            { value: 'grid', label: 'Tarjetas', icon: LayoutGrid },
+            { value: 'table', label: 'Tabla', icon: TableIcon },
+            { value: 'calendar', label: 'Calendario', icon: Calendar },
+          ]}
+        />
+        <Text variant="caption">
+          Clic derecho en cualquier opción para fijar o desfijar. Fijadas: {pinned.length ? pinned.join(', ') : 'ninguna'}
+        </Text>
+      </div>
+    );
+  },
+  args: {
+    overflowMode: 'menu',
+    movePinnedToStart: true,
+    showPinIndicator: true,
+  },
+};
+
+const manyTabs = [
+  { value: 'sesiones', label: 'Sesiones', icon: History },
+  { value: 'pendientes', label: 'Pendientes', icon: ListChecks },
+  { value: 'notas', label: 'Notas', icon: FileText },
+  { value: 'archivos', label: 'Archivos', icon: Folder },
+  { value: 'feedback', label: 'FeedbackHub', icon: MessageSquare },
+  { value: 'reportes', label: 'Reportes mensuales', icon: TableIcon },
+  { value: 'agenda', label: 'Agenda del equipo', icon: Calendar },
+  { value: 'tableros', label: 'Tableros', icon: LayoutGrid },
+];
+
+// Muestra las dos variantes de desborde en un contenedor acotado:
+// - `overflowMode="menu"` (default): oculta excedentes y agrega botón `...` con MenuPopover.
+// - `overflowMode="scroll"`: habilita el ScrollBar horizontal de la librería sin desbordar.
+export const DesbordeMenuYScroll = {
+  render: () => {
+    const [tabMenu, setTabMenu] = useState('pendientes');
+    const [tabScroll, setTabScroll] = useState('pendientes');
+    const [pinnedMenu, setPinnedMenu] = useState(['archivos']);
+
+    const darkPalette = {
+      bgColor: '#121621',
+      borderColor: '#23293a',
+      activeBgColor: '#1e2436',
+      activeBorderColor: '#3b4768',
+      textColor: '#94a3b8',
+      hoverTextColor: '#f1f5f9',
+      activeTextColor: '#7c9bff',
+      pinColor: '#7c9bff',
+      menuBgColor: '#141822',
+      menuBorderColor: '#262c3d',
+      menuTextColor: '#e2e8f0',
+      menuMutedColor: '#8b95ab',
+      menuHoverBgColor: '#202636',
+      menuDividerColor: '#23293a',
+    };
+
+    return (
+      <div
+        style={{
+          maxWidth: 460,
+          padding: '24px 20px 180px',
+          background: '#0d1017',
+          borderRadius: 14,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 20,
+        }}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <span style={{ fontSize: '0.78rem', color: '#94a3b8', fontWeight: 600 }}>
+            overflowMode=&quot;menu&quot; (por defecto — botón ... con popover)
+          </span>
+          <SegmentedControl
+            size="medium"
+            overflowMode="menu"
+            options={manyTabs}
+            value={tabMenu}
+            onChange={setTabMenu}
+            pinnable
+            pinnedValues={pinnedMenu}
+            onPinChange={setPinnedMenu}
+            {...darkPalette}
+          />
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <span style={{ fontSize: '0.78rem', color: '#94a3b8', fontWeight: 600 }}>
+            overflowMode=&quot;scroll&quot; (ScrollBar horizontal de la librería)
+          </span>
+          <SegmentedControl
+            size="medium"
+            overflowMode="scroll"
+            scrollBarProps={{ autoHide: false }}
+            options={manyTabs}
+            value={tabScroll}
+            onChange={setTabScroll}
+            pinnable
+            {...darkPalette}
+          />
+        </div>
+      </div>
+    );
+  },
 };

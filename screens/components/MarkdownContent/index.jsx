@@ -1,12 +1,19 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import ReactMarkdown, { defaultUrlTransform } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import styles from './index.module.css';
 import { MermaidBlock } from './MermaidBlock';
 import { CopyButton } from './CopyButton';
+import { MarkdownImage } from './MarkdownImage';
 import { extractCopyBlocks, remarkCopyBlocks } from './copyBlocks.js';
 import DynamicIcon from '../DynamicIcon/index';
 import { createIconTagPattern } from '../../../common/utils/markdownTags';
+import {
+  DEFAULT_MARKDOWN_IMAGE_WIDTH,
+  DEFAULT_MARKDOWN_TOOL_LABELS,
+  MAX_MARKDOWN_IMAGE_WIDTH,
+  MIN_MARKDOWN_IMAGE_WIDTH,
+} from '../../../common/markdown/constants';
 
 const isMermaidLanguage = (className = '') => /(^|\s)language-mermaid(\s|$)/.test(className);
 
@@ -177,7 +184,7 @@ const createPreRenderer = (UserPre, copyCodeLabel, copiedCodeLabel) =>
     );
   };
 
-const createCopyBlockRenderer = (blocks, copyTextLabel, copiedTextLabel) =>
+const createCopyBlockRenderer = (blocks, copyTextLabel, copiedTextLabel, { smartCopy, images, resolveImageBlob } = {}) =>
   function CopyBlockRenderer(props) {
     const { node, children, 'data-copy-block': blockId, ...rest } = props;
 
@@ -188,6 +195,9 @@ const createCopyBlockRenderer = (blocks, copyTextLabel, copiedTextLabel) =>
           className={styles.copyBlockButton}
           label={copyTextLabel}
           copiedLabel={copiedTextLabel}
+          smartCopy={smartCopy}
+          images={images}
+          resolveImageBlob={resolveImageBlob}
         />
         {children}
       </div>
@@ -217,16 +227,27 @@ const createHeadingRenderer = (Tag, UserHeading, copyTitleLabel, copiedTitleLabe
 
 const HEADING_TAGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
 
-const createImageRenderer = (UserImage) =>
+const createImageRenderer = (UserImage, imageOptions) =>
   function ImageRenderer(props) {
-    const { src, alt, ...rest } = props;
+    const { node, src, alt, ...rest } = props;
     const [failed, setFailed] = useState(false);
+
+    useEffect(() => {
+      setFailed(false);
+    }, [src]);
+
+    if (!src) {
+      return alt ? <span>{alt}</span> : null;
+    }
 
     // Fallback para URLs sin extensión reconocible, autodetectadas como imagen por
     // preprocessBareImageUrls (ej. links de Google Images): si en realidad no eran una
     // imagen y la carga falla, se muestra un link clickeable normal en vez de un ícono
-    // de imagen rota.
+    // de imagen rota. Para data: URIs (navegación bloqueada por navegadores), se muestra texto.
     if (failed) {
+      if (DATA_IMAGE_PROTOCOL_PATTERN.test(src)) {
+        return <span>{alt || 'Imagen no disponible'}</span>;
+      }
       return <a href={src} target="_blank" rel="noopener noreferrer">{alt || src}</a>;
     }
 
@@ -234,7 +255,21 @@ const createImageRenderer = (UserImage) =>
       return <UserImage src={src} alt={alt} {...rest} />;
     }
 
-    return <img src={src} alt={alt} onError={() => setFailed(true)} {...rest} />;
+    return (
+      <MarkdownImage
+        src={src}
+        alt={alt}
+        onError={() => setFailed(true)}
+        defaultWidth={imageOptions.defaultWidth}
+        minWidth={imageOptions.minWidth}
+        maxWidth={imageOptions.maxWidth}
+        resizable={imageOptions.resizable}
+        expandLabel={imageOptions.expandLabel}
+        shrinkLabel={imageOptions.shrinkLabel}
+        resizeLabel={imageOptions.resizeLabel}
+        {...rest}
+      />
+    );
   };
 
 const createLinkRenderer = (UserLink, copyTextLabel, copiedTextLabel, openLinksInNewTab) =>
@@ -291,18 +326,54 @@ export const MarkdownContent = ({
   copiedTitleLabel = 'Título copiado',
   copyTextLabel = 'Copiar',
   copiedTextLabel = 'Copiado',
+  imageDefaultWidth = DEFAULT_MARKDOWN_IMAGE_WIDTH,
+  imageMinWidth = MIN_MARKDOWN_IMAGE_WIDTH,
+  imageMaxWidth = MAX_MARKDOWN_IMAGE_WIDTH,
+  resizableImages = true,
+  expandImageLabel = DEFAULT_MARKDOWN_TOOL_LABELS.expandImageTooltip,
+  shrinkImageLabel = DEFAULT_MARKDOWN_TOOL_LABELS.shrinkImageTooltip,
+  resizeImageLabel = DEFAULT_MARKDOWN_TOOL_LABELS.resizeImageTooltip,
+  smartCopy = true,
+  resolveImageBlob,
 }) => {
   const { markdown: withoutCopyBlocks, blocks: copyBlocks } = extractCopyBlocks(children ?? '');
+
+  const imageRenderer = useMemo(
+    () =>
+      createImageRenderer(components?.img, {
+        defaultWidth: imageDefaultWidth,
+        minWidth: imageMinWidth,
+        maxWidth: imageMaxWidth,
+        resizable: resizableImages,
+        expandLabel: expandImageLabel,
+        shrinkLabel: shrinkImageLabel,
+        resizeLabel: resizeImageLabel,
+      }),
+    [
+      components?.img,
+      imageDefaultWidth,
+      imageMinWidth,
+      imageMaxWidth,
+      resizableImages,
+      expandImageLabel,
+      shrinkImageLabel,
+      resizeImageLabel,
+    ]
+  );
 
   const mergedComponents = {
     ...components,
     code: createCodeRenderer(components?.code),
     pre: createPreRenderer(components?.pre, copyCodeLabel, copiedCodeLabel),
     a: createLinkRenderer(components?.a, copyTextLabel, copiedTextLabel, openLinksInNewTab),
-    img: createImageRenderer(components?.img),
+    img: imageRenderer,
     div: (props) =>
       props['data-copy-block']
-        ? createCopyBlockRenderer(copyBlocks, copyTextLabel, copiedTextLabel)(props)
+        ? createCopyBlockRenderer(copyBlocks, copyTextLabel, copiedTextLabel, {
+            smartCopy,
+            images,
+            resolveImageBlob,
+          })(props)
         : components?.div
           ? <components.div {...props} />
           : <div {...props} />,

@@ -1,0 +1,107 @@
+// Constantes compartidas de herramientas Markdown (reutilizadas por ChatComposer y MarkdownEditor).
+// Incluyen presets por idioma (`es` y `en`) y pueden sobrescribirse parcialmente por props
+// (`markdownToolLabels` en ChatComposer o `labels` en MarkdownEditor) para cualquier idioma.
+
+export const DEFAULT_MARKDOWN_TOOL_LABELS = {
+  boldTooltip: 'Negrita (Ctrl+B)',
+  italicTooltip: 'Cursiva (Ctrl+I)',
+  titleTooltip: 'Título (H1)',
+  heading2Tooltip: 'Encabezado (H2)',
+  heading3Tooltip: 'Subtítulo (H3)',
+  bulletListTooltip: 'Lista con viñetas',
+  orderedListTooltip: 'Lista numerada',
+  quoteTooltip: 'Cita',
+  codeBlockTooltip: 'Bloque de código',
+  linkTooltip: 'Insertar enlace (Ctrl+K)',
+  imageTooltip: 'Insertar imagen',
+  colorTooltip: 'Color de texto',
+  emojiTooltip: 'Insertar emoji o ícono',
+  tableTooltip: 'Insertar tabla',
+  copyableTooltip: 'Texto copiable',
+  boldDefaultText: 'negrita',
+  italicDefaultText: 'cursiva',
+  linkDefaultText: 'enlace',
+  codeDefaultText: 'código',
+  imageAltDefaultText: 'descripción',
+  imageUrlPlaceholder: 'url-de-la-imagen',
+  colorDefaultText: 'texto en color',
+  applyColorLabel: 'Aplicar',
+  copyableDefaultText: 'texto copiable',
+  tableColumnLabels: ['Columna 1', 'Columna 2', 'Columna 3'],
+  tableRowLabels: ['Dato 1', 'Dato 2', 'Dato 3'],
+  addRow: '+ Fila',
+  addColumn: '+ Columna',
+  removeTable: 'Quitar tabla',
+  columnPrefix: 'Columna',
+  linkUrlLabel: 'URL del enlace',
+  linkUrlPlaceholder: 'https://ejemplo.com',
+  linkTextLabel: 'Texto visible',
+  linkSubmitLabel: 'Insertar enlace',
+  imageUrlLabel: 'URL de la imagen',
+  imageUrlInputPlaceholder: 'https://...',
+  imageTextLabel: 'Descripción',
+  imageSubmitLabel: 'Insertar imagen',
+  resizeImageTooltip: 'Arrastra para cambiar el tamaño (doble clic para restablecer)',
+  removeImageTooltip: 'Quitar imagen',
+  expandImageTooltip: 'Ampliar imagen',
+  shrinkImageTooltip: 'Volver al tamaño compacto',
+};
+
+export const EN_MARKDOWN_TOOL_LABELS = {
+  boldTooltip: 'Bold (Ctrl+B)',
+  italicTooltip: 'Italic (Ctrl+I)',
+  titleTooltip: 'Heading (H1)',
+  heading2Tooltip: 'Heading (H2)',
+  heading3Tooltip: 'Subheading (H3)',
+  bulletListTooltip: 'Bulleted list',
+  orderedListTooltip: 'Numbered list',
+  quoteTooltip: 'Quote',
+  codeBlockTooltip: 'Code block',
+  linkTooltip: 'Insert link (Ctrl+K)',
+  imageTooltip: 'Insert image',
+  colorTooltip: 'Text color',
+  emojiTooltip: 'Insert emoji or icon',
+  tableTooltip: 'Insert table',
+  copyableTooltip: 'Copyable text',
+  boldDefaultText: 'bold',
+  italicDefaultText: 'italic',
+  linkDefaultText: 'link',
+  codeDefaultText: 'code',
+  imageAltDefaultText: 'description',
+  imageUrlPlaceholder: 'image-url',
+  colorDefaultText: 'colored text',
+  applyColorLabel: 'Apply',
+  copyableDefaultText: 'copyable text',
+  tableColumnLabels: ['Column 1', 'Column 2', 'Column 3'],
+  tableRowLabels: ['Data 1', 'Data 2', 'Data 3'],
+  addRow: '+ Row',
+  addColumn: '+ Column',
+  removeTable: 'Remove table',
+  columnPrefix: 'Column',
+  linkUrlLabel: 'Link URL',
+  linkUrlPlaceholder: 'https://example.com',
+  linkTextLabel: 'Display text',
+  linkSubmitLabel: 'Insert link',
+  imageUrlLabel: 'Image URL',
+  imageUrlInputPlaceholder: 'https://...',
+  imageTextLabel: 'Description',
+  imageSubmitLabel: 'Insert image',
+  resizeImageTooltip: 'Drag to resize image (double click to reset)',
+  removeImageTooltip: 'Remove image',
+  expandImageTooltip: 'Expand image',
+  shrinkImageTooltip: 'Reset to compact size',
+};
+
+export const MARKDOWN_TOOL_LABELS_BY_LOCALE = {
+  es: DEFAULT_MARKDOWN_TOOL_LABELS,
+  en: EN_MARKDOWN_TOOL_LABELS,
+};
+
+export const DEFAULT_MARKDOWN_PENDING_COLOR = '#2563eb';
+
+// Dimensiones por defecto (en px) para imágenes embebidas en Markdown (MarkdownContent y ChatComposer).
+// Evitan que capturas o fotos en alta resolución ocupen todo el ancho o rompan celdas de tablas,
+// manteniendo un tamaño legible que el usuario puede agrandar o ajustar a gusto.
+export const DEFAULT_MARKDOWN_IMAGE_WIDTH = 240;
+export const MIN_MARKDOWN_IMAGE_WIDTH = 96;
+export const MAX_MARKDOWN_IMAGE_WIDTH = 960;

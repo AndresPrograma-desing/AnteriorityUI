@@ -1,10 +1,12 @@
 import * as React from 'react';
 import Box from '@mui/material/Box';
 import Checks from '../../../../../Checks/index';
+import OptionAdornment from '../OptionAdornment';
 import styles from './index.module.css';
 
 // Una fila del listado. Con multiSelect muestra el checkbox (Checks) y pasa
-// los colores de check por prop, igual que antes de estar desacoplado.
+// los colores de check por prop. Soporta `option.dotColor` y `option.icon`
+// (componente React/Lucide, JSX, URL de imagen o emoji).
 export default function SelectorOption({
     props,
     option,
@@ -13,6 +15,8 @@ export default function SelectorOption({
     wrapOptions = false,
     checkedBgColor,
     checkedLabelColor,
+    dotSize = 8,
+    optionIconSize = 16,
 }) {
     const { key, ...optionProps } = props;
     return (
@@ -38,7 +42,12 @@ export default function SelectorOption({
                     style={{ pointerEvents: 'none' }}
                 />
             )}
-            {option.icon && <img src={option.icon} alt="" style={{ width: 24, height: 24, objectFit: 'contain' }} />}
+            <OptionAdornment
+                option={option}
+                dotSize={dotSize}
+                iconSize={optionIconSize}
+                imageSize={24}
+            />
             {option.label}
         </Box>
     );

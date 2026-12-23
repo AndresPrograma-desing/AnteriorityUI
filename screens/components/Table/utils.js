@@ -138,6 +138,14 @@ export function collectActiveFilterChips(columns, getColHeader, formatChipLabel,
         columnLabel,
         optionLabel,
         label,
+        icon: filter.chipIcon ?? filter.icon ?? defaults.filterChipIcon ?? defaults.filterIcon,
+        showIcon:
+          filter.showChipIcon !== undefined
+            ? Boolean(filter.showChipIcon)
+            : defaults.showFilterChipIcon !== undefined
+              ? Boolean(defaults.showFilterChipIcon)
+              : true,
+        chipProps: filter.chipProps,
       });
     });
   });

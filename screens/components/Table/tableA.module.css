@@ -9,8 +9,15 @@
 
 .table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   white-space: normal;
+  box-sizing: border-box;
+}
+
+.table th,
+.table td {
+  box-sizing: border-box;
 }
 
 .table th {
@@ -23,12 +30,24 @@
   border-bottom: 1px solid var(--tableA-border, #e2e8f0);
   text-transform: uppercase;
   letter-spacing: 0.05em;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.headerTitle {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .headerFilterWrap {
   display: flex;
   align-items: center;
+  flex-wrap: nowrap;
   gap: 0.25rem;
+}
+
+.columnsTransitioning td {
+  overflow: hidden;
 }
 
 .headerFilterBtn {
@@ -125,7 +144,7 @@
 }
 
 :where(.stickyFirstColumn) th:first-child {
-  z-index: 2;
+  z-index: 3;
 }
 
 :where(.stickyFirstColumn) td:first-child:not([colspan]) {

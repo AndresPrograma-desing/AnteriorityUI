@@ -1,3 +1,30 @@
+.root {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.rootFullWidth {
+  display: flex;
+  width: 100%;
+}
+
+.scrollRoot {
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.scrollRootFullWidth {
+  width: 100%;
+}
+
+.scrollContentOverflowing {
+  padding-bottom: 13px;
+}
+
 .track {
   position: relative;
   display: inline-flex;
@@ -7,8 +34,57 @@
   border-radius: 10px;
   background-color: var(--segmented-bg, #f1f5f9);
   border: 1px solid var(--segmented-border, transparent);
+  color: var(--segmented-text, #475569);
   box-sizing: border-box;
   font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
+}
+
+.trackMenuMode {
+  max-width: 100%;
+}
+
+.measureContainer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.measureTrack {
+  display: inline-flex;
+  align-items: center;
+  width: max-content;
+  gap: 0.25rem;
+  padding: 3px;
+  border: 1px solid transparent;
+  box-sizing: border-box;
+  font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
+}
+
+.overflowButton {
+  flex: 0 0 auto !important;
+  min-width: 0 !important;
+  color: var(--segmented-text, #475569);
+}
+
+.overflowButton:hover:not(:disabled) {
+  color: var(--segmented-hover-text, #0f172a);
+}
+
+.sizeSmall .overflowButton {
+  padding: 4px 8px !important;
+}
+
+.sizeMedium .overflowButton {
+  padding: 6px 10px !important;
+}
+
+.sizeLarge .overflowButton {
+  padding: 8px 12px !important;
 }
 
 .fullWidth {
@@ -171,6 +247,32 @@
   flex-shrink: 0;
 }
 
+.pinBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--segmented-pin-color, var(--segmented-active-text, #6366f1));
+  margin-left: 1px;
+  transform: rotate(35deg);
+  animation: pinPop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.optionContextOpen:not(.optionActive) {
+  color: var(--segmented-hover-text, #0f172a);
+}
+
+@keyframes pinPop {
+  0% {
+    transform: rotate(35deg) scale(0.4);
+    opacity: 0;
+  }
+  100% {
+    transform: rotate(35deg) scale(1);
+    opacity: 1;
+  }
+}
+
 @keyframes segmentedRipple {
   0% {
     opacity: 0.75;
@@ -201,7 +303,8 @@
   .indicatorAnimated,
   .option,
   .optionActive .optionContent,
-  .ripple {
+  .ripple,
+  .pinBadge {
     transition: none;
     animation: none;
   }

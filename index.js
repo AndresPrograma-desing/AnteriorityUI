@@ -8,7 +8,7 @@
 export { default as AlertModal } from './screens/components/AlertModal/AlertModal.js';
 export { default as AppShell } from './screens/components/AppShell/index.js';
 export { default as Avatar } from './screens/components/Avatar/index.js';
-export { default as AvatarChip, Chip, AvatarChipGroup } from './screens/components/AvatarChip/index.js';
+export { default as AvatarChip, AvatarChipGroup } from './screens/components/AvatarChip/index.js';
 export { default as Badge } from './screens/components/Badge/index.js';
 export { default as Barnner } from './screens/components/Barnner/index.js';
 export { default as BlueLink } from './screens/components/BlueLink/index.js';
@@ -21,6 +21,7 @@ export { default as CardV1 } from './screens/components/CardV1/index.js';
 export { default as ChatWindow } from './screens/components/ChatWindow/index.js';
 export { default as Chart } from './screens/components/Chart/index.js';
 export { default as Checks } from './screens/components/Checks/index.js';
+export { default as Chip } from './screens/components/Chip/index.js';
 export { default as ColorPicker } from './screens/components/ColorPicker/index.js';
 export { default as CommandPalette } from './screens/components/CommandPalette/index.js';
 export { default as Container } from './screens/components/Container/index.js';

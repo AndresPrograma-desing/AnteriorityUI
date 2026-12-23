@@ -1,0 +1,165 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  box-sizing: border-box;
+  max-width: 100%;
+  font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif);
+  font-weight: 500;
+  line-height: 1;
+  border-radius: var(--chip-radius, 999px);
+  border: 1px solid transparent;
+  user-select: none;
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.14s ease;
+}
+
+.fullWidth {
+  display: flex;
+  width: 100%;
+}
+
+/* Tamaños */
+.sizeSmall {
+  min-height: 26px;
+  padding: 4px 10px;
+  gap: 6px;
+  font-size: 0.78rem;
+}
+
+.sizeMedium {
+  min-height: 32px;
+  padding: 5px 12px;
+  gap: 7px;
+  font-size: 0.85rem;
+}
+
+.sizeLarge {
+  min-height: 38px;
+  padding: 7px 15px;
+  gap: 8px;
+  font-size: 0.94rem;
+}
+
+.hasAvatar.sizeSmall {
+  padding-left: 4px;
+}
+
+.hasAvatar.sizeMedium {
+  padding-left: 5px;
+}
+
+.hasAvatar.sizeLarge {
+  padding-left: 6px;
+}
+
+/* Variantes */
+.variantOutlined {
+  background-color: var(--chip-bg, transparent);
+  color: var(--chip-text, #334155);
+  border-color: var(--chip-border, #cbd5e1);
+}
+
+.variantFilled {
+  background-color: var(--chip-bg, #f1f5f9);
+  color: var(--chip-text, #1e293b);
+  border-color: var(--chip-border, transparent);
+}
+
+.variantSoft {
+  background-color: var(--chip-bg, color-mix(in srgb, var(--chip-accent, #2563eb) 14%, transparent));
+  color: var(--chip-text, var(--chip-accent, #2563eb));
+  border-color: var(--chip-border, color-mix(in srgb, var(--chip-accent, #2563eb) 32%, transparent));
+}
+
+.selected {
+  border-color: var(--chip-selected-border, var(--chip-accent, #2563eb));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--chip-selected-border, var(--chip-accent, #2563eb)) 35%, transparent);
+}
+
+/* Interacción */
+.clickable {
+  cursor: pointer;
+}
+
+.clickable:hover {
+  background-color: var(--chip-hover-bg, color-mix(in srgb, currentColor 8%, var(--chip-bg, transparent)));
+  border-color: var(--chip-hover-border, var(--chip-border, currentColor));
+  color: var(--chip-hover-text, var(--chip-text, inherit));
+}
+
+.clickable:active {
+  transform: scale(0.98);
+}
+
+.clickable:focus-visible {
+  outline: 2px solid var(--chip-accent, #2563eb);
+  outline-offset: 2px;
+}
+
+.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Elementos internos */
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--chip-icon, currentColor);
+  line-height: 1;
+}
+
+.avatarWrapper {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.label {
+  display: inline-block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deleteButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-left: 1px;
+  margin-right: -4px;
+  padding: 2px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--chip-delete-color, var(--chip-icon, currentColor));
+  cursor: pointer;
+  line-height: 1;
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
+}
+
+.deleteButton:hover {
+  background-color: var(--chip-delete-hover-bg, color-mix(in srgb, currentColor 14%, transparent));
+  color: var(--chip-delete-hover-color, currentColor);
+  transform: scale(1.08);
+}
+
+.deleteButton:focus-visible {
+  outline: 2px solid var(--chip-accent, currentColor);
+  outline-offset: 1px;
+}

@@ -16,6 +16,8 @@ const ModalTooltip = ({
   children,
   position = DEFAULT_POSITION,
   delay = DEFAULT_DELAY,
+  open: controlledOpen,
+  anchorEl,
   style,
   bgColor,
   textColor,
@@ -27,7 +29,9 @@ const ModalTooltip = ({
   onBlur,
   ...props
 }) => {
-  const [visible, setVisible] = useState(false);
+  const isControlled = controlledOpen !== undefined;
+  const [internalVisible, setInternalVisible] = useState(false);
+  const visible = isControlled ? Boolean(controlledOpen) : internalVisible;
   const [layout, setLayout] = useState({
     side: position === "auto" ? "top" : position,
     top: 0,
@@ -43,9 +47,10 @@ const ModalTooltip = ({
   const hasText = text !== null && text !== undefined && text !== "";
 
   const updatePosition = useCallback(() => {
-    if (!triggerRef.current || !tooltipRef.current) return;
+    const resolvedAnchor = anchorEl?.current ?? anchorEl ?? triggerRef.current;
+    if (!resolvedAnchor || !tooltipRef.current) return;
 
-    const triggerRect = getTriggerRect(triggerRef.current);
+    const triggerRect = getTriggerRect(resolvedAnchor);
     if (!triggerRect) return;
 
     const vw = document.documentElement.clientWidth || window.innerWidth;
@@ -53,7 +58,7 @@ const ModalTooltip = ({
 
     // Si el trigger salió completamente del viewport al hacer scroll, ocultar el tooltip.
     if (isRectOffscreen(triggerRect, vw, vh)) {
-      setVisible(false);
+      if (!isControlled) setInternalVisible(false);
       return;
     }
 
@@ -90,17 +95,20 @@ const ModalTooltip = ({
         ready: true,
       };
     });
-  }, [position]);
+  }, [anchorEl, isControlled, position]);
 
   // Recalcular antes del primer pintado y al cambiar texto, posición, tamaño, scroll o resize.
   useIsomorphicLayoutEffect(() => {
-    if (!visible || !hasText) return;
+    if (!visible || !hasText) {
+      setLayout((prev) => (prev.ready ? { ...prev, ready: false } : prev));
+      return;
+    }
 
     updatePosition();
 
     const handleScrollOrResize = () => updatePosition();
     const handleKeyDown = (e) => {
-      if (e.key === "Escape") setVisible(false);
+      if (e.key === "Escape" && !isControlled) setInternalVisible(false);
     };
 
     window.addEventListener("scroll", handleScrollOrResize, true);
@@ -119,7 +127,7 @@ const ModalTooltip = ({
       window.removeEventListener("keydown", handleKeyDown);
       if (resizeObserver) resizeObserver.disconnect();
     };
-  }, [visible, hasText, text, updatePosition]);
+  }, [visible, hasText, text, anchorEl, isControlled, updatePosition]);
 
   useEffect(() => {
     return () => {
@@ -128,23 +136,24 @@ const ModalTooltip = ({
   }, []);
 
   const showWithDelay = () => {
-    if (!hasText) return;
+    if (isControlled || !hasText) return;
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
     if (delay <= 0) {
-      setVisible(true);
+      setInternalVisible(true);
     } else {
       timeoutRef.current = setTimeout(() => {
-        setVisible(true);
+        setInternalVisible(true);
       }, delay);
     }
   };
 
   const hideTooltip = () => {
+    if (isControlled) return;
     if (timeoutRef.current) {
       clearTimeout(timeoutRef.current);
       timeoutRef.current = null;
     }
-    setVisible(false);
+    setInternalVisible(false);
     setLayout((prev) => (prev.ready ? { ...prev, ready: false } : prev));
   };
 
@@ -170,6 +179,40 @@ const ModalTooltip = ({
     onBlur?.(e);
   };
 
+  const tooltipPortal =
+    visible &&
+    hasText &&
+    typeof document !== "undefined" &&
+    createPortal(
+      <div
+        ref={tooltipRef}
+        role="tooltip"
+        className={`${styles.tooltip} ${styles[layout.side] || ""} ${
+          layout.ready ? styles.ready : styles.measuring
+        }`.trim()}
+        style={{
+          top: `${layout.top}px`,
+          left: `${layout.left}px`,
+          ...(layout.arrowOffset !== null
+            ? { "--modaltooltip-arrow-offset": `${layout.arrowOffset}px` }
+            : {}),
+          ...(bgColor ? { "--modaltooltip-bg": bgColor } : {}),
+          ...(textColor ? { "--modaltooltip-text": textColor } : {}),
+          ...(borderColor ? { "--modaltooltip-border": borderColor } : {}),
+        }}
+      >
+        {text}
+        <span className={styles.arrow} />
+      </div>,
+      document.body
+    );
+
+  // Modo anclado externo (sin `children`): solo renderiza el portal sobre el ancla,
+  // sin insertar un <span> vacío en el flujo del layout.
+  if (children === undefined) {
+    return tooltipPortal || null;
+  }
+
   return (
     <span
       ref={triggerRef}
@@ -187,32 +230,7 @@ const ModalTooltip = ({
       {...props}
     >
       {children}
-      {visible &&
-        hasText &&
-        typeof document !== "undefined" &&
-        createPortal(
-          <div
-            ref={tooltipRef}
-            role="tooltip"
-            className={`${styles.tooltip} ${styles[layout.side] || ""} ${
-              layout.ready ? styles.ready : styles.measuring
-            }`.trim()}
-            style={{
-              top: `${layout.top}px`,
-              left: `${layout.left}px`,
-              ...(layout.arrowOffset !== null
-                ? { "--modaltooltip-arrow-offset": `${layout.arrowOffset}px` }
-                : {}),
-              ...(bgColor ? { "--modaltooltip-bg": bgColor } : {}),
-              ...(textColor ? { "--modaltooltip-text": textColor } : {}),
-              ...(borderColor ? { "--modaltooltip-border": borderColor } : {}),
-            }}
-          >
-            {text}
-            <span className={styles.arrow} />
-          </div>,
-          document.body
-        )}
+      {tooltipPortal}
     </span>
   );
 };
