@@ -34,3 +34,69 @@ export const Collapsed = {
     isCollapsed: true,
   },
 };
+
+// Popover lateral con flecha automática y opciones definidas por JSON schema (`schema`),
+// con íconos por nombre, color semántico, check de selección, contador `N activos` y ScrollBar.
+export const SidePopoverWithArrow = {
+  render: () => {
+    const [selected, setSelected] = React.useState(['caducidad', 'objetivo']);
+    const [lastAction, setLastAction] = React.useState('');
+
+    const filterSchema = {
+      title: 'Filtrar por tipo de fecha',
+      selectionMode: 'multiple',
+      showCheckIcon: true,
+      options: [
+        { id: 'caducidad', label: 'Caducidad', icon: 'Hourglass', color: '#f59e0b', action: 'filter:caducidad' },
+        { id: 'objetivo', label: 'Objetivo', icon: 'Target', color: '#60a5fa', action: 'filter:objetivo' },
+        { id: 'recordatorio', label: 'Recordatorio', icon: 'Bell', color: '#c084fc', action: 'filter:recordatorio' },
+        { id: 'fecha_inicio', label: 'Fecha de inicio', icon: 'Calendar', color: '#34d399', action: 'filter:fecha_inicio' },
+        { id: 'creado', label: 'Creado', icon: 'Timer', color: '#94a3b8', action: 'filter:creado' },
+      ],
+    };
+
+    return (
+      <div style={{ padding: 24, background: '#0b0f17', borderRadius: 12, display: 'inline-flex', flexDirection: 'column', gap: 12 }}>
+        <MenuPopover
+          showArrow
+          anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+          transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+          bgColor="#131720"
+          textColor="#e2e8f0"
+          borderColor="#262e3d"
+          optionBgColor="#161b26"
+          optionBorderColor="#2a3345"
+          optionTextColor="#cbd5e1"
+          optionIconColor="#94a3b8"
+          optionHoverBgColor="#1f2737"
+          countBgColor="#1c2230"
+          countTextColor="#cbd5e1"
+          schema={filterSchema}
+          selectedValues={selected}
+          onSelectionChange={(next) => setSelected(next)}
+          onOptionAction={(opt, ctx) => setLastAction(`${opt.label} (${ctx.action}) -> ${ctx.selected ? 'on' : 'off'}`)}
+          trigger={({ handleClick, activeCount }) => (
+            <button
+              type="button"
+              onClick={handleClick}
+              style={{
+                padding: '6px 12px',
+                borderRadius: 9,
+                border: '1px solid #2d3648',
+                background: '#1c2230',
+                color: '#e2e8f0',
+                cursor: 'pointer',
+                fontWeight: 600,
+              }}
+            >
+              Filtros ({activeCount})
+            </button>
+          )}
+        />
+        <div style={{ fontSize: 12, color: '#94a3b8' }}>
+          Activos: {selected.join(', ') || 'ninguno'} {lastAction ? `· ${lastAction}` : ''}
+        </div>
+      </div>
+    );
+  },
+};

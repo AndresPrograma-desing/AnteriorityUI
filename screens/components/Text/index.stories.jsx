@@ -131,3 +131,31 @@ export const Markdown = {
 export const MarkdownWithIconProp = {
   args: { markdown: true, icon: '💡', children: 'Un **tip** con el emoji elegido en `EmojiPicker`.' },
 };
+
+// Truncamiento en 1 línea (`truncate`), multilínea (`maxLines`), `noWrap` y
+// `tooltip` automático con `ModalTooltip` cuando el texto se recorta con `...`.
+export const TruncationAndEllipsis = {
+  render: () => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 260 }}>
+      <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 10 }}>
+        <Text variant="caption" color="#64748b">truncate + tooltip (1 línea)</Text>
+        <Text variant="body" truncate tooltip>
+          Texto demasiado largo para caber en una sola línea dentro del contenedor estrecho
+        </Text>
+      </div>
+
+      <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 10 }}>
+        <Text variant="caption" color="#64748b">maxLines={'{2}'} + tooltip (2 líneas)</Text>
+        <Text variant="body" maxLines={2} tooltip>
+          Este párrafo se recorta automáticamente al llegar a la segunda línea mostrando puntos suspensivos y revela el texto completo al pasar el mouse.
+        </Text>
+      </div>
+
+      <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 10, color: '#2563eb', fontWeight: 600, fontSize: 13 }}>
+        <Text variant="inherit" truncate tooltip>
+          Variante inherit heredando color azul y tamaño del padre con truncamiento automático
+        </Text>
+      </div>
+    </div>
+  ),
+};

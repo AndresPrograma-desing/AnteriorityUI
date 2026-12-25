@@ -22,6 +22,23 @@
   gap: 0.5rem;
 }
 
+.headerWithAction {
+  gap: 0.45rem;
+}
+
+.navCluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.headerActionSlot {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
 .headerTitleContainer {
   display: inline-flex;
   align-items: center;

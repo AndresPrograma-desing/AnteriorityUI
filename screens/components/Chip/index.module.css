@@ -1,4 +1,5 @@
 .chip {
+  appearance: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -8,6 +9,7 @@
   font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif);
   font-weight: 500;
   line-height: 1;
+  text-align: inherit;
   border-radius: var(--chip-radius, 999px);
   border: 1px solid transparent;
   user-select: none;
@@ -129,11 +131,7 @@
 }
 
 .label {
-  display: inline-block;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .deleteButton {

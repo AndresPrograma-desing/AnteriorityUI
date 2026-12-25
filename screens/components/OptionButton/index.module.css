@@ -1,0 +1,55 @@
+.optionButton {
+  font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif);
+}
+
+.content {
+  display: inline-flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.contentCenter {
+  justify-content: center;
+}
+
+.contentLeft {
+  justify-content: flex-start;
+}
+
+.leadingIcons {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.trailingIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  padding-left: 6px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.label {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.imageIcon {
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+}
+
+.emojiIcon {
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

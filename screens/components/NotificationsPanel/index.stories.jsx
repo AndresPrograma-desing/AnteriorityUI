@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { Bell } from 'lucide-react';
+import { Bell, RefreshCw } from 'lucide-react';
 import Button from '../Button/index';
+import SegmentedControl from '../SegmentedControl/index';
+import Text from '../Text/index';
 import NotificationsPanel from './index';
 
 export default {
@@ -433,6 +435,88 @@ export const AsModal = {
       />
     ) : (
       <Button onClick={() => setOpen(true)}>Abrir notificaciones</Button>
+    );
+  },
+};
+
+// Muestra los nuevos slots `headerExtra`, `subHeader` (SegmentedControl + botón
+// de actualizar) y `renderFooter` (pie libre con contexto), además del auto-disabled
+// del botón "Marcar leído" al llegar a 0 no leídas aun con `onMarkAllRead`.
+export const ConSubHeaderYFooterCustom = {
+  render: () => {
+    const [items, setItems] = useState(sampleNotifications);
+    const [filter, setFilter] = useState('all');
+    const [refreshCount, setRefreshCount] = useState(0);
+
+    const filteredItems =
+      filter === 'unread' ? items.filter((n) => !n.read) : items;
+    const unreadCount = items.filter((n) => !n.read).length;
+
+    return (
+      <NotificationsPanel
+        notifications={filteredItems}
+        unreadCount={unreadCount}
+        totalCount={items.length}
+        headerExtra={
+          <Button
+            variant={Button.VARIANTS.GHOST}
+            size={Button.SIZES.SMALL}
+            color="transparent"
+            ToolTip="Actualizar"
+            aria-label="Actualizar notificaciones"
+            onClick={() => setRefreshCount((c) => c + 1)}
+            style={{
+              minWidth: 30,
+              width: 30,
+              height: 30,
+              padding: 0,
+              borderRadius: 8,
+              border: '1px solid #cbd5e1',
+              color: '#334155',
+            }}
+          >
+            <RefreshCw size={14} />
+          </Button>
+        }
+        subHeader={
+          <>
+            <SegmentedControl
+              size="small"
+              value={filter}
+              onChange={setFilter}
+              options={[
+                { value: 'all', label: `Todas (${items.length})` },
+                { value: 'unread', label: `No leídas (${unreadCount})` },
+              ]}
+            />
+            <Text variant="caption" color="#64748b">
+              {refreshCount > 0 ? `Actualizado ×${refreshCount}` : 'Al día'}
+            </Text>
+          </>
+        }
+        renderFooter={({ unreadCount: pending, totalCount: total }) => (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <Text variant="caption" color="#64748b">
+              {pending} sin leer de {total}
+            </Text>
+            <Button
+              variant={Button.VARIANTS.OUTLINE}
+              size={Button.SIZES.SMALL}
+              onClick={() => setItems(sampleNotifications)}
+            >
+              Restaurar demo
+            </Button>
+          </div>
+        )}
+        onMarkAsRead={(id) =>
+          setItems((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)))
+        }
+        onMarkAllRead={() =>
+          setItems((prev) => prev.map((n) => ({ ...n, read: true })))
+        }
+        onDismiss={(id) => setItems((prev) => prev.filter((n) => n.id !== id))}
+        onSettingsClick={() => console.log('configurar notificaciones')}
+      />
     );
   },
 };

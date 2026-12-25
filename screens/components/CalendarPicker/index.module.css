@@ -30,6 +30,10 @@
   animation: popoverFadeIn 0.15s ease-out;
 }
 
+.calendarPopoverWithFilters {
+  width: 348px;
+}
+
 .calendarPopoverPortal {
   position: fixed;
   top: 0;

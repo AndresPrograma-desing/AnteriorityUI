@@ -680,3 +680,406 @@ export const CustomTriggers = {
     );
   },
 };
+
+// Opciones superiores pasadas como JSON schema (título, ícono por nombre de Lucide,
+// color semántico, selección múltiple con check y acción), replicando el patrón de
+// filtro por tipo de fecha en tema oscuro.
+export const TopOptionsDarkFilterSchema = {
+  render: () => {
+    const [rangeVal, setRangeVal] = useState({ start: '2026-12-25', end: '' });
+    const [selectedTypes, setSelectedTypes] = useState(['caducidad', 'objetivo']);
+    const [lastAction, setLastAction] = useState(null);
+
+    const filterSchema = {
+      title: 'Filtrar por tipo de fecha',
+      selectionMode: 'multiple',
+      showCheckIcon: true,
+      divider: true,
+      options: [
+        {
+          id: 'caducidad',
+          label: 'Caducidad',
+          icon: 'Hourglass',
+          color: '#f59e0b',
+          action: 'filter:caducidad',
+          tooltip: 'Filtrar por fecha de caducidad',
+        },
+        {
+          id: 'objetivo',
+          label: 'Objetivo',
+          icon: 'Target',
+          color: '#60a5fa',
+          action: 'filter:objetivo',
+          tooltip: 'Filtrar por fecha objetivo',
+        },
+        {
+          id: 'recordatorio',
+          label: 'Recordatorio',
+          icon: 'Bell',
+          color: '#c084fc',
+          action: 'filter:recordatorio',
+        },
+        {
+          id: 'fecha_inicio',
+          label: 'Fecha de inicio',
+          icon: 'Calendar',
+          color: '#34d399',
+          action: 'filter:fecha_inicio',
+        },
+        {
+          id: 'creado',
+          label: 'Creado',
+          icon: 'Timer',
+          color: '#94a3b8',
+          action: 'filter:creado',
+        },
+      ],
+    };
+
+    return (
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '1rem',
+          padding: '1.5rem',
+          minHeight: 540,
+          background: '#0b0f17',
+          borderRadius: 16,
+          maxWidth: 680,
+        }}
+      >
+        <CalendarPicker
+          name="darkFilterSchema"
+          range
+          value={rangeVal}
+          defaultOpen
+          defaultTopOptionsOpen
+          showFooter
+          labels={{
+            rangeStart: 'Seleccioná el rango o fecha',
+            rangeEnd: 'Seleccioná la fecha de fin',
+          }}
+          topOptions={filterSchema}
+          selectedTopOptions={selectedTypes}
+          onTopOptionsChange={(next) => setSelectedTypes(next)}
+          onTopOptionAction={(option, ctx) => {
+            setLastAction(`${option.label} (${ctx.action}) -> ${ctx.selected ? 'activo' : 'inactivo'}`);
+          }}
+          bgColor="#131720"
+          borderColor="#262e3d"
+          textColor="#e2e8f0"
+          headerTextColor="#f8fafc"
+          mutedColor="#94a3b8"
+          mutedBgColor="#1c2230"
+          hoverColor="#232b3b"
+          weekdayBgColor="transparent"
+          weekdayColor="#94a3b8"
+          dayTextColor="#e2e8f0"
+          dayHoverTextColor="#ffffff"
+          otherMonthColor="#475569"
+          accentColor="#60a5fa"
+          selectedColor="#2563eb"
+          selectedTextColor="#ffffff"
+          todayColor="#60a5fa"
+          todayBgColor="rgba(96, 165, 250, 0.18)"
+          navButtonColor="#cbd5e1"
+          navButtonHoverBgColor="#232b3b"
+          segmentedBgColor="#1a202e"
+          segmentedBorderColor="#2a3345"
+          segmentedActiveBgColor="#252e42"
+          segmentedActiveBorderColor="#3b4963"
+          segmentedTextColor="#94a3b8"
+          segmentedHoverTextColor="#e2e8f0"
+          segmentedActiveTextColor="#93c5fd"
+          clearButtonColor="#94a3b8"
+          todayButtonColor="#60a5fa"
+          footerBorderColor="#1f2736"
+          topOptionsPopoverBgColor="#131720"
+          topOptionsPopoverBorderColor="#262e3d"
+          topOptionsTriggerBgColor="#1c2230"
+          topOptionsTriggerBorderColor="#2d3648"
+          topOptionsTriggerTextColor="#e2e8f0"
+          topOptionsTriggerIconColor="#cbd5e1"
+          topOptionsTriggerHoverBgColor="#252d3e"
+          topOptionsBadgeBgColor="rgba(96, 165, 250, 0.2)"
+          topOptionsBadgeTextColor="#60a5fa"
+          topOptionsCountBgColor="#1c2230"
+          topOptionsCountTextColor="#cbd5e1"
+          topOptionBgColor="#161b26"
+          topOptionBorderColor="#2a3345"
+          topOptionTextColor="#cbd5e1"
+          topOptionIconColor="#94a3b8"
+          topOptionHoverBgColor="#1f2737"
+          topOptionHoverBorderColor="#3d4961"
+          onChange={(e) => setRangeVal(e.target.value)}
+        >
+          {({ toggle, isOpen }) => (
+            <Button
+              variant={isOpen ? 'primary' : 'outline'}
+              icon={CalendarDays}
+              onClick={toggle}
+            >
+              Fechas ({selectedTypes.length})
+            </Button>
+          )}
+        </CalendarPicker>
+
+        <div style={{ color: '#94a3b8', fontSize: '0.78rem' }}>
+          <div>Activos: {selectedTypes.join(', ') || 'ninguno'}</div>
+          {lastAction && <div>Última acción: {lastAction}</div>}
+        </div>
+      </div>
+    );
+  },
+};
+
+// Esquema estándar JSON Schema (`type: 'object'` + `properties`) en modo claro
+// con visualización inline (chips visibles directamente arriba del calendario).
+export const TopOptionsJsonSchemaStandard = {
+  render: () => {
+    const [val, setVal] = useState('2026-12-25');
+    const jsonSchema = {
+      title: 'Categorías de agenda',
+      type: 'object',
+      properties: {
+        reuniones: {
+          type: 'boolean',
+          title: 'Reuniones',
+          default: true,
+          color: '#2563eb',
+          icon: 'Users',
+          action: 'toggle_meetings',
+        },
+        entregas: {
+          type: 'boolean',
+          title: 'Entregas',
+          default: true,
+          color: '#d97706',
+          icon: 'Package',
+          action: 'toggle_deliveries',
+        },
+        recordatorios: {
+          type: 'boolean',
+          title: 'Recordatorios',
+          color: '#7c3aed',
+          icon: 'Bell',
+          action: 'toggle_reminders',
+        },
+      },
+    };
+
+    return (
+      <div style={{ maxWidth: 320, minHeight: 490 }}>
+        <CalendarPicker
+          label="Fecha con JSON Schema estándar"
+          name="standardJsonSchemaDemo"
+          value={val}
+          defaultOpen
+          showFooter
+          topOptions={jsonSchema}
+          topOptionsDisplay="inline"
+          topOptionsChipProps={{ style: { fontWeight: 600 } }}
+          onTopOptionsChange={(next, meta) => console.log('topOptionsChange', next, meta)}
+          onChange={(e) => setVal(e.target.value)}
+        />
+      </div>
+    );
+  },
+};
+
+// Modo `selectionMode: 'action'` para accesos rápidos / presets con `dateValue`,
+// `action` ejecutable y `closeOnClick`.
+export const TopOptionsQuickActions = {
+  render: () => {
+    const [rangeVal, setRangeVal] = useState({ start: '', end: '' });
+    const [status, setStatus] = useState('Elegí un acceso rápido o seleccioná en el calendario');
+
+    const quickActionsSchema = {
+      title: 'Accesos rápidos',
+      selectionMode: 'action',
+      options: [
+        {
+          id: 'today',
+          label: 'Hoy',
+          icon: 'Sparkles',
+          color: '#2563eb',
+          dateValue: 'today',
+          action: 'preset:today',
+        },
+        {
+          id: 'week',
+          label: 'Fin de año',
+          icon: 'CalendarRange',
+          color: '#10b981',
+          dateValue: { start: '2026-12-24', end: '2026-12-31' },
+          action: 'preset:year_end',
+        },
+        {
+          id: 'clear',
+          label: 'Limpiar',
+          icon: 'RotateCcw',
+          color: '#ef4444',
+          dateValue: '',
+          action: 'preset:clear',
+        },
+      ],
+    };
+
+    return (
+      <div style={{ maxWidth: 340, minHeight: 490, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+        <CalendarPicker
+          label="Rango con accesos rápidos"
+          name="quickActionsDemo"
+          range
+          value={rangeVal}
+          defaultOpen
+          showFooter
+          topOptions={quickActionsSchema}
+          onTopOptionAction={(option) => setStatus(`Acción ejecutada: ${option.label} (${option.action})`)}
+          onChange={(e) => setRangeVal(e.target.value)}
+        />
+        <Text variant="caption">{status}</Text>
+      </div>
+    );
+  },
+};
+
+// También funciona en modo `inline` (agenda grande) sobre el encabezado del mes.
+export const InlineWithTopOptions = {
+  render: () => {
+    const [val, setVal] = useState('2026-12-25');
+    return (
+      <CalendarPicker
+        variant="inline"
+        name="inlineTopOptionsDemo"
+        value={val}
+        topOptions={{
+          title: 'Filtrar eventos de la agenda',
+          selectionMode: 'multiple',
+          options: [
+            { id: 'consultas', label: 'Consultas', icon: 'Stethoscope', color: '#0ea5e9', selected: true },
+            { id: 'cirugias', label: 'Cirugías', icon: 'Activity', color: '#ef4444', selected: true },
+            { id: 'vacunas', label: 'Vacunas', icon: 'Syringe', color: '#10b981' },
+            { id: 'controles', label: 'Controles', icon: 'ClipboardCheck', color: '#f59e0b' },
+          ],
+        }}
+        onChange={(e) => setVal(e.target.value)}
+      />
+    );
+  },
+};
+
+// Popover lateral con 10 opciones: mantiene el título en una sola línea (sin saltos),
+// activa buscador (`searchable: 'auto'`) y scrollea suavemente con `ScrollBar`
+// reservando espacio para el thumb sin pisar los bordes de los chips.
+export const TopOptionsManyItemsScrollable = {
+  render: () => {
+    const [rangeVal, setRangeVal] = useState({ start: '2026-12-25', end: '' });
+    const [selectedTypes, setSelectedTypes] = useState(['caducidad', 'objetivo', 'entrega']);
+
+    const tenOptionsSchema = {
+      title: 'Filtrar por tipo de fecha',
+      selectionMode: 'multiple',
+      showCheckIcon: true,
+      searchable: 'auto',
+      searchPlaceholder: 'Buscar tipo de fecha...',
+      options: [
+        { id: 'caducidad', label: 'Caducidad', icon: 'Hourglass', color: '#f59e0b' },
+        { id: 'objetivo', label: 'Objetivo', icon: 'Target', color: '#60a5fa' },
+        { id: 'recordatorio', label: 'Recordatorio', icon: 'Bell', color: '#c084fc' },
+        { id: 'fecha_inicio', label: 'Fecha de inicio', icon: 'Calendar', color: '#34d399' },
+        { id: 'creado', label: 'Creado', icon: 'Timer', color: '#94a3b8' },
+        { id: 'entrega', label: 'Entrega final', icon: 'Package', color: '#fb7185' },
+        { id: 'revision', label: 'Revisión técnica', icon: 'ClipboardCheck', color: '#38bdf8' },
+        { id: 'facturacion', label: 'Facturación', icon: 'Receipt', color: '#fbbf24' },
+        { id: 'renovacion', label: 'Renovación', icon: 'RefreshCw', color: '#2dd4bf' },
+        { id: 'cierre', label: 'Cierre de sprint', icon: 'Flag', color: '#a78bfa' },
+      ],
+    };
+
+    return (
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '1rem',
+          padding: '1.5rem',
+          minHeight: 540,
+          background: '#0b0f17',
+          borderRadius: 16,
+          maxWidth: 720,
+        }}
+      >
+        <CalendarPicker
+          name="tenOptionsFilterDemo"
+          range
+          value={rangeVal}
+          defaultOpen
+          defaultTopOptionsOpen
+          showFooter
+          topOptions={tenOptionsSchema}
+          selectedTopOptions={selectedTypes}
+          onTopOptionsChange={(next) => setSelectedTypes(next)}
+          bgColor="#131720"
+          borderColor="#262e3d"
+          textColor="#e2e8f0"
+          headerTextColor="#f8fafc"
+          mutedColor="#94a3b8"
+          mutedBgColor="#1c2230"
+          hoverColor="#232b3b"
+          weekdayBgColor="transparent"
+          weekdayColor="#94a3b8"
+          dayTextColor="#e2e8f0"
+          dayHoverTextColor="#ffffff"
+          otherMonthColor="#475569"
+          accentColor="#60a5fa"
+          selectedColor="#2563eb"
+          selectedTextColor="#ffffff"
+          todayColor="#60a5fa"
+          todayBgColor="rgba(96, 165, 250, 0.18)"
+          navButtonColor="#cbd5e1"
+          navButtonHoverBgColor="#232b3b"
+          segmentedBgColor="#1a202e"
+          segmentedBorderColor="#2a3345"
+          segmentedActiveBgColor="#252e42"
+          segmentedActiveBorderColor="#3b4963"
+          segmentedTextColor="#94a3b8"
+          segmentedHoverTextColor="#e2e8f0"
+          segmentedActiveTextColor="#93c5fd"
+          clearButtonColor="#94a3b8"
+          todayButtonColor="#60a5fa"
+          footerBorderColor="#1f2736"
+          topOptionsPopoverBgColor="#131720"
+          topOptionsPopoverBorderColor="#262e3d"
+          topOptionsTriggerBgColor="#1c2230"
+          topOptionsTriggerBorderColor="#2d3648"
+          topOptionsTriggerTextColor="#e2e8f0"
+          topOptionsTriggerIconColor="#cbd5e1"
+          topOptionsTriggerHoverBgColor="#252d3e"
+          topOptionsBadgeBgColor="rgba(96, 165, 250, 0.2)"
+          topOptionsBadgeTextColor="#60a5fa"
+          topOptionsCountBgColor="#1c2230"
+          topOptionsCountTextColor="#cbd5e1"
+          topOptionBgColor="#161b26"
+          topOptionBorderColor="#2a3345"
+          topOptionTextColor="#cbd5e1"
+          topOptionIconColor="#94a3b8"
+          topOptionHoverBgColor="#1f2737"
+          topOptionHoverBorderColor="#3d4961"
+          onChange={(e) => setRangeVal(e.target.value)}
+        >
+          {({ toggle, isOpen }) => (
+            <Button
+              variant={isOpen ? 'primary' : 'outline'}
+              icon={CalendarDays}
+              onClick={toggle}
+            >
+              Fechas ({selectedTypes.length})
+            </Button>
+          )}
+        </CalendarPicker>
+      </div>
+    );
+  },
+};

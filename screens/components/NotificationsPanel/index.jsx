@@ -19,29 +19,21 @@ import {
   resolveNotificationLabels,
 } from './constants';
 import {
+  buildOutlineButtonStyle,
   isNotificationsJsonPayload,
   normalizeNotificationItem,
+  resolveSlotContent,
 } from './utils';
-
-function buildOutlineButtonStyle({ bgColor, textColor, borderColor, hoverBgColor, extraStyle }) {
-  const hoverBg = hoverBgColor || 'color-mix(in srgb, currentColor 8%, transparent)';
-  return {
-    backgroundColor: bgColor || 'transparent',
-    color: textColor,
-    border: `1px solid ${borderColor}`,
-    '&:hover': {
-      backgroundColor: hoverBg,
-      borderColor,
-    },
-    ...extraStyle,
-  };
-}
 
 function NotificationsPanel({
   data,
   title,
   icon,
   showHeaderIcon,
+  headerExtra,
+  subHeader,
+  footer,
+  renderFooter,
   notifications = [],
   totalCount,
   unreadCount: unreadCountProp,
@@ -94,7 +86,10 @@ function NotificationsPanel({
   borderColor,
   dividerColor,
   headerBgColor,
+  subHeaderBgColor,
+  subHeaderBorderColor,
   footerBgColor,
+  footerBorderColor,
   titleColor,
   itemTitleColor,
   textColor,
@@ -143,6 +138,8 @@ function NotificationsPanel({
   markAllButtonProps = {},
   settingsButtonProps = {},
   viewAllButtonProps = {},
+  subHeaderStyle,
+  footerStyle,
 }) {
   const t = useMemo(() => resolveNotificationLabels(locale, labels), [locale, labels]);
 
@@ -349,7 +346,10 @@ function NotificationsPanel({
     ...(borderColor ? { '--notifications-border': borderColor } : {}),
     ...(dividerColor ? { '--notifications-divider': dividerColor } : borderColor ? { '--notifications-divider': borderColor } : {}),
     ...(headerBgColor ? { '--notifications-header-bg': headerBgColor } : {}),
+    ...(subHeaderBgColor ? { '--notifications-subheader-bg': subHeaderBgColor } : {}),
+    ...(subHeaderBorderColor ? { '--notifications-subheader-border': subHeaderBorderColor } : {}),
     ...(footerBgColor ? { '--notifications-footer-bg': footerBgColor } : {}),
+    ...(footerBorderColor ? { '--notifications-footer-border': footerBorderColor } : {}),
     ...(titleColor ? { '--notifications-title': titleColor } : {}),
     ...(itemTitleColor ? { '--notifications-item-title': itemTitleColor } : titleColor ? { '--notifications-item-title': titleColor } : {}),
     ...(textColor ? { '--notifications-text': textColor } : {}),
@@ -394,6 +394,66 @@ function NotificationsPanel({
 
   const canDismiss = Boolean(onDismiss || allowMarkAsRead);
 
+  const slotContext = {
+    totalCount: resolvedTotalCount,
+    unreadCount: effectiveUnreadCount,
+    visibleCount: visibleNotifications.length,
+    expanded: isExpanded,
+    isLoading,
+    hasMore: hasMoreItems,
+    onViewAll: handleViewAllClick,
+  };
+
+  const resolvedHeaderExtra = resolveSlotContent(headerExtra, slotContext);
+  const resolvedSubHeader = resolveSlotContent(subHeader, slotContext);
+
+  const defaultFooterNode = shouldShowViewAll && !isLoading ? (
+    <Button
+      variant={Button.VARIANTS.GHOST}
+      size={Button.SIZES.SMALL}
+      fullWidth
+      color="transparent"
+      hoverColor={viewAllHoverBgColor || actionButtonHoverBgColor}
+      onClick={handleViewAllClick}
+      className={styles.viewAllButton}
+      {...viewAllButtonProps}
+      style={viewAllStyle}
+    >
+      <span className={styles.viewAllContent}>
+        <span className={styles.viewAllLabel}>{resolvedViewAllText}</span>
+        <span className={styles.viewAllIcon} aria-hidden="true">
+          {isExpanded && !onViewAll ? <ChevronUp size={15} /> : <ArrowRight size={15} />}
+        </span>
+      </span>
+    </Button>
+  ) : null;
+
+  const footerContext = {
+    ...slotContext,
+    defaultFooter: defaultFooterNode,
+  };
+
+  let resolvedFooterNode = defaultFooterNode;
+  if (typeof renderFooter === 'function') {
+    resolvedFooterNode = resolveSlotContent(renderFooter, footerContext);
+  } else if (footer !== undefined) {
+    const customFooter = resolveSlotContent(footer, footerContext);
+    if (showViewAll === true && defaultFooterNode && customFooter) {
+      resolvedFooterNode = (
+        <>
+          {defaultFooterNode}
+          {customFooter}
+        </>
+      );
+    } else {
+      resolvedFooterNode = customFooter;
+    }
+  }
+
+  const hasHeaderRight = Boolean(
+    resolvedHeaderExtra || shouldShowMarkAll || shouldShowSettings || (isModal && onClose)
+  );
+
   const panelContent = (
     <div className={`${styles.panel} ${className}`.trim()} style={panelVars}>
       {showArrow && <span className={`${styles.arrow} ${arrowAlignClass}`} aria-hidden="true" />}
@@ -423,15 +483,19 @@ function NotificationsPanel({
           )}
         </div>
 
-        {(shouldShowMarkAll || shouldShowSettings || (isModal && onClose)) && (
+        {hasHeaderRight && (
           <div className={styles.headerRight}>
+            {resolvedHeaderExtra && (
+              <div className={styles.headerExtra}>{resolvedHeaderExtra}</div>
+            )}
+
             {shouldShowMarkAll && (
               <Button
                 variant={Button.VARIANTS.GHOST}
                 size={Button.SIZES.SMALL}
                 color="transparent"
                 hoverColor={markAllHoverBgColor || actionButtonHoverBgColor}
-                disabled={effectiveUnreadCount === 0 && !onMarkAllRead}
+                disabled={effectiveUnreadCount === 0}
                 onClick={handleMarkAll}
                 className={styles.headerActionBtn}
                 {...markAllButtonProps}
@@ -476,6 +540,12 @@ function NotificationsPanel({
           </div>
         )}
       </div>
+
+      {resolvedSubHeader && (
+        <div className={styles.subHeader} style={subHeaderStyle}>
+          {resolvedSubHeader}
+        </div>
+      )}
 
       <div className={styles.body}>
         {isLoading ? (
@@ -554,26 +624,9 @@ function NotificationsPanel({
         )}
       </div>
 
-      {shouldShowViewAll && !isLoading && (
-        <div className={styles.footer}>
-          <Button
-            variant={Button.VARIANTS.GHOST}
-            size={Button.SIZES.SMALL}
-            fullWidth
-            color="transparent"
-            hoverColor={viewAllHoverBgColor || actionButtonHoverBgColor}
-            onClick={handleViewAllClick}
-            className={styles.viewAllButton}
-            {...viewAllButtonProps}
-            style={viewAllStyle}
-          >
-            <span className={styles.viewAllContent}>
-              <span className={styles.viewAllLabel}>{resolvedViewAllText}</span>
-              <span className={styles.viewAllIcon} aria-hidden="true">
-                {isExpanded && !onViewAll ? <ChevronUp size={15} /> : <ArrowRight size={15} />}
-              </span>
-            </span>
-          </Button>
+      {resolvedFooterNode && (
+        <div className={styles.footer} style={footerStyle}>
+          {resolvedFooterNode}
         </div>
       )}
     </div>

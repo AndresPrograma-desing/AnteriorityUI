@@ -106,6 +106,7 @@ const CalendarGrid = ({
   tooltipBgColor,
   tooltipTextColor,
   selectorsPopperZIndex,
+  headerAction,
   className = '',
 }) => {
   const currentYear = currentDate.getFullYear();
@@ -155,54 +156,112 @@ const CalendarGrid = ({
   return (
     <div className={`${styles.calendarGrid} ${className}`.trim()}>
       <div className={styles.headerBlock}>
-        <div className={styles.header}>
-          <Button
-            variant="ghost"
-            size="small"
-            circle
-            icon={ChevronLeft}
-            color="inherit"
-            hoverColor={navButtonHoverBgColor || hoverColor}
-            aria-label={prevAriaLabel}
-            disabled={isPrevDisabled}
-            {...prevHoldProps}
-            {...navButtonProps}
-            style={navBtnStyle}
-          />
+        <div className={`${styles.header} ${headerAction ? styles.headerWithAction : ''}`.trim()}>
+          {headerAction ? (
+            <>
+              <div className={styles.navCluster}>
+                <Button
+                  variant="ghost"
+                  size="small"
+                  circle
+                  icon={ChevronLeft}
+                  color="inherit"
+                  hoverColor={navButtonHoverBgColor || hoverColor}
+                  aria-label={prevAriaLabel}
+                  disabled={isPrevDisabled}
+                  {...prevHoldProps}
+                  {...navButtonProps}
+                  style={navBtnStyle}
+                />
 
-          <SegmentedControl
-            size="small"
-            ariaLabel={`${labels.month} / ${labels.year}`}
-            value={navMode}
-            onChange={(nextMode) => onNavModeChange?.(nextMode)}
-            bgColor={segmentedBgColor ?? mutedBgColor}
-            borderColor={segmentedBorderColor}
-            activeBgColor={segmentedActiveBgColor ?? bgColor}
-            activeBorderColor={segmentedActiveBorderColor ?? borderColor}
-            textColor={segmentedTextColor ?? mutedColor}
-            hoverTextColor={segmentedHoverTextColor ?? textColor}
-            activeTextColor={segmentedActiveTextColor ?? accentColor ?? 'var(--cp-accent, #6366f1)'}
-            rippleColor={segmentedRippleColor}
-            options={[
-              { value: NAV_MODES.MONTH, label: labels.month },
-              { value: NAV_MODES.YEAR, label: labels.year },
-            ]}
-            {...segmentedControlProps}
-          />
+                <SegmentedControl
+                  size="small"
+                  ariaLabel={`${labels.month} / ${labels.year}`}
+                  value={navMode}
+                  onChange={(nextMode) => onNavModeChange?.(nextMode)}
+                  bgColor={segmentedBgColor ?? mutedBgColor}
+                  borderColor={segmentedBorderColor}
+                  activeBgColor={segmentedActiveBgColor ?? bgColor}
+                  activeBorderColor={segmentedActiveBorderColor ?? borderColor}
+                  textColor={segmentedTextColor ?? mutedColor}
+                  hoverTextColor={segmentedHoverTextColor ?? textColor}
+                  activeTextColor={segmentedActiveTextColor ?? accentColor ?? 'var(--cp-accent, #6366f1)'}
+                  rippleColor={segmentedRippleColor}
+                  options={[
+                    { value: NAV_MODES.MONTH, label: labels.month },
+                    { value: NAV_MODES.YEAR, label: labels.year },
+                  ]}
+                  {...segmentedControlProps}
+                />
 
-          <Button
-            variant="ghost"
-            size="small"
-            circle
-            icon={ChevronRight}
-            color="inherit"
-            hoverColor={navButtonHoverBgColor || hoverColor}
-            aria-label={nextAriaLabel}
-            disabled={isNextDisabled}
-            {...nextHoldProps}
-            {...navButtonProps}
-            style={navBtnStyle}
-          />
+                <Button
+                  variant="ghost"
+                  size="small"
+                  circle
+                  icon={ChevronRight}
+                  color="inherit"
+                  hoverColor={navButtonHoverBgColor || hoverColor}
+                  aria-label={nextAriaLabel}
+                  disabled={isNextDisabled}
+                  {...nextHoldProps}
+                  {...navButtonProps}
+                  style={navBtnStyle}
+                />
+              </div>
+
+              <div className={styles.headerActionSlot}>{headerAction}</div>
+            </>
+          ) : (
+            <>
+              <Button
+                variant="ghost"
+                size="small"
+                circle
+                icon={ChevronLeft}
+                color="inherit"
+                hoverColor={navButtonHoverBgColor || hoverColor}
+                aria-label={prevAriaLabel}
+                disabled={isPrevDisabled}
+                {...prevHoldProps}
+                {...navButtonProps}
+                style={navBtnStyle}
+              />
+
+              <SegmentedControl
+                size="small"
+                ariaLabel={`${labels.month} / ${labels.year}`}
+                value={navMode}
+                onChange={(nextMode) => onNavModeChange?.(nextMode)}
+                bgColor={segmentedBgColor ?? mutedBgColor}
+                borderColor={segmentedBorderColor}
+                activeBgColor={segmentedActiveBgColor ?? bgColor}
+                activeBorderColor={segmentedActiveBorderColor ?? borderColor}
+                textColor={segmentedTextColor ?? mutedColor}
+                hoverTextColor={segmentedHoverTextColor ?? textColor}
+                activeTextColor={segmentedActiveTextColor ?? accentColor ?? 'var(--cp-accent, #6366f1)'}
+                rippleColor={segmentedRippleColor}
+                options={[
+                  { value: NAV_MODES.MONTH, label: labels.month },
+                  { value: NAV_MODES.YEAR, label: labels.year },
+                ]}
+                {...segmentedControlProps}
+              />
+
+              <Button
+                variant="ghost"
+                size="small"
+                circle
+                icon={ChevronRight}
+                color="inherit"
+                hoverColor={navButtonHoverBgColor || hoverColor}
+                aria-label={nextAriaLabel}
+                disabled={isNextDisabled}
+                {...nextHoldProps}
+                {...navButtonProps}
+                style={navBtnStyle}
+              />
+            </>
+          )}
         </div>
 
         <button type="button" className={styles.headerTitleContainer} onClick={onToggleSelectors}>
