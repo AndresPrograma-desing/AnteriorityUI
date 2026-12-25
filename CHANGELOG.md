@@ -6,6 +6,8 @@ Al hacer un cambio visible para quien consume la librería, se agrega una línea
 
 ## [Sin publicar]
 
+## [1.26.0] - 2026-12-25
+
 ### Agregado
 
 - Nuevo componente público `OptionButton` (`screens/components/OptionButton/`, exportado en el barrel `index.js`): botón seleccionable/de opción reutilizable construido sobre `Button`, `Text` (`variant="inherit" truncate` con tooltip automático al truncarse) y `ModalTooltip`, con íconos declarativos (`icon`/`endIcon` como nombre corto de Lucide, nombre de `react-icons`, emoji, imagen segura o componente/JSX), check visual (`✓`), `alwaysColored`, tamaños (`small`/`medium`/`large`), `fullWidth`/`align`, tematización completa (inactivo y activo) y passthroughs `buttonProps`/`textProps`/`tooltipProps`. Reutilizado internamente por `MenuPopover` (`schema`) y `CalendarPicker` (`topOptions`).
