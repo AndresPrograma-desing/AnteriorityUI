@@ -86,16 +86,28 @@ MediaViewer/
 
 Reglas al descomponer un componente que creció demasiado:
 - El split va en una carpeta **`components/` interna al componente** (`screens/components/<Nombre>/components/<SubNombre>/`), no en `screens/components/` de primer nivel — estas piezas no son componentes públicos de la librería, son implementación interna de `<Nombre>`. No se agregan al barrel `index.js` raíz.
-- Cada sub-componente sigue el mismo patrón que uno público: su propia carpeta con `index.jsx` + `index.module.css` (y `components/` propio si a su vez necesita dividirse — ver `VideoPlayer/components/`, dos niveles de anidación en este repo).
+- Cada sub-componente sigue el mismo patrón que uno público: su propia carpeta con `index.jsx` + `index.module.css`, más su propio `constants.js` y `utils.js` cuando tenga constantes o lógica pura propia (y `components/` propio si a su vez necesita dividirse — ver `VideoPlayer/components/`, dos niveles de anidación en este repo). No mezclar las constantes ni utilidades de un sub-componente dentro de los archivos del padre.
 - El barrel `components/index.js` del componente padre re-exporta cada sub-componente por nombre (mismo mecanismo que el barrel raíz, pero con alcance local).
 - El criterio de corte es responsabilidad visual, no tamaño de archivo: cada tipo de media/variante/estado complejo que el componente orquesta pasa a ser su propio sub-componente; el `index.jsx` del padre queda como orquestador (resuelve qué caso aplica y delega), no como lugar donde vive el detalle de cada caso.
 - **Las props de color del componente padre se propagan explícitamente a cada sub-componente** (ver "Convención: props de color" arriba) — un sub-componente con sus propios tokens CSS no hereda la paleta del padre solo por estar anidado en el DOM.
 - No hace falta tocar `scripts/build.mjs` ni `check-case` — recorren `screens/components/` recursivamente, así que la carpeta `components/` anidada ya queda cubierta.
 - Usar la skill `decompose-large-component` para auditar un componente existente y aplicar este split.
 
-## Convención: valores fijos en `constants.js`
+## Convención: separar constantes en `constants.js` y lógica pura en `utils.js`
 
-Cuando un componente tiene valores fijos que no son props (colores por defecto, tamaños, grosores, pasos, listas de opciones, etc.), se definen en un `constants.js` dentro de la carpeta del componente (`screens/components/<Name>/constants.js`) con `export const` en MAYÚSCULAS, y el `index.jsx` los importa (`import { DEFAULT_ACCENT } from './constants.js'`). No dejar esos literales sueltos dentro del `index.jsx`. Ejemplo: `screens/components/Slider/constants.js` (`DEFAULT_ACCENT`, `DEFAULT_THICKNESS`). Ya siguen esta convención `CalendarPicker`, `ColorPicker`, `CountdownBar`, `DesplegablePanel`, `HoursPicker`, `Sidebar` y `Swich`.
+Esta regla aplica tanto a componentes públicos (`screens/components/<Nombre>/`) como a sub-componentes internos (`screens/components/<Nombre>/components/<SubNombre>/`):
+
+- **`constants.js`**: todo valor fijo que no es una prop (colores/tamaños/radios por defecto, grosores, pasos, enums/modos, alias, patrones regex, listas de opciones o fallbacks de tokens CSS) se define en un `constants.js` dentro de la propia carpeta del componente o sub-componente con `export const` en `MAYÚSCULAS`, y el `index.jsx` lo importa (`import { DEFAULT_ACCENT } from './constants'`). No dejar esos literales sueltos dentro del `index.jsx` ni mezclarlos en el `constants.js` del padre.
+- **`utils.js`**: toda lógica pura que no depende de hooks/JSX (normalización de esquemas/datos, sanitización de colores/URLs, cálculos de selección/layout, formateo, resolución de variables CSS o paletas por estado) vive en un `utils.js` dentro de la misma carpeta del componente o sub-componente, manteniendo `index.jsx` enfocado en estado y render.
+- **Ejemplos de referencia:** `screens/components/Slider/constants.js` (`DEFAULT_ACCENT`, `DEFAULT_THICKNESS`), `screens/components/CalendarPicker/components/CalendarTopOptions/` (`constants.js` + `utils.js` + `index.jsx`), además de `CalendarPicker`, `ColorPicker`, `CountdownBar`, `DesplegablePanel`, `HoursPicker`, `NotificationsPanel`, `Sidebar` y `Swich`.
+
+## Convención: usar siempre el componente `Text` (regla estricta)
+
+Todo texto visible dentro de componentes de `screens/components/` (títulos, subtítulos, etiquetas, párrafos, contadores, estados vacíos y textos que requieran puntos suspensivos `...`) debe renderizarse usando el componente **`Text`** (`screens/components/Text/index`), nunca con `<span>`, `<p>` o `<div>` sueltos reimplementando estilos de texto o `text-overflow: ellipsis` a mano:
+
+- Para truncamiento en una línea con `...` usar `truncate`; para truncamiento multilínea usar `maxLines={N}`; para evitar saltos de línea sin cortar usar `noWrap`; para revelar el texto completo al hacer hover cuando se trunca usar `tooltip` (renderiza `ModalTooltip` sin wrapper extra).
+- Cuando el texto viva dentro de un contenedor que ya define su propia tipografía y color (ej. `Chip`, `Button`, badges), usar `variant="inherit"` para heredar fuente, tamaño, peso y color del padre manteniendo el soporte nativo de `truncate`/`noWrap`/`tooltip`.
+- **Excepciones únicamente técnicas:** solo se omitirá `Text` donde técnicamente no sea posible usarlo (inputs nativos, `<textarea>`, `contentEditable`, nodos `<text>` de SVG o props de terceros que exijan `string` plano).
 
 ## Tipografía y theme
 

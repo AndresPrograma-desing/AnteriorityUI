@@ -132,3 +132,26 @@ export function normalizeNotificationItem(raw, { locale = 'es', formatTimestamp 
     timestamp: formattedTimestamp,
   };
 }
+
+export function buildOutlineButtonStyle({ bgColor, textColor, borderColor, hoverBgColor, extraStyle }) {
+  const hoverBg = hoverBgColor || 'color-mix(in srgb, currentColor 8%, transparent)';
+  return {
+    backgroundColor: bgColor || 'transparent',
+    color: textColor,
+    border: `1px solid ${borderColor}`,
+    '&:hover': {
+      backgroundColor: hoverBg,
+      borderColor,
+    },
+    ...extraStyle,
+  };
+}
+
+export function resolveSlotContent(slot, context) {
+  if (slot === undefined || slot === null || slot === false) return null;
+  if (typeof slot === 'function') {
+    const rendered = slot(context);
+    return rendered === undefined || rendered === null || rendered === false ? null : rendered;
+  }
+  return slot;
+}

@@ -1,5 +1,6 @@
 import React from 'react';
 import { X as CloseIcon } from 'lucide-react';
+import Text from '../Text/index';
 import styles from './index.module.css';
 import {
   CHIP_VARIANTS,
@@ -88,6 +89,8 @@ const Chip = React.forwardRef(({
         : styles.variantOutlined;
 
   const isInteractive = !disabled && (clickable ?? Boolean(onClick));
+  const useNativeButton = Boolean((clickable ?? Boolean(onClick)) && !onDelete);
+  const RootTag = useNativeButton ? 'button' : 'span';
   const content = label !== undefined && label !== null && label !== '' ? label : children;
   const hasContent = content !== undefined && content !== null && content !== '';
   const shouldRenderIcon = Boolean(showIcon && icon);
@@ -125,7 +128,7 @@ const Chip = React.forwardRef(({
 
   const handleKeyDown = (event) => {
     props.onKeyDown?.(event);
-    if (!isInteractive || event.defaultPrevented) return;
+    if (useNativeButton || !isInteractive || event.defaultPrevented) return;
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       onClick?.(event);
@@ -146,11 +149,13 @@ const Chip = React.forwardRef(({
   } = deleteButtonProps;
 
   return (
-    <span
+    <RootTag
       ref={ref}
-      role={isInteractive ? 'button' : props.role}
-      tabIndex={isInteractive ? (props.tabIndex ?? 0) : props.tabIndex}
-      aria-disabled={disabled || undefined}
+      type={useNativeButton ? (props.type || 'button') : undefined}
+      disabled={useNativeButton ? disabled : undefined}
+      role={!useNativeButton && isInteractive ? 'button' : props.role}
+      tabIndex={!useNativeButton && isInteractive ? (props.tabIndex ?? 0) : props.tabIndex}
+      aria-disabled={!useNativeButton && disabled ? true : undefined}
       onClick={isInteractive ? onClick : undefined}
       className={[
         styles.chip,
@@ -175,7 +180,11 @@ const Chip = React.forwardRef(({
         <span className={styles.icon}>{renderedIcon}</span>
       )}
 
-      {hasContent && <span className={styles.label}>{content}</span>}
+      {hasContent && (
+        <Text variant="inherit" truncate className={styles.label}>
+          {content}
+        </Text>
+      )}
 
       {renderedIcon && iconPosition === CHIP_ICON_POSITIONS.RIGHT && (
         <span className={styles.icon}>{renderedIcon}</span>
@@ -195,7 +204,7 @@ const Chip = React.forwardRef(({
           {renderIconNode(deleteIcon || CloseIcon, resolvedDeleteIconSize)}
         </button>
       )}
-    </span>
+    </RootTag>
   );
 });
 

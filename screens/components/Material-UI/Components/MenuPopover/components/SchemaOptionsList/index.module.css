@@ -1,0 +1,96 @@
+.verticalContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px 14px;
+  box-sizing: border-box;
+  width: 100%;
+  background-color: var(--mp-opt-section-bg, transparent);
+}
+
+.inlineContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  margin-bottom: 0.75rem;
+  background-color: var(--mp-opt-section-bg, transparent);
+}
+
+.withDivider {
+  padding-bottom: 0.85rem;
+  margin-bottom: 0.85rem;
+  border-bottom: 1px solid var(--mp-opt-divider, var(--cp-border, #e2e8f0));
+}
+
+.withSurfaceBg {
+  padding: 0.65rem;
+  border-radius: 12px;
+}
+
+.headerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sectionTitle {
+  font-size: 0.68rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  color: var(--mp-opt-title, var(--cp-muted, #94a3b8)) !important;
+  line-height: 1.2 !important;
+  user-select: none;
+  flex: 1;
+}
+
+.countChip {
+  font-size: 0.72rem !important;
+  font-weight: 600 !important;
+  min-height: 22px !important;
+  padding: 2px 8px !important;
+  flex-shrink: 0;
+}
+
+.scrollArea {
+  width: 100%;
+}
+
+.optionsListVertical {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.optionsGridTwoCols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.searchWrap {
+  width: 100%;
+}
+
+.emptySearch {
+  display: block;
+  width: 100%;
+  font-size: 0.8rem !important;
+  color: var(--mp-opt-title, var(--cp-muted, #94a3b8)) !important;
+  text-align: center;
+  padding: 14px 8px;
+}
+
+.optionsListInline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+}

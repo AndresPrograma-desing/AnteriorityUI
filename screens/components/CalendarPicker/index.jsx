@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { format, isSameDay, isBefore, setMonth, setYear } from 'date-fns';
 import { CalendarDays } from 'lucide-react';
@@ -34,7 +34,19 @@ import {
   getDaysForMonth,
   computeCalendarPopoverPosition,
 } from './utils';
-import { CalendarGrid, AgendaGrid } from './components/index';
+import {
+  DEFAULT_TOP_OPTIONS_POPOVER_MAX_HEIGHT,
+  TOP_OPTIONS_SELECTION_MODES,
+  TOP_OPTIONS_DISPLAY_MODES,
+  TOP_OPTIONS_POPOVER_DATA_ATTR,
+} from './components/CalendarTopOptions/constants';
+import {
+  normalizeTopOptionsSchema,
+  resolveInitialTopOptionsSelection,
+  getSelectedTopOptionSet,
+  resolveNextTopOptionsSelection,
+} from './components/CalendarTopOptions/utils';
+import { CalendarGrid, AgendaGrid, CalendarTopOptions } from './components/index';
 
 const useIsomorphicLayoutEffect =
   typeof window !== 'undefined' ? useLayoutEffect : useEffect;
@@ -132,6 +144,66 @@ const CalendarPicker = ({
   showHolidays,
   extraHolidays,
   showMoonPhases,
+  topOptions,
+  topOptionsTitle,
+  topOptionsDisplay,
+  topOptionsTriggerLabel,
+  topOptionsTriggerIcon,
+  topOptionsOpen,
+  defaultTopOptionsOpen = false,
+  onTopOptionsOpenChange,
+  topOptionsCountLabel,
+  showTopOptionsCount,
+  topOptionsSelectionMode,
+  selectedTopOptions,
+  defaultSelectedTopOptions,
+  onTopOptionsChange,
+  onTopOptionAction,
+  showTopOptionsCheckIcon,
+  topOptionsCheckIcon,
+  showTopOptionsDivider,
+  topOptionsChipSize,
+  topOptionsChipRadius,
+  topOptionsChipProps,
+  topOptionsTriggerProps,
+  topOptionsPopoverProps,
+  topOptionsScrollBarProps,
+  topOptionsSearchable,
+  topOptionsSearchPlaceholder,
+  topOptionsEmptySearchText,
+  topOptionsColumns,
+  topOptionsSearchProps,
+  topOptionsPopoverWidth,
+  topOptionsPopoverMaxHeight = DEFAULT_TOP_OPTIONS_POPOVER_MAX_HEIGHT,
+  topOptionsTitleColor,
+  topOptionsBgColor,
+  topOptionsDividerColor,
+  topOptionsPopoverBgColor,
+  topOptionsPopoverTextColor,
+  topOptionsPopoverBorderColor,
+  topOptionsTriggerBgColor,
+  topOptionsTriggerTextColor,
+  topOptionsTriggerBorderColor,
+  topOptionsTriggerHoverBgColor,
+  topOptionsTriggerIconColor,
+  topOptionsBadgeBgColor,
+  topOptionsBadgeTextColor,
+  topOptionsCountBgColor,
+  topOptionsCountTextColor,
+  topOptionsCountBorderColor,
+  topOptionBgColor,
+  topOptionTextColor,
+  topOptionBorderColor,
+  topOptionIconColor,
+  topOptionHoverBgColor,
+  topOptionHoverBorderColor,
+  topOptionHoverTextColor,
+  topOptionActiveColor,
+  topOptionActiveBgColor,
+  topOptionActiveTextColor,
+  topOptionActiveBorderColor,
+  topOptionActiveIconColor,
+  topOptionsStyle,
   className = '',
   style
 }) => {
@@ -154,6 +226,64 @@ const CalendarPicker = ({
 
   const [currentDate, setCurrentDate] = useState(resolveAnchorDate);
   const [navMode, setNavMode] = useState(DEFAULT_NAV_MODE);
+
+  const normalizedTopOptions = useMemo(
+    () => normalizeTopOptionsSchema(topOptions, {
+      title: topOptionsTitle,
+      triggerLabel: topOptionsTriggerLabel,
+      displayMode: topOptionsDisplay,
+      selectionMode: topOptionsSelectionMode,
+      showCheckIcon: showTopOptionsCheckIcon,
+      showCount: showTopOptionsCount,
+      divider: showTopOptionsDivider,
+      searchable: topOptionsSearchable,
+      searchPlaceholder: topOptionsSearchPlaceholder,
+      emptySearchText: topOptionsEmptySearchText,
+      columns: topOptionsColumns,
+    }),
+    [
+      topOptions,
+      topOptionsTitle,
+      topOptionsTriggerLabel,
+      topOptionsDisplay,
+      topOptionsSelectionMode,
+      showTopOptionsCheckIcon,
+      showTopOptionsCount,
+      showTopOptionsDivider,
+      topOptionsSearchable,
+      topOptionsSearchPlaceholder,
+      topOptionsEmptySearchText,
+      topOptionsColumns,
+    ]
+  );
+  const hasTopOptions = Boolean(normalizedTopOptions && normalizedTopOptions.options.length > 0);
+  const isTopOptionsPopoverMode =
+    hasTopOptions && normalizedTopOptions.displayMode !== TOP_OPTIONS_DISPLAY_MODES.INLINE;
+  const isTopOptionsInlineMode =
+    hasTopOptions && normalizedTopOptions.displayMode === TOP_OPTIONS_DISPLAY_MODES.INLINE;
+  const isTopOptionsControlled = selectedTopOptions !== undefined;
+  const hasInteractedTopOptionsRef = useRef(false);
+  const [uncontrolledTopOptions, setUncontrolledTopOptions] = useState(() =>
+    resolveInitialTopOptionsSelection(normalizedTopOptions, defaultSelectedTopOptions)
+  );
+
+  // Si el schema llega asíncrono y el usuario todavía no interactuó, sincroniza la selección inicial.
+  useEffect(() => {
+    if (isTopOptionsControlled || hasInteractedTopOptionsRef.current) return;
+    setUncontrolledTopOptions(
+      resolveInitialTopOptionsSelection(normalizedTopOptions, defaultSelectedTopOptions)
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isTopOptionsControlled, topOptions]);
+
+  const activeTopOptionSelection = isTopOptionsControlled
+    ? selectedTopOptions
+    : uncontrolledTopOptions;
+
+  const selectedTopOptionSet = useMemo(
+    () => getSelectedTopOptionSet(activeTopOptionSelection, normalizedTopOptions?.selectionMode),
+    [activeTopOptionSelection, normalizedTopOptions?.selectionMode]
+  );
   const isOpenControlled = open !== undefined;
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
   const isOpen = isOpenControlled ? Boolean(open) : uncontrolledOpen;
@@ -233,7 +363,17 @@ const CalendarPicker = ({
       window.removeEventListener('resize', handleScrollOrResize);
       if (resizeObserver) resizeObserver.disconnect();
     };
-  }, [isInline, isOpen, usePortal, showSelectors, showFooter, range, repositionPopover]);
+  }, [
+    isInline,
+    isOpen,
+    usePortal,
+    showSelectors,
+    showFooter,
+    range,
+    hasTopOptions,
+    normalizedTopOptions?.options.length,
+    repositionPopover,
+  ]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -268,16 +408,19 @@ const CalendarPicker = ({
 
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
+        if (document.querySelector(`[${TOP_OPTIONS_POPOVER_DATA_ATTR}="true"]`)) {
+          return;
+        }
         setIsOpen(false);
         setShowSelectors(false);
       }
     };
     const handleClickOutside = (e) => {
-      // El dropdown de los Selector de Mes/Año (MUI Autocomplete) se renderiza
-      // en un Popper vía portal a document.body, fuera de wrapperRef — sin este
-      // chequeo, clickear una opción de esa lista se interpreta como "click
-      // afuera" y cierra todo el calendario en el mismo gesto de selección.
+      // El dropdown de los Selector de Mes/Año (MUI Autocomplete) y el MenuPopover
+      // de opciones/filtros se renderizan vía portal en document.body, fuera de
+      // wrapperRef — sin estos chequeos, clickear en ellos cerraría todo el calendario.
       if (e.target.closest && e.target.closest('.MuiAutocomplete-popper')) return;
+      if (e.target.closest && e.target.closest(`[${TOP_OPTIONS_POPOVER_DATA_ATTR}="true"]`)) return;
       if (wrapperRef.current && wrapperRef.current.contains(e.target)) return;
       if (popoverRef.current && popoverRef.current.contains(e.target)) return;
       setIsOpen(false);
@@ -426,6 +569,169 @@ const CalendarPicker = ({
     if (!isInline) setIsOpen(false);
   };
 
+  const applyPresetDateValue = (nextPreset) => {
+    isEditingInputRef.current = false;
+    if (nextPreset === '' || nextPreset === null) {
+      setInputText('');
+      emitChange(range ? { start: '', end: '' } : '');
+      return;
+    }
+
+    if (nextPreset === 'today') {
+      const today = new Date();
+      if (isDayDisabled(today, parsedMinDate, parsedMaxDate)) return;
+      setCurrentDate(today);
+      const iso = toIsoDate(today);
+      if (range) {
+        setInputText(`${format(today, dateFormat)} – ${format(today, dateFormat)}`);
+        emitChange({ start: iso, end: iso });
+      } else {
+        setInputText(format(today, dateFormat));
+        emitChange(iso);
+      }
+      return;
+    }
+
+    if (range && nextPreset && typeof nextPreset === 'object' && !(nextPreset instanceof Date)) {
+      const parsedStart = parseValueToDate(nextPreset.start);
+      const parsedEnd = parseValueToDate(nextPreset.end);
+      if (parsedStart && isDayDisabled(parsedStart, parsedMinDate, parsedMaxDate)) return;
+      if (parsedEnd && isDayDisabled(parsedEnd, parsedMinDate, parsedMaxDate)) return;
+      if (parsedStart) setCurrentDate(parsedStart);
+      setInputText(
+        [
+          parsedStart && format(parsedStart, dateFormat),
+          parsedEnd && format(parsedEnd, dateFormat),
+        ]
+          .filter(Boolean)
+          .join(' – ')
+      );
+      emitChange({
+        start: parsedStart ? toIsoDate(parsedStart) : '',
+        end: parsedEnd ? toIsoDate(parsedEnd) : '',
+      });
+      return;
+    }
+
+    const parsed = parseValueToDate(nextPreset);
+    if (!parsed || isDayDisabled(parsed, parsedMinDate, parsedMaxDate)) return;
+    setCurrentDate(parsed);
+    const iso = toIsoDate(parsed);
+    if (range) {
+      setInputText(format(parsed, dateFormat));
+      emitChange({ start: iso, end: '' });
+    } else {
+      setInputText(format(parsed, dateFormat));
+      emitChange(iso);
+    }
+  };
+
+  const closeCalendarPopover = () => {
+    if (!isInline) {
+      setIsOpen(false);
+      setShowSelectors(false);
+    }
+  };
+
+  const calendarOptionActionContext = {
+    value,
+    setValue: applyPresetDateValue,
+    clear: handleClear,
+    setToday: handleSetToday,
+    closeCalendar: closeCalendarPopover,
+  };
+
+  const handleTopOptionsSelectionChange = (nextSelected, meta) => {
+    if (!isTopOptionsControlled) {
+      hasInteractedTopOptionsRef.current = true;
+      setUncontrolledTopOptions(nextSelected);
+    }
+    onTopOptionsChange?.(nextSelected, meta);
+  };
+
+  const handleTopOptionsPopoverAction = (option, menuCtx) => {
+    if (option.dateValue !== undefined) {
+      applyPresetDateValue(option.dateValue);
+    }
+    onTopOptionAction?.(option, menuCtx);
+    if (option.closeOnClick && !isInline) {
+      closeCalendarPopover();
+    }
+  };
+
+  const handleTopOptionInlineSelect = (option, event) => {
+    if (disabled || option.disabled || !normalizedTopOptions) return;
+
+    const mode = normalizedTopOptions.selectionMode;
+    let nextSelected = activeTopOptionSelection;
+    let isNowSelected = false;
+
+    if (
+      mode === TOP_OPTIONS_SELECTION_MODES.MULTIPLE ||
+      mode === TOP_OPTIONS_SELECTION_MODES.SINGLE
+    ) {
+      const result = resolveNextTopOptionsSelection({
+        currentSelection: activeTopOptionSelection,
+        optionId: option.id,
+        selectionMode: mode,
+        allowDeselect: normalizedTopOptions.allowDeselect,
+      });
+      nextSelected = result.nextSelection;
+      isNowSelected = result.isSelected;
+
+      const selectedIdsArray = Array.isArray(nextSelected)
+        ? nextSelected
+        : (nextSelected !== null && nextSelected !== undefined && nextSelected !== ''
+          ? [nextSelected]
+          : []);
+      const selectedOptionsList = normalizedTopOptions.options.filter((opt) =>
+        selectedIdsArray.includes(opt.id)
+      );
+
+      handleTopOptionsSelectionChange(nextSelected, {
+        option,
+        id: option.id,
+        action: option.action,
+        selected: isNowSelected,
+        selectedValues: selectedIdsArray,
+        selectedOptions: selectedOptionsList,
+        event,
+      });
+    }
+
+    if (option.dateValue !== undefined) {
+      applyPresetDateValue(option.dateValue);
+    }
+
+    const selectedIdsArray = Array.isArray(nextSelected)
+      ? nextSelected
+      : (nextSelected !== null && nextSelected !== undefined && nextSelected !== ''
+        ? [nextSelected]
+        : []);
+
+    const actionContext = {
+      ...calendarOptionActionContext,
+      id: option.id,
+      action: option.action,
+      selected: isNowSelected,
+      selectedValues: selectedIdsArray,
+      close: closeCalendarPopover,
+      event,
+    };
+
+    if (typeof option.onClick === 'function') {
+      option.onClick(option, actionContext);
+    }
+    if (typeof option.action === 'function') {
+      option.action(option, actionContext);
+    }
+    onTopOptionAction?.(option, actionContext);
+
+    if (option.closeOnClick && !isInline) {
+      closeCalendarPopover();
+    }
+  };
+
   const handleMonthChange = (e) => {
     const val = parseInt(e.target.value, 10);
     if (!isNaN(val)) {
@@ -562,7 +868,86 @@ const CalendarPicker = ({
     ...(footerBorderColor ? { '--cp-footer-border': footerBorderColor } : {}),
     ...(holidayBorderColor ? { '--cp-holiday-border': holidayBorderColor } : {}),
     ...(moonPhaseColor ? { '--cp-moon-dot': moonPhaseColor } : {}),
+    ...(topOptionsTitleColor ? { '--cp-top-opt-title': topOptionsTitleColor } : {}),
+    ...(topOptionsBgColor ? { '--cp-top-opt-section-bg': topOptionsBgColor } : {}),
+    ...(topOptionsDividerColor ? { '--cp-top-opt-divider': topOptionsDividerColor } : {}),
+    ...(topOptionBgColor ? { '--cp-top-opt-bg': topOptionBgColor } : {}),
+    ...(topOptionTextColor ? { '--cp-top-opt-text': topOptionTextColor } : {}),
+    ...(topOptionBorderColor ? { '--cp-top-opt-border': topOptionBorderColor } : {}),
+    ...(topOptionIconColor ? { '--cp-top-opt-icon': topOptionIconColor } : {}),
+    ...(topOptionHoverBgColor ? { '--cp-top-opt-hover-bg': topOptionHoverBgColor } : {}),
+    ...(topOptionHoverBorderColor ? { '--cp-top-opt-hover-border': topOptionHoverBorderColor } : {}),
+    ...(topOptionHoverTextColor ? { '--cp-top-opt-hover-text': topOptionHoverTextColor } : {}),
   };
+
+  const topOptionsNode = hasTopOptions ? (
+    <CalendarTopOptions
+      schema={normalizedTopOptions}
+      selectedValues={activeTopOptionSelection}
+      selectedIds={selectedTopOptionSet}
+      onSelectionChange={handleTopOptionsSelectionChange}
+      onOptionAction={handleTopOptionsPopoverAction}
+      onInlineSelectOption={handleTopOptionInlineSelect}
+      actionContext={calendarOptionActionContext}
+      disabled={disabled}
+      parentOpen={isPopoverOpen}
+      open={topOptionsOpen}
+      defaultOpen={defaultTopOptionsOpen}
+      onOpenChange={onTopOptionsOpenChange}
+      triggerIcon={topOptionsTriggerIcon}
+      countLabel={topOptionsCountLabel}
+      checkIcon={topOptionsCheckIcon}
+      chipSize={topOptionsChipSize}
+      chipRadius={topOptionsChipRadius}
+      chipProps={topOptionsChipProps}
+      triggerProps={topOptionsTriggerProps}
+      popoverProps={topOptionsPopoverProps}
+      scrollBarProps={topOptionsScrollBarProps}
+      searchProps={topOptionsSearchProps}
+      popoverWidth={topOptionsPopoverWidth}
+      popoverMaxHeight={topOptionsPopoverMaxHeight}
+      popoverZIndex={popoverZIndex}
+      bgColor={bgColor}
+      textColor={textColor}
+      borderColor={borderColor}
+      mutedColor={mutedColor}
+      mutedBgColor={mutedBgColor}
+      hoverColor={hoverColor}
+      accentColor={accentColor}
+      selectedColor={selectedColor}
+      topOptionsTitleColor={topOptionsTitleColor}
+      topOptionsBgColor={topOptionsBgColor}
+      topOptionsDividerColor={topOptionsDividerColor}
+      topOptionsPopoverBgColor={topOptionsPopoverBgColor}
+      topOptionsPopoverTextColor={topOptionsPopoverTextColor}
+      topOptionsPopoverBorderColor={topOptionsPopoverBorderColor}
+      topOptionsTriggerBgColor={topOptionsTriggerBgColor}
+      topOptionsTriggerTextColor={topOptionsTriggerTextColor}
+      topOptionsTriggerBorderColor={topOptionsTriggerBorderColor}
+      topOptionsTriggerHoverBgColor={topOptionsTriggerHoverBgColor}
+      topOptionsTriggerIconColor={topOptionsTriggerIconColor}
+      topOptionsBadgeBgColor={topOptionsBadgeBgColor}
+      topOptionsBadgeTextColor={topOptionsBadgeTextColor}
+      topOptionsCountBgColor={topOptionsCountBgColor}
+      topOptionsCountTextColor={topOptionsCountTextColor}
+      topOptionsCountBorderColor={topOptionsCountBorderColor}
+      topOptionBgColor={topOptionBgColor}
+      topOptionTextColor={topOptionTextColor}
+      topOptionBorderColor={topOptionBorderColor}
+      topOptionIconColor={topOptionIconColor}
+      topOptionHoverBgColor={topOptionHoverBgColor}
+      topOptionHoverBorderColor={topOptionHoverBorderColor}
+      topOptionHoverTextColor={topOptionHoverTextColor}
+      topOptionActiveColor={topOptionActiveColor}
+      topOptionActiveBgColor={topOptionActiveBgColor}
+      topOptionActiveTextColor={topOptionActiveTextColor}
+      topOptionActiveBorderColor={topOptionActiveBorderColor}
+      topOptionActiveIconColor={topOptionActiveIconColor}
+      tooltipBgColor={tooltipBgColor}
+      tooltipTextColor={tooltipTextColor}
+      style={topOptionsStyle}
+    />
+  ) : null;
 
   const isUnderlineInput = inputVariant === UNDERLINE_VARIANT;
   const inputColorSx = {
@@ -587,6 +972,7 @@ const CalendarPicker = ({
   if (isInline) {
     return (
       <div className={`${styles.inlineWrapper} ${className}`.trim()} style={{ ...colorVars, ...style }}>
+        {isTopOptionsInlineMode ? topOptionsNode : null}
         <AgendaGrid
           currentDate={safeDate}
           monthStart={monthStart}
@@ -649,6 +1035,7 @@ const CalendarPicker = ({
           segmentedActiveTextColor={segmentedActiveTextColor}
           segmentedRippleColor={segmentedRippleColor}
           segmentedControlProps={segmentedControlProps}
+          headerAction={isTopOptionsPopoverMode ? topOptionsNode : undefined}
         />
       </div>
     );
@@ -731,6 +1118,7 @@ const CalendarPicker = ({
       moonPhaseColor={moonPhaseColor}
       moonPhaseLabels={moonPhaseLabels}
       selectorsPopperZIndex={selectorsPopperZIndex}
+      headerAction={isTopOptionsPopoverMode ? topOptionsNode : undefined}
     />
   );
 
@@ -819,7 +1207,9 @@ const CalendarPicker = ({
               <div
                 ref={popoverRef}
                 data-placement={popoverCoords.placement}
-                className={`${styles.calendarPopover} ${styles.calendarPopoverPortal} ${
+                className={`${styles.calendarPopover} ${
+                  isTopOptionsPopoverMode ? styles.calendarPopoverWithFilters : ''
+                } ${styles.calendarPopoverPortal} ${
                   popoverCoords.ready ? styles.calendarPopoverReady : styles.calendarPopoverMeasuring
                 }`.trim()}
                 style={{
@@ -830,6 +1220,7 @@ const CalendarPicker = ({
                 }}
                 onClick={(e) => e.stopPropagation()}
               >
+                {isTopOptionsInlineMode ? topOptionsNode : null}
                 {grid}
               </div>,
               document.body
@@ -837,10 +1228,13 @@ const CalendarPicker = ({
           : (
               <div
                 ref={popoverRef}
-                className={styles.calendarPopover}
+                className={`${styles.calendarPopover} ${
+                  isTopOptionsPopoverMode ? styles.calendarPopoverWithFilters : ''
+                }`.trim()}
                 style={colorVars}
                 onClick={(e) => e.stopPropagation()}
               >
+                {isTopOptionsInlineMode ? topOptionsNode : null}
                 {grid}
               </div>
             )

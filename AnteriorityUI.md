@@ -933,6 +933,46 @@ import CalendarPicker from '../CalendarPicker/index'; // export default
 | `textFieldProps` | object | — | Solo `variant="popover"`. Props passthrough al `TextField` disparador (preservando el valor y apertura controlados por el calendario). |
 | `selectorsPopperZIndex` | number | `100000` (default interno de `Selector`) | Solo `variant="popover"`. `z-index` del `Popper` de los `Selector` (Material-UI) de "Mes"/"Año" que se abren al clickear el título del calendario — ese `Popper` se renderiza vía portal al final de `<body>`, fuera del popover del calendario. Ajustar si un modal/drawer propio del proyecto consumidor tiene un `z-index` mayor y "tapa" los clics del listado de años (ver nota). |
 | `popoverZIndex` | number | `10500` | Solo `variant="popover"`. `z-index` del popover del calendario renderizado vía portal en `document.body` con posicionamiento `fixed` adaptativo. |
+| `topOptions` | `object \| Array` | — | Esquema JSON (o array de opciones) que renderiza opciones/filtros configurables en el calendario (funciona en `popover` e `inline`). Por defecto (`topOptionsDisplay="popover"`) agrega un botón `Filtros` (con contador de activos) en el header que despliega un `MenuPopover` lateral con flecha, encabezado con contador (`N activos`) y lista vertical en `ScrollBar` de `Chip`s; con `topOptionsDisplay="inline"` los renderiza en bloque arriba del calendario. Acepta: (1) JSON config `{ title, triggerLabel, displayMode, selectionMode, showCheckIcon, showCount, allowDeselect, divider, options: [...] }` (o `items`), (2) JSON Schema estándar (`properties` o `oneOf`/`anyOf`/`items.oneOf`), o (3) array directo de ítems `{ id/value/const, label/text/title, icon, endIcon, color, alwaysColored, bgColor, textColor, borderColor, iconColor, active*Color, hover*Color, selected/active/default, disabled, tooltip, action, onClick, dateValue, closeOnClick, chipProps, payload }`. |
+| `topOptionsDisplay` | `'popover' \| 'inline'` | `'popover'` | Modo de visualización de `topOptions`: `'popover'` (botón `Filtros` en el header + `MenuPopover` lateral con flecha y `ScrollBar`) o `'inline'` (chips desplegados directamente arriba del calendario). |
+| `topOptionsTitle` | string | `topOptions.title` | Título opcional mostrado arriba de las opciones (sobrescribe `topOptions.title`). |
+| `topOptionsTriggerLabel` / `topOptionsTriggerIcon` | string / `Component \| ReactNode \| string` | `'Filtros'` / `ListFilter` | Etiqueta e ícono del botón disparador del `MenuPopover` en modo `topOptionsDisplay="popover"`. |
+| `topOptionsOpen` / `defaultTopOptionsOpen` / `onTopOptionsOpenChange` | boolean / boolean / `function(bool)` | — / `false` / — | Controla (o define el estado inicial) de apertura del `MenuPopover` de opciones en modo `'popover'`. |
+| `showTopOptionsCount` / `topOptionsCountLabel` | boolean / `string \| (count) => string` | `true` / `N activos` | Muestra el `Chip` de contador de opciones activas junto al título dentro del `MenuPopover`. |
+| `topOptionsPopoverWidth` / `topOptionsPopoverMaxHeight` | `number \| string` / `number \| string` | auto (`min 296px`, `max 360px`) / `280` | Ancho del `MenuPopover` lateral (por defecto se adapta en una línea sin cortes hasta `360px`) y alto máximo del `ScrollBar` interno de opciones (con 7+ opciones reserva espacio para el thumb). |
+| `topOptionsSearchable` / `topOptionsSearchPlaceholder` / `topOptionsEmptySearchText` / `topOptionsColumns` | `boolean \| 'auto' \| number` / string / string / `1 \| 2` | `false` / `'Buscar...'` / `'Sin resultados'` / `1` | Buscador interno (`Search`, con `'auto'` se activa desde 8 opciones o con un número umbral custom) y distribución en 1 o 2 columnas dentro del `MenuPopover` (también definibles en el JSON `schema.searchable` / `schema.columns`). |
+| `topOptionsSelectionMode` | `'multiple' \| 'single' \| 'action'` | `'multiple'` (o inferido del schema) | Modo de interacción de las opciones: `'multiple'` (toggle múltiple con check), `'single'` (selección única) o `'action'` (botones de acción/presets sin estado persistente). |
+| `selectedTopOptions` | `string[] \| string \| null` | — | Estado controlado de las opciones seleccionadas (`string[]` en `'multiple'`, `string \| null` en `'single'`). |
+| `defaultSelectedTopOptions` | `string[] \| string \| null` | derivado de `selected`/`default` del schema | Selección inicial en modo no controlado. |
+| `onTopOptionsChange` | `function(nextSelected, meta)` | — | Se dispara al cambiar la selección en modo `'multiple'` o `'single'`. `meta` incluye `{ option, id, action, selected, selectedValues, selectedOptions, event }`. |
+| `onTopOptionAction` | `function(option, context)` | — | Se dispara al clickear cualquier opción (en cualquier modo). `context` incluye `{ id, action, selected, selectedValues, value, setValue, clear, setToday, close, event }`. Además se ejecutan `option.onClick` y `option.action` si son funciones. |
+| `showTopOptionsCheckIcon` | boolean | `true` | Muestra un ícono de check (`✓`) delante del ícono en las opciones seleccionadas (modos `'multiple'` y `'single'`). |
+| `topOptionsCheckIcon` | `Component \| ReactNode` | `Check` (lucide-react) | Reemplaza el ícono de check usado en opciones seleccionadas. |
+| `showTopOptionsDivider` | boolean | `true` | Solo `topOptionsDisplay="inline"`. Muestra la línea divisoria inferior separando las opciones del encabezado del calendario. |
+| `topOptionsChipSize` | `'small' \| 'medium' \| 'large'` | `'medium'` (popover) / `'small'` (inline) | Tamaño de los `Chip` de opciones (sobrescribible por opción con `option.size`). |
+| `topOptionsChipRadius` | `string \| number` | `'9px'` (popover) / `'8px'` (inline) | Radio de borde de los `Chip` de opciones (sobrescribible por opción con `option.radius`). |
+| `topOptionsChipProps` | object | — | Props passthrough reenviadas a cada `Chip` de opciones (se aplican antes de `option.chipProps`). |
+| `topOptionsTriggerProps` / `topOptionsPopoverProps` / `topOptionsScrollBarProps` / `topOptionsSearchProps` | object | — | Props passthrough reenviadas al `Button` disparador `Filtros`, al `MenuPopover` lateral, al `ScrollBar` interno y al `Search` en modo `'popover'`. |
+| `topOptionsPopoverBgColor` / `topOptionsPopoverTextColor` / `topOptionsPopoverBorderColor` | string | `bgColor` / `textColor` / `borderColor` | Colores del panel del `MenuPopover` de opciones (y de su flecha). |
+| `topOptionsTriggerBgColor` / `topOptionsTriggerTextColor` / `topOptionsTriggerBorderColor` / `topOptionsTriggerHoverBgColor` / `topOptionsTriggerIconColor` | string | tokens del calendario | Colores del botón disparador `Filtros` (`--cp-top-opt-trigger-*`). |
+| `topOptionsBadgeBgColor` / `topOptionsBadgeTextColor` | string | derivado de `accentColor` | Colores del badge circular numérico dentro del botón `Filtros` (`--cp-top-opt-badge-*`). |
+| `topOptionsCountBgColor` / `topOptionsCountTextColor` / `topOptionsCountBorderColor` | string | `mutedBgColor` / `mutedColor` / `'transparent'` | Colores del `Chip` `N activos` en el encabezado del `MenuPopover`. |
+| `topOptionsTitleColor` | string | `mutedColor` (`#94a3b8`) | Color del título de la sección de opciones (`--cp-top-opt-title`). |
+| `topOptionsBgColor` | string | `'transparent'` | Fondo opcional del bloque de opciones (en `'inline'`) o fallback del `MenuPopover` (`--cp-top-opt-section-bg`). |
+| `topOptionsDividerColor` | string | `borderColor` (`#e2e8f0`) | Color de la línea divisoria inferior en modo `'inline'` (`--cp-top-opt-divider`). |
+| `topOptionBgColor` | string | `mutedBgColor` (`#f8fafc`) | Fondo de los chips de opciones en estado inactivo (`--cp-top-opt-bg`). |
+| `topOptionTextColor` | string | `textColor` (`#334155`) | Color de texto de los chips inactivos (`--cp-top-opt-text`). |
+| `topOptionBorderColor` | string | `borderColor` (`#e2e8f0`) | Color de borde de los chips inactivos (`--cp-top-opt-border`). |
+| `topOptionIconColor` | string | `mutedColor` (`#64748b`) | Color de ícono de los chips inactivos (`--cp-top-opt-icon`). |
+| `topOptionHoverBgColor` | string | `hoverColor` (`#f1f5f9`) | Fondo hover de los chips inactivos (`--cp-top-opt-hover-bg`). |
+| `topOptionHoverBorderColor` | string | `borderColor` (`#cbd5e1`) | Borde hover de los chips inactivos (`--cp-top-opt-hover-border`). |
+| `topOptionHoverTextColor` | string | `textColor` (`#0f172a`) | Color de texto hover de los chips inactivos (`--cp-top-opt-hover-text`). |
+| `topOptionActiveColor` | string | `accentColor` / `selectedColor` | Color semántico fallback para opciones activas cuando el ítem no define `option.color`. |
+| `topOptionActiveBgColor` | string | derivado de `option.color` | Fondo override para opciones activas (por defecto tinte suave derivado de `option.color`). |
+| `topOptionActiveTextColor` | string | `option.color` | Color de texto override para opciones activas. |
+| `topOptionActiveBorderColor` | string | derivado de `option.color` | Color de borde override para opciones activas. |
+| `topOptionActiveIconColor` | string | `topOptionActiveTextColor` / `option.color` | Color de ícono override para opciones activas. |
+| `topOptionsStyle` | object | — | Estilos inline adicionales para el contenedor de opciones. |
 
 **Ejemplos:**
 ```jsx
@@ -1005,7 +1045,35 @@ import CalendarPicker from '../CalendarPicker/index'; // export default
 />
 ```
 
+**Ejemplo (opciones superiores definidas por JSON schema):**
+```jsx
+const filterSchema = {
+  title: 'Filtrar por tipo de fecha',
+  selectionMode: 'multiple',
+  showCheckIcon: true,
+  options: [
+    { id: 'caducidad', label: 'Caducidad', icon: 'Hourglass', color: '#f59e0b', selected: true, action: 'filter:caducidad' },
+    { id: 'objetivo', label: 'Objetivo', icon: 'Target', color: '#60a5fa', selected: true, action: 'filter:objetivo' },
+    { id: 'recordatorio', label: 'Recordatorio', icon: 'Bell', color: '#c084fc', action: 'filter:recordatorio' },
+    { id: 'fecha_inicio', label: 'Fecha de inicio', icon: 'Calendar', color: '#34d399', action: 'filter:fecha_inicio' },
+    { id: 'creado', label: 'Creado', icon: 'Timer', color: '#94a3b8', action: 'filter:creado' },
+  ],
+};
+
+<CalendarPicker
+  name="dateFilter"
+  range
+  value={dateRange}
+  onChange={(e) => setDateRange(e.target.value)}
+  topOptions={filterSchema}
+  selectedTopOptions={selectedFilters}
+  onTopOptionsChange={(nextIds) => setSelectedFilters(nextIds)}
+  onTopOptionAction={(option, ctx) => console.log(option.action, ctx.selected)}
+/>
+```
+
 **Notas:**
+- `topOptions` reutiliza internamente `Chip` (y `ModalTooltip` cuando una opción incluye `tooltip`) y admite íconos declarativos en JSON: nombres de `react-icons` (`"LuHourglass"`, `"FiBell"`, `"FaClock"`), nombres cortos de Lucide en PascalCase o kebab-case (`"Hourglass"`, `"calendar-days"`), emojis (`"⏳"`), URLs seguras de imagen (`https://`, rutas relativas o `data:image/*` no-SVG) o componentes/nodos React. Los colores venidos en JSON se sanitizan antes de aplicarse y en modo `popover` el posicionamiento adaptativo se recalcula automáticamente al cambiar la altura del bloque superior.
 - En modo `range`, la selección soporta dos gestos, intercambiables: (1) click en el día de inicio → click en el día de fin (el panel queda abierto entre medio, permitiendo navegar de mes con las flechas sin perder el progreso), o (2) mousedown sobre el día de inicio + arrastrar + soltar sobre el día de fin (confirma al soltar, sin necesidad de un segundo click). Si el día de fin es anterior al de inicio, se reordenan automáticamente. Mientras se arrastra/pasa el mouse se previsualiza el rango con un resaltado tenue antes de confirmar.
 - `country`/`showHolidays`/`extraHolidays`/`showMoonPhases` funcionan en **ambas** variantes, pero se muestran distinto por el espacio disponible en cada una:
   - `variant="inline"` (celda rectangular grande): el nombre del feriado se ve como texto (truncado si no entra) y la fase lunar como un ícono de `react-icons/wi`, ambos dentro de la celda.
@@ -3913,11 +3981,23 @@ import MenuPopover from '../Material-UI/Components/MenuPopover/index'; // export
 | renderIcon | function | — | `(icon, className) => node`; renderiza el ícono de `item.icon`. |
 | onNavigate | function | — | Se llama con el `subItem` clickeado. |
 | isCollapsed | boolean | — | Si es `true`, oculta el texto del label y la flecha. |
-| children | node \| function | — | Contenido personalizado del menú; si es función, recibe `{ handleClose }` (render prop). |
-| trigger | node \| function | — | Disparador personalizado que reemplaza al botón por defecto; si es función, recibe `{ open, handleClick, handleClose, menuId, buttonId }`. |
+| children | node \| function | — | Contenido personalizado del menú; si es función, recibe `{ handleClose, selectedValues, activeCount }` (render prop). |
+| schema | `object \| Array` | — | Esquema JSON (o array de opciones) que renderiza nativamente dentro del popover un encabezado con título + `Chip` contador (`N activos`) y lista vertical en `ScrollBar` de `Chip`s interactivos con ícono, color, check (`✓`), tooltip (`ModalTooltip`) y acción. Acepta JSON config (`{ title, selectionMode, showCheckIcon, showCount, allowDeselect, options/items }`), JSON Schema estándar (`properties`, `oneOf`/`anyOf`/`items.oneOf`) o array directo de ítems `{ id/value/const, label/text/title, icon, endIcon, color, alwaysColored, bgColor, textColor, borderColor, iconColor, active*Color, hover*Color, selected/active/default, disabled, tooltip, action, onClick, closeOnClick, chipProps, payload }`. |
+| schemaTitle / selectionMode | string / `'multiple' \| 'single' \| 'action'` | `schema.title` / `'multiple'` | Título y modo de interacción para `schema` (`'multiple'`, `'single'` o `'action'`). |
+| selectedValues / defaultSelectedValues / onSelectionChange | `string[] \| string \| null` / idem / `function(next, meta)` | — / del schema / — | Estado controlado o no controlado de las opciones seleccionadas de `schema`. |
+| onOptionAction / schemaActionContext | `function(option, ctx)` / object | — / — | Callback invocado al clickear cualquier opción de `schema` (además de `option.onClick` y `option.action` si son funciones). `ctx` incluye `{ id, action, selected, selectedValues, close, event, ...schemaActionContext }`. |
+| showCheckIcon / checkIcon / showActiveCount / activeCountLabel | boolean / node \| comp / boolean / `string \| (n) => string` | `true` / `Check` / `true` / `N activos` | Check visual de selección y contador de opciones activas en el encabezado del `schema`. |
+| optionsMaxHeight / optionsColumns / searchable / searchPlaceholder / emptySearchText / searchProps | `number\|string` / `1\|2` / `bool\|'auto'\|number` / string / string / object | `280` / `1` / `false` / `'Buscar...'` / `'Sin resultados'` / — | Alto máximo del `ScrollBar` interno (reserva espacio del thumb automáticamente con 7+ ítems), grilla en 1 o 2 columnas y buscador opcional (`Search`) para listas largas de `schema`. |
+| chipSize / chipRadius / chipProps / scrollBarProps / schemaContainerStyle | — | `'medium'` / `'9px'` / — | Tamaño de chips y passthroughs para modo `schema`. |
+| Colores modo `schema` | string | — | `accentColor`, `titleColor`, `countBgColor`, `countTextColor`, `countBorderColor`, `optionBgColor`, `optionTextColor`, `optionBorderColor`, `optionIconColor`, `optionHoverBgColor`, `optionHoverBorderColor`, `optionHoverTextColor`, `optionActiveColor`, `optionActiveBgColor`, `optionActiveTextColor`, `optionActiveBorderColor`, `optionActiveIconColor`, `tooltipBgColor`, `tooltipTextColor`. |
+| trigger | node \| function | — | Disparador personalizado que reemplaza al botón por defecto; si es función, recibe `{ open, handleClick, handleClose, menuId, buttonId, selectedValues, activeCount }`. |
 | triggerProps | object | `{}` | Props adicionales que se mezclan en el botón disparador por defecto. |
 | open / anchorEl / onOpenChange | boolean / Element / function | — | Modo controlado con ancla externa (útil para menús contextuales por clic derecho sin envolver el disparador). |
-| showArrow | boolean | `false` | Dibuja una flecha direccional alineada dinámicamente al centro del elemento ancla (`bgColor` y `borderColor`). |
+| showArrow | boolean | `false` | Dibuja una flecha direccional alineada dinámicamente al centro del elemento ancla en cualquiera de las 4 direcciones (`top`, `bottom`, `left`, `right`) según el lado real donde se abre el popover (`bgColor` y `borderColor`). |
+| offset | `number \| { x?, y? }` | auto (`4px`/`10px` vertical, `6px`/`12px` horizontal) | Separación entre el ancla y el `Paper` del menú; cuando `anchorOrigin`/`transformOrigin` son laterales se aplica horizontalmente automáticamente. |
+| zIndex | number | — | `z-index` aplicado al `Menu` de MUI (útil para abrir `MenuPopover` sobre otros popovers/modales). |
+| borderRadius / minWidth / boxShadow | `string \| number` / `string \| number` / string | `'8px'` / `'200px'` / sombra por defecto | Personalización del `Paper` del menú sin escribir `menuProps.slotProps.paper.style`. |
+| disableAutoFocus | boolean | `false` | Desactiva `disableAutoFocus`, `disableEnforceFocus` y `disableAutoFocusItem` en el `Menu` de MUI (recomendado cuando `children` contiene controles interactivos custom como chips o botones). |
 | anchorOrigin / transformOrigin | object | `{ vertical: 'bottom', horizontal: 'right' }` / `{ vertical: 'top', horizontal: 'right' }` | Puntos de anclaje del `Menu` de MUI. |
 | menuProps | object | `{}` | Props passthrough reenviadas al `Menu` interno de MUI (`sx`, `slotProps`, etc.). |
 | onClose | function | — | Callback al cerrar el menú. |
@@ -4402,12 +4482,16 @@ import { NotificationsPanel } from 'anteriority-ui';
 | `onActionClick` / `formatTimestamp` | `function(action, item, event)` / `function(timestamp, rawItem)` | — / formateador ISO automático | Callback global para interceptar acciones de los ítems (ideal con `data` JSON y routers SPA) y formateador opcional para timestamps. |
 | `title` | string | `'Notificaciones'` (según `locale`) | Título del header (`Text`). |
 | `icon` / `showHeaderIcon` | node \| component / boolean | `undefined` / `Boolean(icon)` | Ícono opcional junto al título del header. |
+| `headerExtra` | `ReactNode \| function(ctx) => ReactNode` | — | Contenido libre inyectado en el lado derecho del header, antes de los botones `Marcar leído` y ajustes (ideal para un botón de actualizar o acción rápida). Si es función recibe `{ totalCount, unreadCount, visibleCount, expanded, isLoading, hasMore, onViewAll }`. |
+| `subHeader` | `ReactNode \| function(ctx) => ReactNode` | — | Barra secundaria opcional renderizada entre el header y la lista (ideal para filtros con `SegmentedControl`, buscador o botón de actualizar sin envolver el panel). Si es función recibe el mismo contexto que `headerExtra`. |
+| `footer` | `ReactNode \| function(ctx) => ReactNode` | — | Contenido libre para el pie del panel. Reemplaza el botón `viewAll` por defecto salvo que se pase `showViewAll={true}` explícitamente (en cuyo caso renderiza `viewAll` seguido de `footer`). Si es función recibe el mismo contexto que `renderFooter`. |
+| `renderFooter` | `function(ctx) => ReactNode` | — | Render-prop con control total del pie del panel; recibe `{ totalCount, unreadCount, visibleCount, expanded, isLoading, hasMore, onViewAll, defaultFooter }`, permitiendo reemplazar o componer junto al botón `defaultFooter`. Si devuelve `null`/`false`, oculta el contenedor de footer. |
 | `notifications` | array | `[]` | Lista de notificaciones. Cada item acepta: `{ id, category? \| badge?, badgeType?, badgeIcon?, badgeBgColor?, badgeTextColor?, badgeBorderColor?, title?, titleColor?, code?, codeBgColor?, codeTextColor?, codeBorderColor?, message?, markdown?, timestamp?, variant?, read?, dotColor?, readDotColor?, actionLabel?, actionColor?, onAction?, href?, openInNewTab?, actions?, onClick?, dismissible?, bgColor?, borderColor?, textColor? }`. `variant` (`'neutral'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'`) define el color del punto indicador, el `type` del `Barnner` y el color del enlace de acción. |
 | `maxVisible` | number | — | Cantidad máxima de notificaciones visibles antes de mostrar el botón inferior `Ver todas las notificaciones (N) →`. Al hacer clic sin `onViewAll`, expande todas las notificaciones dentro de `ScrollBar` y cambia a `Mostrar menos`. |
 | `totalCount` / `unreadCount` | number / number | `notifications.length` / calculado por `read === false` | Contadores opcionales (útil si el backend pagina). |
 | `expanded` / `defaultExpanded` / `onExpandedChange` | boolean / boolean / `function(bool)` | — / `false` / — | Control opcional del estado expandido al ver todas las notificaciones. |
 | `onViewAll` / `showViewAll` / `viewAllLabel` / `showLessLabel` | `function` / boolean / string \| `(n) => string` / string | — / auto / i18n / i18n | Acción y textos del botón inferior `Ver todas las notificaciones (N) →`. |
-| `onMarkAsRead` / `onMarkAllRead` / `allowMarkAsRead` | `function(id, item)` / `function()` / boolean | — / — / `false` | Habilita el botón `✓ Marcar leído` en cada item no leído y el botón `Marcar leído` del header. Con `allowMarkAsRead={true}` el panel gestiona el estado de lectura internamente sin requerir estado externo. |
+| `onMarkAsRead` / `onMarkAllRead` / `allowMarkAsRead` | `function(id, item)` / `function()` / boolean | — / — / `false` | Habilita el botón `✓ Marcar leído` en cada item no leído y el botón `Marcar leído` del header (que se deshabilita automáticamente cuando `unreadCount === 0`, incluso pasando `onMarkAllRead`; sobrescribible vía `markAllButtonProps={{ disabled }}`). Con `allowMarkAsRead={true}` el panel gestiona el estado de lectura internamente sin requerir estado externo. |
 | `showMarkAllRead` / `markAllReadLabel` / `markReadLabel` | boolean / string / string | auto / i18n / i18n | Visibilidad y textos de los botones de marcado como leído. |
 | `showUnreadBadge` / `unreadBadgeLabel` | boolean / string \| `(n) => string` | `true` / i18n (`'3 nuevas'`) | Muestra el `Chip` de contador junto al título cuando hay no leídas. |
 | `onSettingsClick` / `showSettings` / `settingsLabel` | `function` / boolean / string | — / `Boolean(onSettingsClick)` / i18n | Botón de configuración (`Settings` con `ToolTip`) en el header. |
@@ -4418,10 +4502,10 @@ import { NotificationsPanel } from 'anteriority-ui';
 | `isModal` / `onClose` | boolean / `function` | `false` / — | Renderiza el panel centrado dentro de un overlay modal (`createPortal`, cierre con click afuera o `Escape`). |
 | `isLoading` / `loadingType` / `loadingVariant` / `loadingProps` / `skeletonCount` | — | `false` / `'spinner'` / `'default'` / `{}` / `3` | Estado de carga con `Loading` o `Skeleton`. |
 | `locale` / `labels` | `'es'` \| `'en'` / object | `'es'` / `{}` | Idioma base y overrides de etiquetas (`title`, `markAllRead`, `markRead`, `settings`, `dismiss`, `viewAll`, `showLess`, `unreadBadge`, `emptyMessage`). |
-| Colores del panel y texto | string | — | `bgColor`, `borderColor`, `dividerColor`, `headerBgColor`, `footerBgColor`, `titleColor`, `itemTitleColor`, `textColor`, `mutedTextColor`, `iconColor`, `accentColor`, `itemBgColor`, `unreadBgColor`, `itemHoverBgColor`, `itemBorderColor`, `unreadDotColor`, `readDotColor`, `emptyIconColor`, `emptyTextColor`. |
+| Colores del panel y texto | string | — | `bgColor`, `borderColor`, `dividerColor`, `headerBgColor`, `subHeaderBgColor`, `subHeaderBorderColor`, `footerBgColor`, `footerBorderColor`, `titleColor`, `itemTitleColor`, `textColor`, `mutedTextColor`, `iconColor`, `accentColor`, `itemBgColor`, `unreadBgColor`, `itemHoverBgColor`, `itemBorderColor`, `unreadDotColor`, `readDotColor`, `emptyIconColor`, `emptyTextColor`. |
 | Colores de chips y botones | string | — | `chipBgColor`, `chipTextColor`, `chipBorderColor` (contador del header), `codeChipBgColor`, `codeChipTextColor`, `codeChipBorderColor` (código por ítem), `actionLinkColor`, `actionLinkHoverBgColor` (enlace con flecha), `actionButtonBgColor`, `actionButtonTextColor`, `actionButtonBorderColor`, `actionButtonHoverBgColor` (defaults compartidos para botones con borde), y overrides granulares por botón: `markAllBgColor`/`markAllTextColor`/`markAllBorderColor`/`markAllHoverBgColor`, `settingsBgColor`/`settingsIconColor`/`settingsBorderColor`/`settingsHoverBgColor`, `viewAllBgColor`/`viewAllTextColor`/`viewAllBorderColor`/`viewAllHoverBgColor`, `markReadTextColor`/`markReadHoverBgColor`, `dismissIconColor`/`dismissHoverBgColor`. |
 | Passthroughs a hijos | object | `{}` | `scrollBarProps` (`ScrollBar`), `unreadChipProps` (`Chip` del contador), `codeChipProps` (`Chip` de código), `bannerProps` (`Barnner` de categoría), `markAllButtonProps`, `settingsButtonProps`, `viewAllButtonProps` (`Button`). |
-| `className` / `style` | string / object | `''` / — | Clase y estilos adicionales en el contenedor del panel. |
+| `className` / `style` / `subHeaderStyle` / `footerStyle` | string / object | `''` / — | Clase y estilos adicionales en el contenedor del panel, barra `subHeader` y pie `footer`. |
 
 **Ejemplos:**
 ```jsx
@@ -4468,6 +4552,79 @@ function Example() {
 ```
 
 **Notas:** No persiste ni elimina notificaciones por su cuenta — es UI pura (ver regla de separación en `CLAUDE.md`). `onDismiss` solo informa el `id`; el array `notifications` sigue siendo responsabilidad de quien lo use. El contenedor interno aplica `overflow` vía `ScrollBar`, que oculta el track nativo del navegador y muestra un thumb delgado solo mientras se hace hover/scroll. Cada tarjeta es un `Callout` — para personalizar algo no cubierto por las props de `NotificationsPanel` (ej. `linkColor`, `markdownComponents`), usar `Callout` directamente en vez de este componente.
+
+---
+
+### OptionButton
+
+Botón seleccionable/de opción reutilizable de la librería, construido sobre **`Button`**, **`Text`** (`variant="inherit" truncate` con tooltip automático al truncarse) y **`ModalTooltip`**. Pensado para opciones de filtro, selectores tipo lista o pills con ícono, check visual (`✓`), color semántico activo y soporte de íconos declarativos (nombres cortos de Lucide, nombres de `react-icons`, emojis, URLs seguras de imagen o componentes/JSX). Es el componente usado internamente por `MenuPopover` (`schema`) y `CalendarPicker` (`topOptions`).
+
+**Import:**
+```jsx
+import { OptionButton } from 'anteriority-ui';
+// o subpath:
+import OptionButton, { OPTION_BUTTON_SIZES, OPTION_BUTTON_ALIGNS } from 'anteriority-ui/screens/components/OptionButton';
+```
+
+**Uso básico:**
+```jsx
+<OptionButton
+  label="Caducidad"
+  icon="Hourglass"
+  color="#f59e0b"
+  selected={isActive}
+  fullWidth
+  onClick={() => setIsActive((v) => !v)}
+/>
+```
+
+**Props:**
+
+| Prop | Tipo | Default | Descripción |
+|---|---|---|---|
+| `label` / `children` | node | — | Texto visible renderizado mediante `Text` (`variant="inherit"`). |
+| `icon` / `showIcon` / `endIcon` / `iconSize` | `string \| Component \| ReactNode` / boolean / idem / number | — / `true` / — / según `size` | Ícono principal y opcional al final. Acepta nombre corto de Lucide (`'Hourglass'`, `'calendar-days'`), nombre de `react-icons` (`'LuHourglass'`, `'FiBell'`), emoji, URL segura de imagen o componente/elemento React. |
+| `selected` | boolean | `false` | Activa el estado seleccionado: aplica la paleta derivada de `color`/`accentColor` y muestra el check (`✓`) si `showCheckIcon` es `true`. |
+| `showCheckIcon` / `checkIcon` / `checkIconSize` | boolean / `Component \| ReactNode` / number | `true` / `Check` / según `size` | Controla y personaliza el ícono de check mostrado delante del ícono cuando `selected` es `true`. |
+| `alwaysColored` | boolean | `false` | Aplica la paleta de `color` incluso cuando `selected` es `false` (útil para accesos rápidos o botones de acción). |
+| `size` | `'small' \| 'medium' \| 'large'` | `'medium'` | Tamaño del botón, tipografía, padding e íconos (`OptionButton.SIZES`). |
+| `radius` | `string \| number` | `'9px'` | Radio de borde del botón. |
+| `fullWidth` | boolean | `false` | Ocupa el 100% del ancho disponible (alinea a la izquierda por defecto). |
+| `align` | `'left' \| 'center'` | `'left'` si `fullWidth`, `'center'` si no | Alineación horizontal del contenido (`OptionButton.ALIGNS`). |
+| `truncate` / `truncateTooltip` | boolean / boolean | `true` / `true` | Trunca el texto con puntos suspensivos (`...`) vía `Text` y muestra el texto completo en `ModalTooltip` al hacer hover cuando se recorta (si no se pasó un `tooltip` explícito). |
+| `disabled` / `onClick` / `ariaLabel` | boolean / function / string | `false` / — / — | Estado deshabilitado, handler de clic y etiqueta accesible. |
+| `tooltip` / `tooltipPosition` / `tooltipBgColor` / `tooltipTextColor` / `tooltipProps` | string / string / string / string / object | — / `'top'` / — | Tooltip explícito con `ModalTooltip`. |
+| `color` / `accentColor` | string | `'#6366f1'` | Color semántico principal usado en estado activo (`selected` o `alwaysColored`) para derivar fondo suave, borde, texto e íconos. |
+| `bgColor` / `textColor` / `iconColor` / `borderColor` / `hoverBgColor` / `hoverBorderColor` / `hoverTextColor` | string | tokens `--opt-btn-*` | Colores del estado inactivo y hover. |
+| `activeBgColor` / `activeTextColor` / `activeIconColor` / `activeBorderColor` / `activeHoverBgColor` / `activeHoverBorderColor` | string | derivados de `color` | Overrides granulares de colores en estado activo. |
+| `buttonProps` / `textProps` | object | `{}` | Passthroughs reenviados a los componentes internos `Button` y `Text`. |
+| `className` / `style` | string / object | `''` / — | Clase CSS y estilos `sx` adicionales aplicados al `Button`. |
+
+**Ejemplos:**
+```jsx
+// Lista vertical de filtros en tema oscuro
+<OptionButton
+  label="Objetivo"
+  icon="Target"
+  color="#60a5fa"
+  selected
+  fullWidth
+  bgColor="#161b26"
+  borderColor="#2a3345"
+  textColor="#cbd5e1"
+  onClick={handleToggle}
+/>
+
+// Acción coloreada sin check
+<OptionButton
+  label="Hoy"
+  icon="Sparkles"
+  color="#2563eb"
+  alwaysColored
+  showCheckIcon={false}
+  onClick={goToday}
+/>
+```
 
 ---
 
@@ -6159,9 +6316,14 @@ import Text from '../Text'; // export default (index.jsx)
 | Prop | Tipo | Default | Descripción |
 |---|---|---|---|
 | `children` | node | — | Contenido del texto. Solo se usa como texto plano (string) en las animaciones `typing` y `letter-fade-in`/`letter-fade-out`; con cualquier otro `animate` (o sin animación) puede ser cualquier `node`. |
-| `variant` | `'h1' \| 'h2' \| 'h3' \| 'body' \| 'caption'` | `'body'` | Define el tag HTML (`h1`/`h2`/`h3`/`p`/`span`) y el tamaño/peso de fuente |
-| `color` | string | — | Color del texto (`--text-color`; default `#0f172a`, `#64748b` en `caption`) |
+| `variant` | `'h1' \| 'h2' \| 'h3' \| 'body' \| 'caption' \| 'inherit'` | `'body'` | Define el tag HTML (`h1`/`h2`/`h3`/`p`/`span`) y el tamaño/peso de fuente. `'inherit'` hereda tipografía, peso, tamaño y color del elemento padre (ideal dentro de `Chip`, `Button`, badges). |
+| `color` | string | — | Color del texto (`--text-color`; default `#0f172a`, `#64748b` en `caption`, `inherit` en `inherit`) |
 | `align` | `'left' \| 'center' \| 'right'` | `'left'` | Alineación del texto (`text-align`) |
+| `truncate` | boolean | `false` | Trunca el texto en una sola línea con puntos suspensivos (`...`) usando `text-overflow: ellipsis` y `white-space: nowrap`. |
+| `maxLines` | number | — | Trunca el texto en `N` líneas con puntos suspensivos (`-webkit-line-clamp`). Si es `1`, equivale a `truncate`. |
+| `noWrap` | boolean | `false` | Evita saltos de línea (`white-space: nowrap`) sin cortar con puntos suspensivos. |
+| `tooltip` | `boolean \| string` | `false` | Con `true`, muestra el texto completo en un `ModalTooltip` al pasar el mouse/enfocar **solo cuando el texto realmente se trunca**; si se pasa un string, muestra siempre ese tooltip. |
+| `tooltipPosition` / `tooltipBgColor` / `tooltipTextColor` / `tooltipProps` | `'auto'\|'top'\|'bottom'\|'left'\|'right'` / string / string / object | `'auto'` / — | Posición, colores y passthrough del `ModalTooltip` interno cuando `tooltip` está activo. |
 | `className` | string | `''` | Clase CSS adicional |
 | `style` | object | — | Estilos inline adicionales, mergeados con los internos |
 | `icon` | string | — | Ícono (nombre de react-icons, ej. `'SiReact'`) o emoji (`'🚀'`) junto al texto — acepta directo el `value` de `EmojiPicker` (se renderiza con [DynamicIcon](#dynamicicon)) |

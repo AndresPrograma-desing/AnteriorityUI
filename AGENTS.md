@@ -22,10 +22,24 @@ como inexistente.
 - Preservar cambios existentes y editar solo el alcance solicitado.
 - Usar `apply_patch` para editar archivos.
 - Mantener componentes visuales reutilizables y configurables por props.
+- Separar constantes fijas en `constants.js` (`export const` en `MAYÚSCULAS`) y
+  lógica pura en `utils.js` (normalización, sanitización, cálculos, resolución
+  de temas/estilos) dentro de la propia carpeta de cada componente y
+  subcomponente (`screens/components/<Nombre>/` o `components/<SubNombre>/`),
+  manteniendo `index.jsx` enfocado en estado y render.
 - Los colores visibles deben seguir la convención `bgColor`, `textColor`,
   `iconColor`, `borderColor`, `accentColor` o un nombre específico del rol.
 - Usar `ScrollBar` para scroll visible; no introducir barras nativas sin una
   razón documentada.
+- **Regla estricta de texto (`Text`)**: todo texto visible en componentes de UI
+  (títulos, etiquetas, párrafos, contadores, estados vacíos y textos truncados
+  con `...`) debe renderizarse usando el componente `Text`
+  (`screens/components/Text/index`), aprovechando sus props `truncate`,
+  `maxLines`, `noWrap`, `tooltip` y `variant="inherit"` (cuando deba heredar
+  tipografía y color del padre, ej. dentro de `Chip` o `Button`). Solo se
+  permiten tags HTML planos (`<span>`/`<p>`/`<div>`) en excepciones técnicas
+  donde `Text` no sea viable (inputs nativos, `<textarea>`, `contentEditable`,
+  SVG o librerías externas que exijan string).
 - Los imports internos relativos no llevan extensión.
 - Si se agrega un componente público, actualizar `index.js`, su story y la
   documentación correspondiente.

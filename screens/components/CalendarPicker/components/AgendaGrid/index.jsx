@@ -82,6 +82,7 @@ const AgendaGrid = ({
   segmentedActiveTextColor,
   segmentedRippleColor,
   segmentedControlProps,
+  headerAction,
   className = '',
   style,
 }) => {
@@ -120,6 +121,7 @@ const AgendaGrid = ({
         </div>
 
         <div className={styles.navigation}>
+          {headerAction}
           <SegmentedControl
             size="small"
             ariaLabel={`${labels.month} / ${labels.year}`}

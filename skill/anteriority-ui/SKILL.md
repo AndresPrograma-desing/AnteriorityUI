@@ -115,6 +115,7 @@ Nombres exactos del barrel.
 
 **Botones y acciones**
 - `Button` — botón del sistema: `variant`, `size`, `loading`, `circle`, `icon`, tooltip integrado.
+- `OptionButton` — botón seleccionable/de opción construido sobre `Button` y `Text`, con ícono declarativo (Lucide/`react-icons`/emoji/imagen/JSX), check visual (`✓`), color semántico activo, truncamiento con `...` + tooltip automático y tematización completa por props (usado internamente por `MenuPopover` y `CalendarPicker`).
 - `SegmentedControl` — selector segmentado tipo pastilla (`radiogroup` accesible) para alternar entre opciones (vistas, unidades de tiempo, filtros rápidos), con íconos, tamaños y colores por prop.
 - `PlaceholderButton` — campo (numérico/texto/multilínea) + botón de guardado con estados.
 - `KeyboardShortcut` — asigna un atajo global a cualquier `children` sin agregar markup.

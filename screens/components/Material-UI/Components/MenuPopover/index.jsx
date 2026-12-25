@@ -1,10 +1,37 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import { ChevronRight } from 'lucide-react';
 import Button from '../../../Button';
-
-const ARROW_MIN_EDGE = 18;
+import ScrollBar from '../../../ScrollBar/index';
+import { SchemaOptionsList } from './components/index';
+import {
+  ARROW_PLACEMENTS,
+  DEFAULT_ANCHOR_ORIGIN,
+  DEFAULT_BG_COLOR,
+  DEFAULT_BORDER_COLOR,
+  DEFAULT_BORDER_RADIUS,
+  DEFAULT_SCHEMA_BORDER_RADIUS,
+  DEFAULT_BOX_SHADOW,
+  DEFAULT_DANGER_COLOR,
+  DEFAULT_MIN_WIDTH,
+  DEFAULT_SCHEMA_MIN_WIDTH,
+  DEFAULT_SCHEMA_MAX_WIDTH,
+  DEFAULT_SCHEMA_MAX_HEIGHT,
+  DEFAULT_TEXT_COLOR,
+  DEFAULT_TRANSFORM_ORIGIN,
+  SCHEMA_OPTION_SELECTION_MODES,
+} from './constants';
+import {
+  buildMenuArrowStyle,
+  computeMenuArrowPosition,
+  resolvePaperOffsetMargins,
+  toCssDimension,
+  normalizeOptionsSchema,
+  resolveInitialSchemaSelection,
+  getSelectedSchemaOptionSet,
+  resolveNextSchemaSelection,
+} from './utils';
 
 export default function MenuPopover({
   item,
@@ -13,34 +40,137 @@ export default function MenuPopover({
   onNavigate,
   isCollapsed,
   children,
+  schema,
+  schemaTitle,
+  selectionMode,
+  selectedValues,
+  defaultSelectedValues,
+  onSelectionChange,
+  onOptionAction,
+  showCheckIcon,
+  checkIcon,
+  showActiveCount,
+  activeCountLabel,
+  optionsMaxHeight = DEFAULT_SCHEMA_MAX_HEIGHT,
+  optionsColumns,
+  searchable,
+  searchPlaceholder,
+  emptySearchText,
+  searchProps,
+  chipSize,
+  chipRadius,
+  chipProps,
+  optionButtonProps,
+  scrollBarProps,
+  schemaContainerStyle,
+  schemaActionContext,
+  disabled = false,
   trigger,
   triggerProps = {},
   open: openProp,
   anchorEl: anchorElProp,
   onOpenChange,
   showArrow = false,
-  anchorOrigin = {
-    vertical: 'bottom',
-    horizontal: 'right',
-  },
-  transformOrigin = {
-    vertical: 'top',
-    horizontal: 'right',
-  },
+  offset,
+  zIndex,
+  borderRadius,
+  minWidth,
+  boxShadow = DEFAULT_BOX_SHADOW,
+  disableAutoFocus,
+  anchorOrigin = DEFAULT_ANCHOR_ORIGIN,
+  transformOrigin = DEFAULT_TRANSFORM_ORIGIN,
   menuProps = {},
   onClose: onCloseProp,
-  bgColor = '#ffffffff',
-  textColor = '#000000ff',
-  borderColor = 'rgba(0, 0, 0, 0.08)',
-  dangerColor = '#ef4444',
+  bgColor = DEFAULT_BG_COLOR,
+  textColor = DEFAULT_TEXT_COLOR,
+  borderColor = DEFAULT_BORDER_COLOR,
+  dangerColor = DEFAULT_DANGER_COLOR,
+  accentColor,
+  titleColor,
+  countBgColor,
+  countTextColor,
+  countBorderColor,
+  optionBgColor,
+  optionTextColor,
+  optionBorderColor,
+  optionIconColor,
+  optionHoverBgColor,
+  optionHoverBorderColor,
+  optionHoverTextColor,
+  optionActiveColor,
+  optionActiveBgColor,
+  optionActiveTextColor,
+  optionActiveBorderColor,
+  optionActiveIconColor,
+  tooltipBgColor,
+  tooltipTextColor,
   className = '',
   style,
 }) {
   const [internalOpen, setInternalOpen] = useState(false);
-  const [arrowState, setArrowState] = useState({ left: 28, placement: 'top', ready: false });
+  const [arrowState, setArrowState] = useState({
+    offset: 28,
+    placement: ARROW_PLACEMENTS.TOP,
+    ready: false,
+  });
   const anchorRef = useRef(null);
   const paperRef = useRef(null);
   const menuActionRef = useRef(null);
+
+  const normalizedSchema = useMemo(
+    () =>
+      normalizeOptionsSchema(schema, {
+        title: schemaTitle,
+        selectionMode,
+        showCheckIcon,
+        showCount: showActiveCount,
+        searchable,
+        searchPlaceholder,
+        emptySearchText,
+        columns: optionsColumns,
+      }),
+    [
+      schema,
+      schemaTitle,
+      selectionMode,
+      showCheckIcon,
+      showActiveCount,
+      searchable,
+      searchPlaceholder,
+      emptySearchText,
+      optionsColumns,
+    ]
+  );
+
+  const hasSchemaOptions = Boolean(normalizedSchema && normalizedSchema.options.length > 0);
+  const isSelectionControlled = selectedValues !== undefined;
+  const hasInteractedSelectionRef = useRef(false);
+  const [uncontrolledSelection, setUncontrolledSelection] = useState(() =>
+    resolveInitialSchemaSelection(normalizedSchema, defaultSelectedValues)
+  );
+
+  useEffect(() => {
+    if (isSelectionControlled || hasInteractedSelectionRef.current) return;
+    setUncontrolledSelection(
+      resolveInitialSchemaSelection(normalizedSchema, defaultSelectedValues)
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSelectionControlled, schema]);
+
+  const activeSelection = isSelectionControlled ? selectedValues : uncontrolledSelection;
+  const selectedIdSet = useMemo(
+    () => getSelectedSchemaOptionSet(activeSelection, normalizedSchema?.selectionMode),
+    [activeSelection, normalizedSchema?.selectionMode]
+  );
+
+  const isSchemaSelectable = Boolean(
+    hasSchemaOptions &&
+      (normalizedSchema.selectionMode === SCHEMA_OPTION_SELECTION_MODES.MULTIPLE ||
+        normalizedSchema.selectionMode === SCHEMA_OPTION_SELECTION_MODES.SINGLE)
+  );
+  const activeCount = isSchemaSelectable
+    ? normalizedSchema.options.filter((opt) => selectedIdSet.has(opt.id)).length
+    : 0;
 
   const isControlled = openProp !== undefined;
   const open = isControlled ? Boolean(openProp) : internalOpen;
@@ -53,6 +183,7 @@ export default function MenuPopover({
   };
 
   const handleClick = () => {
+    if (disabled) return;
     setOpenState(!open);
   };
 
@@ -63,7 +194,8 @@ export default function MenuPopover({
 
   // Si el disparador se mueve mientras el menú está abierto (ej. aparecen chips arriba
   // de una tabla o cambia el ancho de las columnas al filtrar), reposicionamos el Menu
-  // automáticamente contra el elemento ancla y, si `showArrow` está activo, alineamos la flecha.
+  // automáticamente contra el elemento ancla y, si `showArrow` está activo, alineamos
+  // la flecha en cualquiera de los 4 lados (top, bottom, left, right).
   useEffect(() => {
     if (!open || !resolvedAnchorEl) {
       if (showArrow) {
@@ -74,29 +206,23 @@ export default function MenuPopover({
 
     const el = resolvedAnchorEl;
     let lastRect = el.getBoundingClientRect();
-    let lastArrowLeft = null;
+    let lastArrowOffset = null;
     let lastPlacement = null;
     let rafId = 0;
 
     const syncArrow = (anchorRect) => {
       if (!showArrow || !paperRef.current) return;
       const paperRect = paperRef.current.getBoundingClientRect();
-      if (!paperRect.width || !paperRect.height) return;
-      const isAbove = paperRect.bottom <= anchorRect.top + 4;
-      const placement = isAbove ? 'bottom' : 'top';
-      const rawLeft = anchorRect.left + anchorRect.width / 2 - paperRect.left;
-      const clampedLeft = Math.max(
-        ARROW_MIN_EDGE,
-        Math.min(rawLeft, paperRect.width - ARROW_MIN_EDGE)
-      );
+      const computed = computeMenuArrowPosition(anchorRect, paperRect);
+      if (!computed) return;
       if (
-        lastArrowLeft === null ||
-        Math.abs(clampedLeft - lastArrowLeft) > 0.5 ||
-        placement !== lastPlacement
+        lastArrowOffset === null ||
+        Math.abs(computed.offset - lastArrowOffset) > 0.5 ||
+        computed.placement !== lastPlacement
       ) {
-        lastArrowLeft = clampedLeft;
-        lastPlacement = placement;
-        setArrowState({ left: clampedLeft, placement, ready: true });
+        lastArrowOffset = computed.offset;
+        lastPlacement = computed.placement;
+        setArrowState({ offset: computed.offset, placement: computed.placement, ready: true });
       }
     };
 
@@ -126,10 +252,91 @@ export default function MenuPopover({
     }
   };
 
-  const itemLabel = item?.label ?? 'menu';
+  const handleSchemaOptionSelect = (option, event) => {
+    if (disabled || option.disabled || !normalizedSchema) return;
+
+    const mode = normalizedSchema.selectionMode;
+    let nextSelected = activeSelection;
+    let isNowSelected = false;
+
+    if (
+      mode === SCHEMA_OPTION_SELECTION_MODES.MULTIPLE ||
+      mode === SCHEMA_OPTION_SELECTION_MODES.SINGLE
+    ) {
+      const result = resolveNextSchemaSelection({
+        currentSelection: activeSelection,
+        optionId: option.id,
+        selectionMode: mode,
+        allowDeselect: normalizedSchema.allowDeselect,
+      });
+      nextSelected = result.nextSelection;
+      isNowSelected = result.isSelected;
+
+      if (!isSelectionControlled) {
+        hasInteractedSelectionRef.current = true;
+        setUncontrolledSelection(nextSelected);
+      }
+
+      const selectedIdsArray = Array.isArray(nextSelected)
+        ? nextSelected
+        : (nextSelected !== null && nextSelected !== undefined && nextSelected !== ''
+          ? [nextSelected]
+          : []);
+      const selectedOptionsList = normalizedSchema.options.filter((opt) =>
+        selectedIdsArray.includes(opt.id)
+      );
+
+      onSelectionChange?.(nextSelected, {
+        option,
+        id: option.id,
+        action: option.action,
+        selected: isNowSelected,
+        selectedValues: selectedIdsArray,
+        selectedOptions: selectedOptionsList,
+        event,
+      });
+    }
+
+    const selectedIdsArray = Array.isArray(nextSelected)
+      ? nextSelected
+      : (nextSelected !== null && nextSelected !== undefined && nextSelected !== ''
+        ? [nextSelected]
+        : []);
+
+    const actionContext = {
+      ...(schemaActionContext || {}),
+      id: option.id,
+      action: option.action,
+      selected: isNowSelected,
+      selectedValues: selectedIdsArray,
+      close: () => handleClose(event, 'optionClick'),
+      event,
+    };
+
+    if (typeof option.onClick === 'function') {
+      option.onClick(option, actionContext);
+    }
+    if (typeof option.action === 'function') {
+      option.action(option, actionContext);
+    }
+    onOptionAction?.(option, actionContext);
+
+    if (option.closeOnClick) {
+      handleClose(event, 'optionClick');
+    }
+  };
+
+  const itemLabel = item?.label ?? normalizedSchema?.title ?? 'menu';
   const menuId = `menu-${itemLabel}`;
   const buttonId = `menu-button-${itemLabel}`;
   const hasCustomTrigger = trigger !== undefined && trigger !== null;
+
+  const resolvedBorderRadius =
+    borderRadius ?? (hasSchemaOptions ? DEFAULT_SCHEMA_BORDER_RADIUS : DEFAULT_BORDER_RADIUS);
+  const resolvedMinWidth =
+    minWidth ?? (hasSchemaOptions ? DEFAULT_SCHEMA_MIN_WIDTH : DEFAULT_MIN_WIDTH);
+  const resolvedDisableAutoFocus =
+    disableAutoFocus !== undefined ? Boolean(disableAutoFocus) : hasSchemaOptions;
 
   const userPaperRef = menuProps.slotProps?.paper?.ref;
   const assignPaperRef = (node) => {
@@ -140,29 +347,28 @@ export default function MenuPopover({
 
   const arrowStyle =
     showArrow && arrowState.ready
-      ? {
-          position: 'absolute',
-          width: '10px',
-          height: '10px',
-          boxSizing: 'border-box',
-          backgroundColor: bgColor,
-          left: `${arrowState.left}px`,
-          marginLeft: '-5px',
-          transform: 'rotate(45deg)',
-          pointerEvents: 'none',
-          ...(arrowState.placement === 'bottom'
-            ? {
-                bottom: '-5.5px',
-                borderRight: `1px solid ${borderColor}`,
-                borderBottom: `1px solid ${borderColor}`,
-              }
-            : {
-                top: '-5.5px',
-                borderTop: `1px solid ${borderColor}`,
-                borderLeft: `1px solid ${borderColor}`,
-              }),
-        }
+      ? buildMenuArrowStyle({
+          placement: arrowState.placement,
+          offset: arrowState.offset,
+          bgColor,
+          borderColor,
+        })
       : null;
+
+  const paperOffsets = resolvePaperOffsetMargins({
+    anchorOrigin,
+    transformOrigin,
+    showArrow,
+    offset,
+  });
+
+  const mergedMenuSx =
+    zIndex !== undefined || menuProps.sx
+      ? {
+          ...(zIndex !== undefined ? { zIndex } : {}),
+          ...(menuProps.sx || {}),
+        }
+      : undefined;
 
   const menuElement = (
     <Menu
@@ -174,11 +380,19 @@ export default function MenuPopover({
       onClose={handleClose}
       anchorOrigin={anchorOrigin}
       transformOrigin={transformOrigin}
+      {...(resolvedDisableAutoFocus
+        ? {
+            disableAutoFocus: true,
+            disableEnforceFocus: true,
+            disableAutoFocusItem: true,
+          }
+        : {})}
       {...menuProps}
+      {...(mergedMenuSx ? { sx: mergedMenuSx } : {})}
       slotProps={{
         ...(menuProps.slotProps || {}),
         list: {
-          ...(showArrow ? { disablePadding: true } : {}),
+          ...(showArrow || hasSchemaOptions ? { disablePadding: true } : {}),
           ...(menuProps.slotProps?.list || {}),
         },
         paper: {
@@ -187,10 +401,16 @@ export default function MenuPopover({
           style: {
             backgroundColor: bgColor,
             color: textColor,
-            borderRadius: '8px',
-            marginTop: showArrow ? '10px' : '4px',
-            boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
-            minWidth: '200px',
+            borderRadius: toCssDimension(resolvedBorderRadius),
+            ...paperOffsets,
+            boxShadow,
+            minWidth: toCssDimension(resolvedMinWidth),
+            ...(hasSchemaOptions
+              ? {
+                  width: 'max-content',
+                  maxWidth: DEFAULT_SCHEMA_MAX_WIDTH,
+                }
+              : {}),
             border: `1px solid ${borderColor}`,
             ...(showArrow ? { overflow: 'visible' } : {}),
             ...(menuProps.slotProps?.paper?.style || {}),
@@ -200,29 +420,74 @@ export default function MenuPopover({
     >
       {arrowStyle && <span aria-hidden="true" style={arrowStyle} />}
       {children ? (
-        typeof children === 'function' ? children({ handleClose }) : children
+        typeof children === 'function' ? children({ handleClose, selectedValues: activeSelection, activeCount }) : children
+      ) : hasSchemaOptions ? (
+        <SchemaOptionsList
+          schema={normalizedSchema}
+          selectedIds={selectedIdSet}
+          onSelectOption={handleSchemaOptionSelect}
+          disabled={disabled}
+          checkIcon={checkIcon}
+          activeCountLabel={activeCountLabel}
+          chipSize={chipSize}
+          chipRadius={chipRadius}
+          chipProps={chipProps}
+          optionButtonProps={optionButtonProps}
+          maxHeight={optionsMaxHeight}
+          scrollBarProps={scrollBarProps}
+          searchProps={searchProps}
+          accentColor={accentColor}
+          titleColor={titleColor}
+          countBgColor={countBgColor}
+          countTextColor={countTextColor}
+          countBorderColor={countBorderColor}
+          optionBgColor={optionBgColor}
+          optionTextColor={optionTextColor}
+          optionBorderColor={optionBorderColor}
+          optionIconColor={optionIconColor}
+          optionHoverBgColor={optionHoverBgColor}
+          optionHoverBorderColor={optionHoverBorderColor}
+          optionHoverTextColor={optionHoverTextColor}
+          optionActiveColor={optionActiveColor}
+          optionActiveBgColor={optionActiveBgColor}
+          optionActiveTextColor={optionActiveTextColor}
+          optionActiveBorderColor={optionActiveBorderColor}
+          optionActiveIconColor={optionActiveIconColor}
+          tooltipBgColor={tooltipBgColor}
+          tooltipTextColor={tooltipTextColor}
+          style={schemaContainerStyle}
+        />
       ) : (
-        item?.subItems && item.subItems.map((subIt) => {
-          const isDanger = subIt.isDanger || subIt.label?.toLowerCase().includes('eliminar') || subIt.label?.toLowerCase().includes('cancelar');
-          return (
-            <MenuItem
-              key={subIt.label}
-              onClick={() => handleItemClick(subIt)}
-              sx={{
-                fontSize: '0.9rem',
-                py: 1.25,
-                px: 2,
-                color: isDanger ? `${dangerColor} !important` : textColor,
-                fontWeight: isDanger ? 500 : 400,
-                '&:hover': {
-                  backgroundColor: isDanger ? 'rgba(239, 68, 68, 0.08)' : '#b3b3b44b'
-                }
-              }}
-            >
-              {subIt.label}
-            </MenuItem>
-          );
-        })
+        item?.subItems && (
+          <ScrollBar
+            vertical
+            horizontal={false}
+            maxHeight={optionsMaxHeight}
+            {...scrollBarProps}
+          >
+            {item.subItems.map((subIt) => {
+              const isDanger = subIt.isDanger || subIt.label?.toLowerCase().includes('eliminar') || subIt.label?.toLowerCase().includes('cancelar');
+              return (
+                <MenuItem
+                  key={subIt.label}
+                  onClick={() => handleItemClick(subIt)}
+                  sx={{
+                    fontSize: '0.9rem',
+                    py: 1.25,
+                    px: 2,
+                    color: isDanger ? `${dangerColor} !important` : textColor,
+                    fontWeight: isDanger ? 500 : 400,
+                    '&:hover': {
+                      backgroundColor: isDanger ? 'rgba(239, 68, 68, 0.08)' : '#b3b3b44b'
+                    }
+                  }}
+                >
+                  {subIt.label}
+                </MenuItem>
+              );
+            })}
+          </ScrollBar>
+        )
       )}
     </Menu>
   );
@@ -239,7 +504,15 @@ export default function MenuPopover({
     >
       {hasCustomTrigger ? (
         typeof trigger === 'function' ? (
-          trigger({ open, handleClick, handleClose, menuId, buttonId })
+          trigger({
+            open,
+            handleClick,
+            handleClose,
+            menuId,
+            buttonId,
+            selectedValues: activeSelection,
+            activeCount,
+          })
         ) : (
           <span
             id={buttonId}

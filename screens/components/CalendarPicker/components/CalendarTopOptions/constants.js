@@ -1,0 +1,30 @@
+export {
+  SCHEMA_OPTION_SELECTION_MODES as TOP_OPTIONS_SELECTION_MODES,
+  DEFAULT_SCHEMA_SELECTION_MODE as DEFAULT_TOP_OPTIONS_SELECTION_MODE,
+  DEFAULT_SCHEMA_MAX_HEIGHT as DEFAULT_TOP_OPTIONS_POPOVER_MAX_HEIGHT,
+} from '../../../Material-UI/Components/MenuPopover/constants';
+
+export const TOP_OPTIONS_DISPLAY_MODES = {
+  POPOVER: 'popover',
+  INLINE: 'inline',
+};
+
+export const DEFAULT_TOP_OPTIONS_DISPLAY_MODE = TOP_OPTIONS_DISPLAY_MODES.POPOVER;
+export const DEFAULT_TOP_OPTIONS_TRIGGER_LABEL = 'Filtros';
+export const DEFAULT_TOP_OPTIONS_TRIGGER_ICON_SIZE = 14;
+export const DEFAULT_TOP_OPTIONS_POPOVER_WIDTH = 296;
+export const DEFAULT_TOP_OPTIONS_POPOVER_MAX_WIDTH = 'min(360px, calc(100vw - 24px))';
+export const DEFAULT_TOP_OPTIONS_POPOVER_RADIUS = '14px';
+export const DEFAULT_TOP_OPTIONS_POPOVER_OFFSET = 26;
+export const DEFAULT_TOP_OPTIONS_POPOVER_Z_OFFSET = 100;
+export const TOP_OPTIONS_POPOVER_DATA_ATTR = 'data-calendar-top-options-popover';
+
+export const DEFAULT_TOP_OPTIONS_ANCHOR_ORIGIN = {
+  vertical: 'top',
+  horizontal: 'right',
+};
+
+export const DEFAULT_TOP_OPTIONS_TRANSFORM_ORIGIN = {
+  vertical: 'top',
+  horizontal: 'left',
+};

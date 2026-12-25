@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import styles from './index.module.css';
 import {
   VARIANT_TAGS,
@@ -7,33 +7,32 @@ import {
   DEFAULT_ICON_SIZE,
   DEFAULT_ICON_GAP,
   DEFAULT_ICON_POSITION,
-} from './constants.js';
+  DEFAULT_TOOLTIP_POSITION,
+} from './constants';
+import {
+  toUnits,
+  resolveTruncationMode,
+  isElementOverflowing,
+} from './utils';
 import DynamicIcon from '../DynamicIcon/index';
-import { splitIconTokens } from '../../../common/icons/iconTokens.js';
+import ModalTooltip from '../ModalTooltip/ModalTooltip';
 
 // MarkdownContent (react-markdown, remark-gfm, mermaid) se carga solo cuando se usa `markdown`.
 const MarkdownContent = React.lazy(() => import('../MarkdownContent/index'));
-
-// Divide en grafemas (un emoji con modificadores/ZWJ cuenta como UNA letra) para las
-// animaciones letra por letra; sin Intl.Segmenter cae a code points.
-const segmentGraphemes = (text) => {
-  if (typeof Intl !== 'undefined' && Intl.Segmenter) {
-    return Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text), (s) => s.segment);
-  }
-  return Array.from(text);
-};
-
-// Unidades animables del texto: cada carácter/emoji y cada {icon:...} cuentan como una.
-const toUnits = (text) =>
-  splitIconTokens(text).flatMap((part) =>
-    part.icon ? [{ icon: part.icon, color: part.color }] : segmentGraphemes(part.text).map((char) => ({ char }))
-  );
 
 export default function Text({
   children,
   variant = DEFAULT_VARIANT,
   color,
   align = DEFAULT_ALIGN,
+  truncate = false,
+  maxLines,
+  noWrap = false,
+  tooltip = false,
+  tooltipPosition = DEFAULT_TOOLTIP_POSITION,
+  tooltipBgColor,
+  tooltipTextColor,
+  tooltipProps,
   className = '',
   style,
   // Ícono (nombre de react-icons) o emoji, ej. el valor que devuelve EmojiPicker
@@ -54,6 +53,9 @@ export default function Text({
   const isMarkdown = markdown && typeof children === 'string';
   const Tag = isMarkdown ? 'div' : VARIANT_TAGS[variant] || VARIANT_TAGS[DEFAULT_VARIANT];
   const textContent = typeof children === 'string' ? children : '';
+  const textRef = useRef(null);
+  const [tooltipOpen, setTooltipOpen] = useState(false);
+
   // Las animaciones por letra no tienen sentido sobre bloques de markdown: se muestra estático.
   const effectiveAnimate =
     isMarkdown && (animate === 'typing' || animate === 'letter-fade-in' || animate === 'letter-fade-out')
@@ -105,6 +107,26 @@ export default function Text({
 
   const isLetterFade = effectiveAnimate === 'letter-fade-in' || effectiveAnimate === 'letter-fade-out';
   const hasInlineIcons = units.some((u) => u.icon);
+  const truncation = resolveTruncationMode({ truncate, maxLines, noWrap });
+
+  const resolvedTooltipText = typeof tooltip === 'string' ? tooltip : (tooltip ? textContent : '');
+  const isAutoTruncateTooltip = tooltip === true;
+  const hasTooltip = Boolean(resolvedTooltipText);
+
+  const handleTooltipEnter = () => {
+    if (!hasTooltip) return;
+    if (isAutoTruncateTooltip) {
+      if (isElementOverflowing(textRef.current)) {
+        setTooltipOpen(true);
+      }
+      return;
+    }
+    setTooltipOpen(true);
+  };
+
+  const handleTooltipLeave = () => {
+    if (tooltipOpen) setTooltipOpen(false);
+  };
 
   const renderUnit = (unit, key) =>
     unit.icon ? (
@@ -163,33 +185,83 @@ export default function Text({
   const containerStyle = {
     textAlign: align,
     ...(color ? { '--text-color': color } : {}),
+    ...(truncation.multiLine ? { '--text-max-lines': truncation.multiLine } : {}),
     '--anim-duration': `${duration}ms`,
     '--rise-duration': `${riseDuration}ms`,
     '--rise-delay': `${riseDelay}ms`,
     ...style,
   };
 
-  const classes = `${styles.text} ${styles[variant] || ''} ${getAnimationClass()} ${className}`.trim();
+  const truncationClass = truncation.multiLine
+    ? styles.lineClamp
+    : truncation.singleLine
+      ? styles.truncate
+      : truncation.noWrap
+        ? styles.noWrap
+        : '';
+
+  const classes = [
+    styles.text,
+    styles[variant] || '',
+    truncationClass,
+    getAnimationClass(),
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  const tooltipHandlers = hasTooltip
+    ? {
+        onMouseEnter: handleTooltipEnter,
+        onMouseLeave: handleTooltipLeave,
+        onFocus: handleTooltipEnter,
+        onBlur: handleTooltipLeave,
+      }
+    : {};
+
+  const tooltipPortal =
+    hasTooltip && tooltipOpen && textRef.current ? (
+      <ModalTooltip
+        open={tooltipOpen}
+        anchorEl={textRef.current}
+        text={resolvedTooltipText}
+        position={tooltipPosition}
+        bgColor={tooltipBgColor}
+        textColor={tooltipTextColor}
+        {...tooltipProps}
+      />
+    ) : null;
 
   if (isMarkdown) {
     return (
-      <Tag className={`${classes} ${styles.markdown} ${icon ? styles.markdownWithIcon : ''}`.trim()} style={containerStyle}>
-        {leadingIcon && iconNode}
-        <div className={styles.markdownBody}>
-          <Suspense fallback={children}>
-            <MarkdownContent>{children}</MarkdownContent>
-          </Suspense>
-        </div>
-        {trailingIcon && iconNode}
-      </Tag>
+      <>
+        <Tag
+          ref={textRef}
+          className={`${classes} ${styles.markdown} ${icon ? styles.markdownWithIcon : ''}`.trim()}
+          style={containerStyle}
+          {...tooltipHandlers}
+        >
+          {leadingIcon && iconNode}
+          <div className={styles.markdownBody}>
+            <Suspense fallback={children}>
+              <MarkdownContent>{children}</MarkdownContent>
+            </Suspense>
+          </div>
+          {trailingIcon && iconNode}
+        </Tag>
+        {tooltipPortal}
+      </>
     );
   }
 
   return (
-    <Tag className={classes} style={containerStyle}>
-      {leadingIcon && iconNode}
-      {renderBody()}
-      {trailingIcon && iconNode}
-    </Tag>
+    <>
+      <Tag ref={textRef} className={classes} style={containerStyle} {...tooltipHandlers}>
+        {leadingIcon && iconNode}
+        {renderBody()}
+        {trailingIcon && iconNode}
+      </Tag>
+      {tooltipPortal}
+    </>
   );
 }

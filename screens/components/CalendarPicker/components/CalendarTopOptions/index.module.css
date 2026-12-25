@@ -1,0 +1,63 @@
+.triggerWrap {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.triggerButton {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  min-height: 30px !important;
+  height: 30px !important;
+  padding: 0 9px !important;
+  min-width: 0 !important;
+  border-radius: 9px !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  border: 1px solid var(--cp-top-opt-trigger-border, var(--cp-border, #e2e8f0)) !important;
+  background-color: var(--cp-top-opt-trigger-bg, var(--cp-muted-bg, #f8fafc)) !important;
+  color: var(--cp-top-opt-trigger-text, var(--cp-text, #334155)) !important;
+  box-shadow: none !important;
+  text-transform: none !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
+}
+
+.triggerButton:hover:not(:disabled) {
+  background-color: var(--cp-top-opt-trigger-hover-bg, var(--cp-hover-bg, #f1f5f9)) !important;
+}
+
+.triggerButtonOpen {
+  border-color: var(--cp-accent, #6366f1) !important;
+}
+
+.triggerContent {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.triggerIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cp-top-opt-trigger-icon, var(--cp-muted, #64748b));
+  line-height: 1;
+}
+
+.triggerBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  background-color: var(--cp-top-opt-badge-bg, color-mix(in srgb, var(--cp-accent, #6366f1) 18%, transparent));
+  color: var(--cp-top-opt-badge-text, var(--cp-accent, #6366f1));
+  font-variant-numeric: tabular-nums;
+}

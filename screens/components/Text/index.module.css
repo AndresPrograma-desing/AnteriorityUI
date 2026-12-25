@@ -36,6 +36,42 @@
   color: var(--text-color, #64748b);
 }
 
+.inherit {
+  display: inline-block;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  color: var(--text-color, inherit);
+}
+
+/* --- TRUNCAMIENTO Y NO-WRAP --- */
+
+.noWrap {
+  white-space: nowrap;
+}
+
+.truncate {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lineClamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--text-max-lines, 2);
+  line-clamp: var(--text-max-lines, 2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  max-width: 100%;
+}
+
 /* --- ANIMACIONES DE BLOQUE COMPLETO --- */
 
 /* Fade In */
