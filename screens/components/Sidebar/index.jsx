@@ -1,18 +1,41 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { THEME_MODES } from '../../../common/theme/colors';
 import Button from '../Button/index';
 import KeyboardShortcut from '../KeyboardShortcut/index';
-import { SidebarItem, SidebarSkeleton, FilterPopover, UserFooter, ItemContextMenu } from './components/index.js';
+import Text from '../Text/index';
+import { SidebarItem, SidebarSkeleton, FilterPopover, UserFooter, ItemContextMenu } from './components/index';
 import styles from './index.module.css';
-import { TEXTS, DEFAULT_METHOD_BADGE_COLORS } from './constants';
-import { findParentIdForActiveItem, toggleSidebarCollapsed } from './utils';
+import {
+  ACCESS_FALLBACK_MODES,
+  ACCESS_MATCH_MODES,
+  DEFAULT_METHOD_BADGE_COLORS,
+  SIDEBAR_BADGE_TONES,
+  TEXTS,
+} from './constants';
+import {
+  evaluateSidebarAccess,
+  extractSidebarUiConfig,
+  findParentIdForActiveItem,
+  resolveSidebarMenuOptions,
+  resolveSidebarSections,
+  resolveSidebarTheme,
+  toggleSidebarCollapsed,
+} from './utils';
 import ModalTooltip from '../ModalTooltip/ModalTooltip';
 
 export const ProSidebar = ({
+  uiConfig,
+  config,
+  schema,
+  sections,
   groups,
+  userRoles = [],
+  userPermissions = [],
+  canAccess,
   activeId,
   onSelect,
-  collapsible = true,
+  collapsible,
   collapseIcon,
   expandIcon,
   loading = false,
@@ -21,15 +44,32 @@ export const ProSidebar = ({
   headerContent,
   footerContent,
   user,
-  userMenuItems = [],
-  userMenuLinks = [],
+  userMenuItems,
+  userMenuLinks,
   userFooterAction,
+  userMenuConfig,
+  itemActions,
+  contextMenuConfig,
+  onAction,
+  onItemAction,
   onItemEdit,
   onItemDelete,
   onItemPin,
   onItemCollaborators,
   onReorderItems,
+  theme,
+  bgColor,
+  textColor,
+  mutedTextColor,
+  iconColor,
+  borderColor,
+  hoverBgColor,
+  activeBgColor,
+  activeTextColor,
+  groupTitleColor,
+  dangerColor,
   avatarBgColor,
+  avatarTextColor,
   pinnedIconColor,
   methodBadgeColors,
   subItemActiveBgColor,
@@ -37,7 +77,9 @@ export const ProSidebar = ({
   isMobileOpen = false,
   onCloseMobile,
   style,
-  enableFilter = false,
+  enableFilter,
+  filterConfig,
+  filterOptions,
   currentFilter,
   onFilterChange,
   filterIcon,
@@ -51,7 +93,59 @@ export const ProSidebar = ({
   filterPopoverActiveBg,
   filterPopoverActiveTextColor,
   filterPopoverCheckColor,
+  contextMenuBgColor,
+  contextMenuTextColor,
+  contextMenuTitleColor,
+  contextMenuBorderColor,
+  contextMenuHoverBgColor,
+  contextMenuDangerColor,
+  userMenuBgColor,
+  userMenuTextColor,
+  userMenuTitleColor,
+  userMenuBorderColor,
+  userMenuHoverBgColor,
+  userMenuDangerColor,
+  filterPopoverProps = {},
+  contextMenuProps = {},
+  userMenuProps = {},
 }) => {
+  const cfg = useMemo(
+    () => extractSidebarUiConfig(uiConfig ?? config ?? schema),
+    [uiConfig, config, schema]
+  );
+
+  const rawMenuSource =
+    sections !== undefined
+      ? sections
+      : groups !== undefined
+        ? groups
+        : cfg.sections !== undefined
+          ? cfg.sections
+          : cfg.groups;
+
+  const accessContext = useMemo(
+    () => ({ userRoles, userPermissions, canAccess }),
+    [userRoles, userPermissions, canAccess]
+  );
+
+  const resolvedGroups = useMemo(
+    () => resolveSidebarSections(rawMenuSource, accessContext),
+    [rawMenuSource, accessContext]
+  );
+
+  const resolvedUser = user !== undefined ? user : cfg.user;
+  const resolvedUserMenuConfig = userMenuConfig ?? cfg.userMenu;
+  const resolvedUserMenuItems = userMenuItems !== undefined ? userMenuItems : (cfg.userMenuItems ?? []);
+  const resolvedUserMenuLinks = userMenuLinks !== undefined ? userMenuLinks : (cfg.userMenuLinks ?? []);
+  const resolvedUserFooterAction =
+    userFooterAction !== undefined ? userFooterAction : cfg.userFooterAction;
+  const resolvedFilterConfig = filterConfig ?? cfg.filter;
+  const resolvedFilterOptions = filterOptions ?? cfg.filterOptions;
+  const resolvedItemActions = itemActions ?? cfg.itemActions;
+  const resolvedContextMenuConfig = contextMenuConfig ?? cfg.contextMenu;
+  const resolvedCollapsible = collapsible ?? cfg.collapsible ?? true;
+  const resolvedEnableFilter = Boolean(enableFilter ?? cfg.enableFilter ?? false);
+
   const [isCollapsed, setIsCollapsed] = useState(() => {
     const saved = localStorage.getItem('sidebar_collapsed');
     return saved !== null ? saved === 'true' : false;
@@ -59,7 +153,7 @@ export const ProSidebar = ({
 
   const effectiveCollapsed = isCollapsed && !isMobileOpen;
   const [expandedIds, setExpandedIds] = useState(() => {
-    const parentId = findParentIdForActiveItem(groups, activeId);
+    const parentId = findParentIdForActiveItem(resolvedGroups, activeId);
     return parentId ? new Set([parentId]) : new Set();
   });
 
@@ -68,7 +162,13 @@ export const ProSidebar = ({
   const [dragOverItemId, setDragOverItemId] = useState(null);
   const contextMenuRef = useRef(null);
 
-  const canShowItemContextMenu = Boolean(onItemEdit || onItemDelete || onItemPin);
+  const hasGlobalItemActions = Boolean(
+    onItemEdit ||
+    onItemDelete ||
+    onItemPin ||
+    onItemCollaborators ||
+    (Array.isArray(resolvedItemActions) && resolvedItemActions.length > 0)
+  );
   const canReorder = Boolean(onReorderItems);
 
   const badgeThemeVars = Object.keys(DEFAULT_METHOD_BADGE_COLORS).reduce((acc, key) => {
@@ -78,27 +178,96 @@ export const ProSidebar = ({
     return acc;
   }, {});
 
+  const sidebarTheme = useMemo(
+    () =>
+      resolveSidebarTheme({
+        theme: theme ?? cfg.theme,
+        bgColor: bgColor ?? cfg.colors.bgColor,
+        textColor: textColor ?? cfg.colors.textColor,
+        mutedTextColor: mutedTextColor ?? cfg.colors.mutedTextColor,
+        iconColor: iconColor ?? cfg.colors.iconColor,
+        borderColor: borderColor ?? cfg.colors.borderColor,
+        hoverBgColor: hoverBgColor ?? cfg.colors.hoverBgColor,
+        activeBgColor: activeBgColor ?? cfg.colors.activeBgColor,
+        activeTextColor: activeTextColor ?? cfg.colors.activeTextColor,
+        groupTitleColor: groupTitleColor ?? cfg.colors.groupTitleColor,
+        dangerColor: dangerColor ?? cfg.colors.dangerColor,
+        avatarBgColor: avatarBgColor ?? cfg.colors.avatarBgColor,
+        avatarTextColor: avatarTextColor ?? cfg.colors.avatarTextColor,
+        pinnedIconColor: pinnedIconColor ?? cfg.colors.pinnedIconColor,
+        subItemActiveBgColor: subItemActiveBgColor ?? cfg.colors.subItemActiveBgColor,
+        subItemActiveTextColor: subItemActiveTextColor ?? cfg.colors.subItemActiveTextColor,
+        filterBtnActiveBg: filterBtnActiveBg ?? cfg.colors.filterBtnActiveBg,
+        filterBtnActiveColor: filterBtnActiveColor ?? cfg.colors.filterBtnActiveColor,
+        filterPopoverBg: filterPopoverBg ?? cfg.colors.filterPopoverBg,
+        filterPopoverTextColor: filterPopoverTextColor ?? cfg.colors.filterPopoverTextColor,
+        filterPopoverTitleColor: filterPopoverTitleColor ?? cfg.colors.filterPopoverTitleColor,
+        filterPopoverBorderColor: filterPopoverBorderColor ?? cfg.colors.filterPopoverBorderColor,
+        filterPopoverHoverBg: filterPopoverHoverBg ?? cfg.colors.filterPopoverHoverBg,
+        filterPopoverActiveBg: filterPopoverActiveBg ?? cfg.colors.filterPopoverActiveBg,
+        filterPopoverActiveTextColor: filterPopoverActiveTextColor ?? cfg.colors.filterPopoverActiveTextColor,
+        filterPopoverCheckColor: filterPopoverCheckColor ?? cfg.colors.filterPopoverCheckColor,
+        contextMenuBgColor: contextMenuBgColor ?? cfg.colors.contextMenuBgColor,
+        contextMenuTextColor: contextMenuTextColor ?? cfg.colors.contextMenuTextColor,
+        contextMenuTitleColor: contextMenuTitleColor ?? cfg.colors.contextMenuTitleColor,
+        contextMenuBorderColor: contextMenuBorderColor ?? cfg.colors.contextMenuBorderColor,
+        contextMenuHoverBgColor: contextMenuHoverBgColor ?? cfg.colors.contextMenuHoverBgColor,
+        contextMenuDangerColor: contextMenuDangerColor ?? cfg.colors.contextMenuDangerColor,
+        userMenuBgColor: userMenuBgColor ?? cfg.colors.userMenuBgColor,
+        userMenuTextColor: userMenuTextColor ?? cfg.colors.userMenuTextColor,
+        userMenuTitleColor: userMenuTitleColor ?? cfg.colors.userMenuTitleColor,
+        userMenuBorderColor: userMenuBorderColor ?? cfg.colors.userMenuBorderColor,
+        userMenuHoverBgColor: userMenuHoverBgColor ?? cfg.colors.userMenuHoverBgColor,
+        userMenuDangerColor: userMenuDangerColor ?? cfg.colors.userMenuDangerColor,
+      }),
+    [
+      theme,
+      cfg.theme,
+      cfg.colors,
+      bgColor,
+      textColor,
+      mutedTextColor,
+      iconColor,
+      borderColor,
+      hoverBgColor,
+      activeBgColor,
+      activeTextColor,
+      groupTitleColor,
+      dangerColor,
+      avatarBgColor,
+      avatarTextColor,
+      pinnedIconColor,
+      subItemActiveBgColor,
+      subItemActiveTextColor,
+      filterBtnActiveBg,
+      filterBtnActiveColor,
+      filterPopoverBg,
+      filterPopoverTextColor,
+      filterPopoverTitleColor,
+      filterPopoverBorderColor,
+      filterPopoverHoverBg,
+      filterPopoverActiveBg,
+      filterPopoverActiveTextColor,
+      filterPopoverCheckColor,
+      contextMenuBgColor,
+      contextMenuTextColor,
+      contextMenuTitleColor,
+      contextMenuBorderColor,
+      contextMenuHoverBgColor,
+      contextMenuDangerColor,
+      userMenuBgColor,
+      userMenuTextColor,
+      userMenuTitleColor,
+      userMenuBorderColor,
+      userMenuHoverBgColor,
+      userMenuDangerColor,
+    ]
+  );
+
   const themeVars = {
-    ...(avatarBgColor ? { '--sidebar-avatar-bg': avatarBgColor } : {}),
-    ...(pinnedIconColor ? { '--sidebar-pinned-icon': pinnedIconColor } : {}),
-    ...(subItemActiveBgColor ? { '--sidebar-subitem-active-bg': subItemActiveBgColor } : {}),
-    ...(subItemActiveTextColor ? { '--sidebar-subitem-active-text': subItemActiveTextColor } : {}),
-    ...(filterBtnActiveBg ? { '--sidebar-filter-btn-active-bg': filterBtnActiveBg } : {}),
-    ...(filterBtnActiveColor ? { '--sidebar-filter-btn-active-color': filterBtnActiveColor } : {}),
+    ...sidebarTheme.cssVars,
     ...badgeThemeVars,
     ...style,
-  };
-
-  // Variables CSS específicas para inyectar directo al Popover en el Portal
-  const popoverThemeVars = {
-    ...(filterPopoverBg ? { '--popover-bg': filterPopoverBg } : {}),
-    ...(filterPopoverTextColor ? { '--popover-text': filterPopoverTextColor } : {}),
-    ...(filterPopoverTitleColor ? { '--popover-title': filterPopoverTitleColor } : {}),
-    ...(filterPopoverBorderColor ? { '--popover-border': filterPopoverBorderColor } : {}),
-    ...(filterPopoverHoverBg ? { '--popover-hover-bg': filterPopoverHoverBg } : {}),
-    ...(filterPopoverActiveBg ? { '--popover-active-bg': filterPopoverActiveBg } : {}),
-    ...(filterPopoverActiveTextColor ? { '--popover-active-text': filterPopoverActiveTextColor } : {}),
-    ...(filterPopoverCheckColor ? { '--popover-check-color': filterPopoverCheckColor } : {}),
   };
 
   const handleDragStart = (event, item) => {
@@ -145,25 +314,9 @@ export const ProSidebar = ({
     });
   };
 
-  useEffect(() => {
-    if (!contextMenu) return undefined;
-    const handlePointerDown = (event) => {
-      if (contextMenuRef.current?.contains(event.target)) return;
-      setContextMenu(null);
-    };
-    const closeMenu = () => setContextMenu(null);
-    document.addEventListener('mousedown', handlePointerDown);
-    document.addEventListener('contextmenu', handlePointerDown);
-    document.addEventListener('scroll', closeMenu, true);
-    return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('contextmenu', handlePointerDown);
-      document.removeEventListener('scroll', closeMenu, true);
-    };
-  }, [contextMenu]);
-
   const handleItemContextMenu = (event, item) => {
-    if (!canShowItemContextMenu) return;
+    const hasPerItemActions = Array.isArray(item?.actions) && item.actions.length > 0;
+    if (!hasGlobalItemActions && !hasPerItemActions) return;
     event.preventDefault();
     event.stopPropagation();
     setContextMenu({ x: event.clientX, y: event.clientY, item });
@@ -178,15 +331,19 @@ export const ProSidebar = ({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isMobileOpen, onCloseMobile]);
 
-  const handleSelect = (item) => {
-    onSelect && onSelect(item);
+  const handleSelect = (item, event) => {
+    if (item?.disabled) return;
+    onSelect && onSelect(item, event);
     onCloseMobile && onCloseMobile();
   };
+
+  const hasDesktopHeader = Boolean(headerContent || resolvedCollapsible || resolvedEnableFilter);
+  const hasAnyHeader = hasDesktopHeader || Boolean(onCloseMobile);
 
   return (
     <KeyboardShortcut
       shortcut="ctrl+b"
-      enabled={collapsible}
+      enabled={resolvedCollapsible}
       onTrigger={() => setIsCollapsed(toggleSidebarCollapsed)}
     >
       {isMobileOpen && (
@@ -198,33 +355,30 @@ export const ProSidebar = ({
           className={`${styles.sidebar} ${effectiveCollapsed ? styles.collapsed : ''} ${className}`}
           style={themeVars}
         >
-          <button
-            type="button"
-            className={styles.mobileCloseBtn}
-            onClick={onCloseMobile}
-            aria-label={TEXTS.closeMobileMenu}
-          >
-            <X size={16} />
-          </button>
-
-          {(headerContent || collapsible || enableFilter) && (
-            <div className={styles.sidebarHeader}>
+          {hasAnyHeader && (
+            <div
+              className={`${styles.sidebarHeader} ${!hasDesktopHeader ? styles.sidebarHeaderMobileOnly : ''}`.trim()}
+            >
               {!effectiveCollapsed && headerContent && (
                 <div className={styles.headerContent}>{headerContent}</div>
               )}
 
               <div className={styles.headerActions}>
-                {enableFilter && (
+                {resolvedEnableFilter && (
                   <FilterPopover
                     currentFilter={currentFilter}
                     onFilterChange={onFilterChange}
                     filterIcon={filterIcon}
+                    filterConfig={resolvedFilterConfig}
+                    filterOptions={resolvedFilterOptions}
+                    accessContext={accessContext}
                     effectiveCollapsed={effectiveCollapsed}
-                    popoverThemeVars={popoverThemeVars}
+                    popoverColors={sidebarTheme.filterPopover}
+                    menuPopoverProps={filterPopoverProps}
                   />
                 )}
 
-                {collapsible && (
+                {resolvedCollapsible && (
                   <Button
                     circle
                     size="small"
@@ -244,6 +398,20 @@ export const ProSidebar = ({
                     </ModalTooltip>
                   </Button>
                 )}
+
+                {onCloseMobile && (
+                  <Button
+                    circle
+                    size="small"
+                    variant={Button.VARIANTS.GHOST}
+                    className={styles.mobileCloseBtn}
+                    onClick={onCloseMobile}
+                    aria-label={TEXTS.closeMobileMenu}
+                    color="transparent"
+                  >
+                    <X size={16} />
+                  </Button>
+                )}
               </div>
             </div>
           )}
@@ -251,10 +419,12 @@ export const ProSidebar = ({
           <div className={styles.navContainer}>
             {loading ? (
               <SidebarSkeleton skeletonItems={skeletonItems} effectiveCollapsed={effectiveCollapsed} />
-            ) : groups && groups.map((group, gIdx) => (
-              <div key={gIdx} className={styles.menuGroup}>
+            ) : resolvedGroups && resolvedGroups.map((group, gIdx) => (
+              <div key={group.id ?? gIdx} className={styles.menuGroup}>
                 {group.title && !effectiveCollapsed && (
-                  <span className={styles.groupTitle}>{group.title}</span>
+                  <Text variant="caption" className={styles.groupTitle}>
+                    {group.title}
+                  </Text>
                 )}
 
                 <div className={styles.buttonList}>
@@ -290,18 +460,23 @@ export const ProSidebar = ({
             ))}
           </div>
 
-          {(footerContent || user?.email) && (
+          {(footerContent || resolvedUser?.email || resolvedUser?.name) && (
             <div className={styles.footerGroup}>
               {footerContent && !effectiveCollapsed && (
                 <div className={styles.footerContent}>{footerContent}</div>
               )}
 
               <UserFooter
-                user={user}
-                userMenuItems={userMenuItems}
-                userMenuLinks={userMenuLinks}
-                userFooterAction={userFooterAction}
+                user={resolvedUser}
+                userMenuConfig={resolvedUserMenuConfig}
+                userMenuItems={resolvedUserMenuItems}
+                userMenuLinks={resolvedUserMenuLinks}
+                userFooterAction={resolvedUserFooterAction}
+                accessContext={accessContext}
+                onAction={onAction}
                 effectiveCollapsed={effectiveCollapsed}
+                popoverColors={sidebarTheme.userMenu}
+                menuPopoverProps={userMenuProps}
               />
             </div>
           )}
@@ -310,10 +485,17 @@ export const ProSidebar = ({
             contextMenu={contextMenu}
             contextMenuRef={contextMenuRef}
             onClose={() => setContextMenu(null)}
+            itemActions={resolvedItemActions}
+            contextMenuConfig={resolvedContextMenuConfig}
+            accessContext={accessContext}
+            onItemAction={onItemAction}
+            onAction={onAction}
             onItemEdit={onItemEdit}
             onItemDelete={onItemDelete}
             onItemPin={onItemPin}
             onItemCollaborators={onItemCollaborators}
+            popoverColors={sidebarTheme.contextMenu}
+            menuPopoverProps={contextMenuProps}
           />
         </aside>
       </div>
@@ -321,4 +503,19 @@ export const ProSidebar = ({
   );
 };
 
+ProSidebar.THEMES = THEME_MODES;
+ProSidebar.ACCESS_MATCH_MODES = ACCESS_MATCH_MODES;
+ProSidebar.ACCESS_FALLBACK_MODES = ACCESS_FALLBACK_MODES;
+ProSidebar.BADGE_TONES = SIDEBAR_BADGE_TONES;
+
+export {
+  THEME_MODES,
+  ACCESS_FALLBACK_MODES,
+  ACCESS_MATCH_MODES,
+  SIDEBAR_BADGE_TONES,
+  evaluateSidebarAccess,
+  resolveSidebarMenuOptions,
+  resolveSidebarSections,
+  resolveSidebarTheme,
+};
 export default ProSidebar;

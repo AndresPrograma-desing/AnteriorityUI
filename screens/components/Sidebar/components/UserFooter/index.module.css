@@ -34,7 +34,7 @@
   align-items: center;
   justify-content: center;
   background: var(--sidebar-avatar-bg);
-  color: #ffffff;
+  color: var(--sidebar-avatar-text, #ffffff);
   font-weight: 600;
   font-size: 0.85rem;
   box-shadow: 0 2px 4px rgba(13, 82, 248, 0.2);
@@ -152,19 +152,19 @@
   flex-direction: column;
   gap: 6px;
   margin-top: 4px;
-  padding: 8px 10px 4px;
-  border-top: 1px solid var(--sidebar-border);
+  padding: 8px 12px 10px;
+  border-top: 1px solid var(--user-menu-border, var(--sidebar-border));
 }
 
 .userMenuLinkItem {
   font-size: 0.75rem;
-  color: var(--sidebar-text-muted);
+  color: var(--user-menu-link-color, var(--sidebar-text-muted));
   text-decoration: none;
   transition: color 0.15s ease;
   display: block;
 }
 
 .userMenuLinkItem:hover {
-  color: var(--sidebar-text-active);
+  color: var(--user-menu-link-hover-color, var(--sidebar-text-active));
   text-decoration: underline;
 }

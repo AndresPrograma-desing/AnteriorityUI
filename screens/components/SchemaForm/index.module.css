@@ -128,3 +128,51 @@
   font-size: 0.9rem;
   color: var(--schemaform-switch-text, #0f172a);
 }
+
+.widgetBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.widgetLabelRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.chipsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.optionsGrid {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.dropZonePreviewList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.fileChipsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.tagInputRow {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+}

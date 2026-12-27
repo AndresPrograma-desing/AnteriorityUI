@@ -55,9 +55,6 @@ import ScrollBar from '../components/ScrollBar/index';
 import SegmentedControl from '../components/SegmentedControl/index';
 import Sidebar from '../components/Sidebar/index';
 import Slider from '../components/Slider/index';
-import SubSidebarLayout from '../components/SubSidebarLayout/index';
-import TableA from '../components/TableA/index';
-import TableB from '../components/TableB/index';
 import UserEditPopover from '../components/UserEditPopover/index';
 import Text from '../components/Text/index';
 
@@ -956,51 +953,6 @@ export function registerAnteriority(plasmic) {
       showPercentage: { type: 'boolean', defaultValue: false },
       accentColor: { type: 'string' },
       thickness: { type: 'number', defaultValue: 8 },
-    },
-  });
-
-  // 60. SubSidebarLayout
-  plasmic.registerComponent(SubSidebarLayout, {
-    name: 'AnterioritySubSidebarLayout',
-    displayName: 'SubSidebarLayout',
-    props: {
-      children: { type: 'slot', defaultValue: 'Contenido' },
-      bgColor: { type: 'string' },
-    },
-  });
-
-  // 61. TableA (props de datos/código quedan fuera; solo layout y theming)
-  plasmic.registerComponent(TableA, {
-    name: 'AnteriorityTableA',
-    displayName: 'TableA',
-    props: {
-      loading: { type: 'boolean', defaultValue: false },
-      skeletonRows: { type: 'number', defaultValue: 6 },
-      emptyMessage: { type: 'string', defaultValue: 'No hay datos disponibles' },
-      surfaceColor: { type: 'string' },
-      headerColor: { type: 'string' },
-      textColor: { type: 'string' },
-      borderColor: { type: 'string' },
-      stickyHeader: { type: 'boolean', defaultValue: false },
-      maxHeight: { type: 'string', defaultValue: '70vh' },
-    },
-  });
-
-  // 62. TableB (props de datos/código quedan fuera; solo layout y theming)
-  plasmic.registerComponent(TableB, {
-    name: 'AnteriorityTableB',
-    displayName: 'TableB',
-    props: {
-      loading: { type: 'boolean', defaultValue: false },
-      skeletonRows: { type: 'number', defaultValue: 6 },
-      emptyMessage: { type: 'string', defaultValue: 'No hay datos disponibles.' },
-      rowKey: { type: 'string', defaultValue: 'id' },
-      surfaceColor: { type: 'string' },
-      headerColor: { type: 'string' },
-      textColor: { type: 'string' },
-      borderColor: { type: 'string' },
-      stickyHeader: { type: 'boolean', defaultValue: false },
-      maxHeight: { type: 'string', defaultValue: '70vh' },
     },
   });
 

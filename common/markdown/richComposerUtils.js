@@ -17,6 +17,7 @@ import {
 export const ZWSP = '\u200B';
 
 const HAS_SCHEME = /^[a-z][a-z0-9+.-]*:(?!\d)/i;
+const SAFE_RELATIVE_URL = /^(\/(?!\/)|\.{1,2}\/|#)/;
 const DATA_IMAGE_PATTERN = /^data:image\/(png|jpe?g|gif|webp|avif|bmp|x-icon|ico);base64,[a-z0-9+/=]+$/i;
 const SAFE_COLOR_PATTERN = /^(#[0-9a-f]{3,8}|[a-z]{3,20}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\))$/i;
 
@@ -28,16 +29,34 @@ const LINK_MD_START = /^\[([^\]]+)\]\(([^)\s]+)\)/;
 
 export function sanitizeUrl(url) {
   const trimmed = String(url ?? '').trim();
-  if (!trimmed || /\s/.test(trimmed)) return '';
+  if (!trimmed || /\s/.test(trimmed) || trimmed.startsWith('//')) return '';
+  if (SAFE_RELATIVE_URL.test(trimmed)) return trimmed;
   const withScheme = HAS_SCHEME.test(trimmed) ? trimmed : `https://${trimmed}`;
   return defaultUrlTransform(withScheme);
 }
 
 export function sanitizeImageUrl(url) {
   const trimmed = String(url ?? '').trim();
-  if (!trimmed || /\s/.test(trimmed)) return '';
+  if (!trimmed || /\s/.test(trimmed) || trimmed.startsWith('//')) return '';
   if (DATA_IMAGE_PATTERN.test(trimmed)) return trimmed;
+  if (SAFE_RELATIVE_URL.test(trimmed)) return trimmed;
   return sanitizeUrl(trimmed);
+}
+
+/**
+ * Detecta si un texto pegado contiene sintaxis Markdown (tablas GFM, encabezados,
+ * listas, citas, bloques de código, enlaces, imágenes, énfasis o etiquetas `{color}`/`{copy}`/`{icon}`)
+ * o múltiples líneas que deban convertirse en bloques DOM en el editor visual.
+ */
+export function containsMarkdownSyntax(text) {
+  if (typeof text !== 'string' || !text) return false;
+  if (text.includes('\n')) return true;
+  return (
+    /^\s*(?:#{1,3}\s+|[-*]\s+|\d+\.\s+|>\s?|```)/.test(text) ||
+    /\*\*[^*\n]+\*\*|~~[^~\n]+~~|`[^`\n]+`|!\[[^\]]*\]\([^)\s]+|\[[^\]]+\]\([^)\s]+|\{color:[^}]+\}|\{copy\}|\{icon:/.test(
+      text
+    )
+  );
 }
 
 export function sanitizeColor(color) {
@@ -234,7 +253,7 @@ function isTableSeparatorLine(line) {
   const trimmed = line.trim();
   if (!trimmed.includes('|') || !trimmed.includes('-')) return false;
   const cells = splitTableRow(trimmed);
-  return cells.length > 0 && cells.every((cell) => /^:?-{2,}:?$/.test(cell.trim()));
+  return cells.length > 0 && cells.every((cell) => /^:?-{1,}:?$/.test(cell.trim()));
 }
 
 function splitTableRow(line) {
@@ -592,10 +611,23 @@ export function domToRichMarkdown(root) {
 
   const BLOCK_TAGS = new Set(['P', 'DIV', 'H1', 'H2', 'H3', 'UL', 'OL', 'PRE', 'BLOCKQUOTE', 'TABLE']);
 
-  Array.from(root.childNodes).forEach((child) => {
+  Array.from(root.childNodes).forEach((child, index, list) => {
     if (child.nodeType === Node.ELEMENT_NODE && BLOCK_TAGS.has(child.tagName)) {
       flushInline();
+      // En GFM, una tabla inmediatamente pegada a una lista o párrafo sin línea vacía
+      // puede interpretarse como continuación del bloque anterior; aseguramos separación.
+      if (child.tagName === 'TABLE' && blocks.length > 0 && blocks[blocks.length - 1] !== '') {
+        blocks.push('');
+      }
       blocks.push(serializeBlockNode(child));
+      const nextChild = list[index + 1];
+      if (
+        child.tagName === 'TABLE' &&
+        nextChild &&
+        !(nextChild.nodeType === Node.ELEMENT_NODE && nextChild.tagName === 'P' && nextChild.textContent.replaceAll(ZWSP, '').trim() === '')
+      ) {
+        blocks.push('');
+      }
     } else if (child.nodeType === Node.ELEMENT_NODE && child.tagName === 'BR') {
       flushInline();
       blocks.push('');

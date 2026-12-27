@@ -128,6 +128,44 @@
   text-align: center;
 }
 
+.skeletonCell {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: auto;
+}
+
+.hiddenDayCell {
+  width: 36px;
+  height: 36px;
+  margin: auto;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.customDayDot {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.customDayIcon {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
 .dayCell {
   position: relative;
   font-size: 0.85rem;

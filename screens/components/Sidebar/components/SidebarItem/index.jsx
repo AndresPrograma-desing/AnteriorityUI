@@ -1,18 +1,18 @@
 import React from 'react';
-import { ChevronDown, GripVertical, Pin } from 'lucide-react';
+import { ChevronDown, GripVertical, Lock, Pin } from 'lucide-react';
 import Button from '../../../Button/index';
+import { OptionButtonIcon } from '../../../OptionButton/index';
+import Text from '../../../Text/index';
 import styles from './index.module.css';
-import { getBadgeClass } from '../../utils.js';
+import { getBadgeClass } from '../../utils';
 
-function renderLeftContent(item, styles) {
-  const Icon = item.icon;
-  if (Icon) {
-    if (typeof Icon === 'function' || typeof Icon === 'object') {
-      return <span className={styles.icon}><Icon size={18} /></span>;
-    }
-    return <span className={styles.icon}>{Icon}</span>;
-  }
-  return null;
+function renderLeftContent(item, css) {
+  if (!item?.icon) return null;
+  return (
+    <span className={css.icon} aria-hidden="true">
+      <OptionButtonIcon icon={item.icon} size={18} />
+    </span>
+  );
 }
 
 function SidebarItem({
@@ -33,7 +33,26 @@ function SidebarItem({
   onDragEnd,
 }) {
   const hasSubItems = Array.isArray(item.subItems) && item.subItems.length > 0;
-  const isActive = !hasSubItems && activeId === item.id;
+  const isDisabled = Boolean(item.disabled);
+  const isActive = !hasSubItems && !isDisabled && activeId === item.id;
+  const isDraggable = Boolean(canReorder && !isDisabled);
+  const isLink = Boolean(!isDisabled && !hasSubItems && item.href);
+
+  const resolvedTooltip = isDisabled
+    ? (item.disabledTooltip || (effectiveCollapsed ? item.label : undefined))
+    : (effectiveCollapsed ? item.label : item.tooltip);
+
+  const handleMainClick = (event) => {
+    if (isDisabled) {
+      event.preventDefault();
+      return;
+    }
+    if (hasSubItems) {
+      onToggleExpanded(item.id);
+    } else {
+      onSelect(item, event);
+    }
+  };
 
   return (
     <div className={styles.itemWithSubItems}>
@@ -41,32 +60,47 @@ function SidebarItem({
         fullWidth
         color="transparent"
         active={isActive}
-        draggable={canReorder}
-        onDragStart={canReorder ? (event) => onDragStart(event, item) : undefined}
-        onDragOver={canReorder ? (event) => onDragOver(event, item) : undefined}
-        onDragLeave={canReorder ? () => onDragLeave(item) : undefined}
-        onDrop={canReorder ? (event) => onDrop(event, item) : undefined}
-        onDragEnd={canReorder ? onDragEnd : undefined}
-        onClick={() => (hasSubItems ? onToggleExpanded(item.id) : onSelect(item))}
-        onContextMenu={(event) => onContextMenu(event, item)}
-        className={`${styles.sidebarItemBtn} ${isActive ? styles.activeBtn : ''} ${isDragging ? styles.dragging : ''} ${isDragOver ? styles.dragOver : ''}`}
-        ToolTip={effectiveCollapsed ? item.label : undefined}
+        disabled={isDisabled}
+        component={isLink ? 'a' : undefined}
+        href={isLink ? item.href : undefined}
+        target={isLink && item.target ? item.target : undefined}
+        rel={isLink && item.target === '_blank' ? 'noopener noreferrer' : undefined}
+        draggable={isDraggable}
+        onDragStart={isDraggable ? (event) => onDragStart(event, item) : undefined}
+        onDragOver={isDraggable ? (event) => onDragOver(event, item) : undefined}
+        onDragLeave={isDraggable ? () => onDragLeave(item) : undefined}
+        onDrop={isDraggable ? (event) => onDrop(event, item) : undefined}
+        onDragEnd={isDraggable ? onDragEnd : undefined}
+        onClick={handleMainClick}
+        onContextMenu={isDisabled ? undefined : (event) => onContextMenu(event, item)}
+        className={`${styles.sidebarItemBtn} ${isActive ? styles.activeBtn : ''} ${isDisabled ? styles.disabledBtn : ''} ${isDragging ? styles.dragging : ''} ${isDragOver ? styles.dragOver : ''}`.trim()}
+        ToolTip={resolvedTooltip}
       >
         <div className={styles.btnLayout}>
           <div className={styles.leftPart}>
-            {canReorder && !effectiveCollapsed && (
+            {isDraggable && !effectiveCollapsed && (
               <span className={styles.dragHandle}><GripVertical size={14} /></span>
             )}
             {renderLeftContent(item, styles)}
-            {!effectiveCollapsed && <span className={styles.label}>{item.label}</span>}
-            {!effectiveCollapsed && item.pinned && (
+            {!effectiveCollapsed && (
+              <Text variant="inherit" truncate className={styles.label}>
+                {item.label}
+              </Text>
+            )}
+            {!effectiveCollapsed && item.pinned && !isDisabled && (
               <Pin size={12} className={styles.pinnedIcon} />
             )}
           </div>
 
+          {!effectiveCollapsed && item.accessDenied && (
+            <Lock size={13} className={styles.lockedIcon} aria-hidden="true" />
+          )}
+
           {!effectiveCollapsed && item.badge && (
-            <span className={`${styles.badge} ${getBadgeClass(styles, item.badgeType)}`}>
-              {item.badge}
+            <span className={`${styles.badge} ${getBadgeClass(styles, item.badgeType, item.badgeTone)}`}>
+              <Text variant="inherit" noWrap>
+                {item.badge}
+              </Text>
             </span>
           )}
 
@@ -80,25 +114,47 @@ function SidebarItem({
         <div className={`${styles.subItemListWrapper} ${isExpanded ? styles.subItemListWrapperOpen : ''}`}>
           <div className={styles.subItemList}>
             {item.subItems.map((subItem) => {
-              const isSubActive = activeId === subItem.id;
+              const isSubDisabled = Boolean(subItem.disabled);
+              const isSubActive = !isSubDisabled && activeId === subItem.id;
+              const isSubLink = Boolean(!isSubDisabled && subItem.href);
               return (
                 <Button
                   key={subItem.id}
                   fullWidth
                   color="transparent"
                   active={isSubActive}
-                  onClick={() => onSelect(subItem)}
-                  className={`${styles.sidebarItemBtn} ${styles.subItemBtn} ${isSubActive ? styles.activeBtn : ''}`}
+                  disabled={isSubDisabled}
+                  component={isSubLink ? 'a' : undefined}
+                  href={isSubLink ? subItem.href : undefined}
+                  target={isSubLink && subItem.target ? subItem.target : undefined}
+                  rel={isSubLink && subItem.target === '_blank' ? 'noopener noreferrer' : undefined}
+                  onClick={(event) => {
+                    if (isSubDisabled) {
+                      event.preventDefault();
+                      return;
+                    }
+                    onSelect(subItem, event);
+                  }}
+                  ToolTip={isSubDisabled ? subItem.disabledTooltip : subItem.tooltip}
+                  className={`${styles.sidebarItemBtn} ${styles.subItemBtn} ${isSubActive ? styles.activeBtn : ''} ${isSubDisabled ? styles.disabledBtn : ''}`.trim()}
                 >
                   <div className={styles.btnLayout}>
                     <div className={styles.leftPart}>
                       {renderLeftContent(subItem, styles)}
-                      <span className={styles.label}>{subItem.label}</span>
+                      <Text variant="inherit" truncate className={styles.label}>
+                        {subItem.label}
+                      </Text>
                     </div>
 
+                    {subItem.accessDenied && (
+                      <Lock size={12} className={styles.lockedIcon} aria-hidden="true" />
+                    )}
+
                     {subItem.badge && (
-                      <span className={`${styles.badge} ${getBadgeClass(styles, subItem.badgeType)}`}>
-                        {subItem.badge}
+                      <span className={`${styles.badge} ${getBadgeClass(styles, subItem.badgeType, subItem.badgeTone)}`}>
+                        <Text variant="inherit" noWrap>
+                          {subItem.badge}
+                        </Text>
                       </span>
                     )}
                   </div>

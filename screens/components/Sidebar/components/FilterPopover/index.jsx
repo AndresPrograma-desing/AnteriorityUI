@@ -1,131 +1,119 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { ArrowUpDown, Check } from 'lucide-react';
+import React, { useMemo } from 'react';
+import { ArrowUpDown, Lock } from 'lucide-react';
 import Button from '../../../Button/index';
+import MenuPopover from '../../../Material-UI/Components/MenuPopover/index';
 import ModalTooltip from '../../../ModalTooltip/ModalTooltip';
+import { OptionButtonIcon } from '../../../OptionButton/index';
 import styles from './index.module.css';
-import { TEXTS } from '../../constants.js';
+import { TEXTS } from '../../constants';
+import { resolveSidebarMenuOptions } from '../../utils';
 
-const FILTER_OPTIONS = [
-  { key: 'date', label: TEXTS.filterByDate },
-  { key: 'name', label: TEXTS.filterByName },
-  { key: 'recent', label: TEXTS.filterByRecent },
+const DEFAULT_FILTER_OPTIONS = [
+  { id: 'date', label: TEXTS.filterByDate },
+  { id: 'name', label: TEXTS.filterByName },
+  { id: 'recent', label: TEXTS.filterByRecent },
 ];
 
 function FilterPopover({
   currentFilter,
   onFilterChange,
   filterIcon,
+  filterConfig,
+  filterOptions,
+  accessContext,
   effectiveCollapsed,
-  popoverThemeVars,
+  popoverColors = {},
+  menuPopoverProps = {},
 }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [isVisible, setIsVisible] = useState(false);
-  const [position, setPosition] = useState(null);
-  const buttonRef = useRef(null);
-  const menuRef = useRef(null);
+  const hasActiveFilter = Array.isArray(currentFilter)
+    ? currentFilter.length > 0
+    : Boolean(currentFilter);
 
-  const hasActiveFilter = Boolean(currentFilter);
+  const resolvedOptions = useMemo(() => {
+    const source =
+      Array.isArray(filterOptions) && filterOptions.length > 0
+        ? filterOptions
+        : Array.isArray(filterConfig?.options) && filterConfig.options.length > 0
+          ? filterConfig.options
+          : DEFAULT_FILTER_OPTIONS;
 
-  useEffect(() => {
-    if (isOpen) {
-      setIsVisible(true);
-    } else {
-      const timer = setTimeout(() => setIsVisible(false), 200);
-      return () => clearTimeout(timer);
-    }
-  }, [isOpen]);
+    return resolveSidebarMenuOptions(source, accessContext).map((opt) => ({
+      ...opt,
+      endIcon: opt.accessDenied ? Lock : opt.endIcon,
+      closeOnClick: filterConfig?.selectionMode === 'multiple' ? false : (opt.closeOnClick ?? true),
+    }));
+  }, [filterOptions, filterConfig, accessContext]);
 
-  useLayoutEffect(() => {
-    if (!isOpen || !buttonRef.current) return;
-    const rect = buttonRef.current.getBoundingClientRect();
-    setPosition({
-      top: rect.bottom + 6,
-      left: effectiveCollapsed ? rect.left : rect.left - 120,
-    });
-  }, [isOpen, effectiveCollapsed]);
+  const filterSchema = useMemo(
+    () => ({
+      title: filterConfig?.title ?? TEXTS.filterTooltip,
+      selectionMode: filterConfig?.selectionMode ?? 'single',
+      allowDeselect: filterConfig?.allowDeselect !== false,
+      showCheckIcon: filterConfig?.showCheckIcon !== false,
+      showCount: Boolean(filterConfig?.showCount ?? filterConfig?.selectionMode === 'multiple'),
+      searchable: Boolean(filterConfig?.searchable),
+      searchPlaceholder: filterConfig?.searchPlaceholder,
+      options: resolvedOptions,
+    }),
+    [filterConfig, resolvedOptions]
+  );
 
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const handlePointerDown = (event) => {
-      const target = event.target;
-      if (menuRef.current?.contains(target)) return;
-      if (buttonRef.current?.contains(target)) return;
-      setIsOpen(false);
-    };
-    document.addEventListener('mousedown', handlePointerDown);
-    return () => document.removeEventListener('mousedown', handlePointerDown);
-  }, [isOpen]);
-
-  const handleSelectFilter = (filterKey) => {
-    if (onFilterChange) {
-      const nextFilter = currentFilter === filterKey ? null : filterKey;
-      onFilterChange(nextFilter);
-    }
-    setIsOpen(false);
-  };
-
-  const renderFilterIcon = () => {
-    if (filterIcon) {
-      const IconComponent = filterIcon;
-      if (typeof IconComponent === 'function' || typeof IconComponent === 'object') {
-        return <IconComponent size={15} />;
-      }
-      return filterIcon;
-    }
-    return <ArrowUpDown size={15} />;
-  };
+  const resolvedIcon = filterIcon ?? filterConfig?.icon ?? ArrowUpDown;
 
   return (
-    <>
-      <div ref={buttonRef} className={styles.filterBtnWrapper}>
-        <Button
-          circle
-          size="small"
-          variant={Button.VARIANTS.GHOST}
-          className={`${styles.filterBtn} ${isOpen || hasActiveFilter ? styles.filterBtnActive : ''}`}
-          onClick={() => setIsOpen((prev) => !prev)}
-          color="transparent"
-        >
-          <ModalTooltip text={TEXTS.filterTooltip} position="bottom">
-            {renderFilterIcon()}
-          </ModalTooltip>
-        </Button>
-      </div>
-
-      {isVisible && position && createPortal(
-        <div
-          ref={menuRef}
-          className={`${styles.filterMenu} ${isOpen ? styles.filterMenuOpen : styles.filterMenuClosing}`}
-          style={{
-            top: position.top,
-            left: position.left,
-            ...popoverThemeVars,
-          }}
-        >
-          <div className={styles.filterMenuTitle}>{TEXTS.filterTooltip}</div>
-          {FILTER_OPTIONS.map((opt) => {
-            const isSelected = currentFilter === opt.key;
-            return (
-              <Button
-                key={opt.key}
-                fullWidth
-                color="transparent"
-                active={isSelected}
-                onClick={() => handleSelectFilter(opt.key)}
-                className={`${styles.filterMenuItem} ${isSelected ? styles.filterMenuItemActive : ''}`}
-              >
-                <div className={styles.filterMenuItemLayout}>
-                  <span>{opt.label}</span>
-                  {isSelected && <Check size={14} className={styles.filterCheckIcon} />}
-                </div>
-              </Button>
-            );
-          })}
-        </div>,
-        document.body
-      )}
-    </>
+    <div className={styles.filterBtnWrapper}>
+      <MenuPopover
+        schema={filterSchema}
+        selectedValues={currentFilter ?? (filterSchema.selectionMode === 'multiple' ? [] : null)}
+        onSelectionChange={(nextValue) => {
+          onFilterChange?.(nextValue ?? null);
+        }}
+        showArrow
+        anchorOrigin={
+          effectiveCollapsed
+            ? { vertical: 'top', horizontal: 'right' }
+            : { vertical: 'bottom', horizontal: 'right' }
+        }
+        transformOrigin={
+          effectiveCollapsed
+            ? { vertical: 'top', horizontal: 'left' }
+            : { vertical: 'top', horizontal: 'right' }
+        }
+        bgColor={popoverColors.bg}
+        textColor={popoverColors.text}
+        titleColor={popoverColors.title}
+        borderColor={popoverColors.border}
+        optionBgColor="transparent"
+        optionBorderColor="transparent"
+        optionTextColor={popoverColors.text}
+        optionIconColor={popoverColors.text}
+        optionHoverBgColor={popoverColors.hoverBg}
+        optionHoverBorderColor="transparent"
+        optionHoverTextColor={popoverColors.activeText ?? popoverColors.text}
+        optionActiveBgColor={popoverColors.activeBg}
+        optionActiveBorderColor="transparent"
+        optionActiveTextColor={popoverColors.activeText}
+        optionActiveIconColor={popoverColors.checkColor ?? popoverColors.activeText}
+        minWidth={190}
+        zIndex={2000}
+        {...menuPopoverProps}
+        trigger={({ open, handleClick }) => (
+          <Button
+            circle
+            size="small"
+            variant={Button.VARIANTS.GHOST}
+            className={`${styles.filterBtn} ${open || hasActiveFilter ? styles.filterBtnActive : ''}`}
+            onClick={handleClick}
+            color="transparent"
+            aria-label={filterSchema.title}
+          >
+            <ModalTooltip text={filterSchema.title} position="bottom">
+              <OptionButtonIcon icon={resolvedIcon} size={15} />
+            </ModalTooltip>
+          </Button>
+        )}
+      />
+    </div>
   );
 }
 

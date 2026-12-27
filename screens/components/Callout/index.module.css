@@ -1,16 +1,31 @@
 .callout {
   position: relative;
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 12px 16px;
-  border: 1px solid transparent;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.6rem 1.05rem;
+  background-color: var(--callout-bg);
+  color: var(--callout-text);
+  border: 1px solid var(--callout-border);
   border-radius: 8px;
   box-sizing: border-box;
   min-width: 0;
   max-width: 100%;
-  animation: calloutSlideIn 0.2s ease-out;
+  animation: calloutNoticeIn 0.18s ease-out both;
   text-decoration: none;
+}
+
+.calloutMultiline {
+  align-items: flex-start;
+  padding: 0.7rem 1.05rem;
+}
+
+.calloutFlush {
+  border-radius: 0;
+  border-left: none;
+  border-right: none;
+  border-top: none;
+  padding: 0.6rem 1.15rem;
 }
 
 .clickable {
@@ -23,39 +38,62 @@
 }
 
 .clickable:focus-visible {
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--callout-text, currentColor);
   outline-offset: 2px;
 }
 
 .icon {
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  color: var(--callout-icon);
+}
+
+.calloutMultiline .icon {
   margin-top: 2px;
 }
 
 .body {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
 }
 
 .title {
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   line-height: 1.4;
-  margin-bottom: 4px;
-  /* Un título largo sin espacios (ej. un email) no debe desbordar la tarjeta. */
+  overflow-wrap: anywhere;
+}
+
+.plainBody {
+  font-size: 0.8125rem;
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
 .markdownBody {
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--callout-text);
   overflow-wrap: anywhere;
+}
+
+.markdownBody :global(p:first-child) {
+  margin-top: 0;
+}
+
+.markdownBody :global(p:last-child) {
+  margin-bottom: 0;
 }
 
 .timestamp {
   font-size: 0.72rem;
-  opacity: 0.7;
-  margin-top: 4px;
+  opacity: 0.75;
+  margin-top: 2px;
   overflow-wrap: anywhere;
 }
 
@@ -63,32 +101,29 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-top: 10px;
+  gap: 0.45rem;
+  margin-top: 0.45rem;
 }
 
-.closeButton {
+.closeSlot {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  border-radius: 6px;
-  cursor: pointer;
-  opacity: 0.65;
-  transition: opacity 0.15s ease, background-color 0.15s ease;
 }
 
-.closeButton:hover {
-  opacity: 1;
-  background-color: rgba(0, 0, 0, 0.06);
+@keyframes calloutNoticeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-@keyframes calloutSlideIn {
-  from { opacity: 0; transform: translateY(-6px); }
-  to { opacity: 1; transform: translateY(0); }
+@media (prefers-reduced-motion: reduce) {
+  .callout {
+    animation: none;
+  }
 }

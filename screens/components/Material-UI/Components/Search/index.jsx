@@ -4,7 +4,7 @@ import Autocomplete from '@mui/material/Autocomplete';
 import CircularProgress from '@mui/material/CircularProgress';
 import InputAdornment from '@mui/material/InputAdornment';
 import IconButton from '@mui/material/IconButton';
-import { X } from 'lucide-react';
+import { Search as SearchIcon, X } from 'lucide-react';
 import { DEFAULT_ICON_COLOR } from './constants.js';
 
 export default function Search({
@@ -22,6 +22,8 @@ export default function Search({
   label = "Buscar",
   placeholder = "Buscar...",
   freeSolo = false,
+  showSearchIcon = false,
+  borderRadius,
   size = 'small',
   error = false,
   helperText,
@@ -32,8 +34,16 @@ export default function Search({
   sx,
   ...props
 }) {
+  const resolvedRadius = typeof borderRadius === 'number' ? `${borderRadius}px` : borderRadius;
   const colorVars = {
-    ...(bgColor ? { '& .MuiInputBase-root': { backgroundColor: bgColor } } : {}),
+    ...(bgColor || resolvedRadius
+      ? {
+          '& .MuiInputBase-root': {
+            ...(bgColor ? { backgroundColor: bgColor } : {}),
+            ...(resolvedRadius ? { borderRadius: resolvedRadius } : {}),
+          },
+        }
+      : {}),
     ...(textColor
       ? {
           color: textColor,
@@ -69,6 +79,11 @@ export default function Search({
         sx={{ ...colorVars, ...sx }}
         slotProps={{
           input: {
+            startAdornment: showSearchIcon ? (
+              <InputAdornment position="start">
+                <SearchIcon size={16} color={iconColor} aria-hidden="true" />
+              </InputAdornment>
+            ) : undefined,
             endAdornment: value ? (
               <InputAdornment position="end">
                 <IconButton

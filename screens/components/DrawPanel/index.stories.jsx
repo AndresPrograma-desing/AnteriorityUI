@@ -3,6 +3,7 @@ import DrawPanel from './index.jsx';
 import Callout from '../Callout/index.jsx';
 import Button from '../Button/index.jsx';
 import JsonProgressDemo from './stories/JsonProgressDemo';
+import JsonSchemaPreview from '../../../.storybook/components/JsonSchemaPreview/index';
 import {
   MedalIcon, Star, ShieldCheck, Gift, Send, Database, PackageCheck,
   LogIn, KeyRound, FileText, Sparkles, Calculator, FileCheck, Ticket, Receipt, PenLine, Lock,
@@ -152,8 +153,13 @@ export const ConJsonSchema = {
   render: () => {
     const [isOpen, setIsOpen] = useState(true);
     return (
-      <div>
+      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
         <Button onClick={() => setIsOpen(true)}>Abrir panel</Button>
+        <JsonSchemaPreview
+          schema={solicitudSchema}
+          uiSchema={solicitudUiSchema}
+          title="DrawPanel — JSON Schema"
+        />
         <DrawPanel
           isOpen={isOpen}
           onClose={() => setIsOpen(false)}
@@ -245,8 +251,13 @@ export const ConJsonSchemaGuardando = {
     const [isOpen, setIsOpen] = useState(true);
     const [loading, setLoading] = useState(false);
     return (
-      <div>
+      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
         <Button onClick={() => setIsOpen(true)}>Abrir panel</Button>
+        <JsonSchemaPreview
+          schema={solicitudSchema}
+          uiSchema={solicitudUiSchema}
+          title="DrawPanel — JSON Schema"
+        />
         <DrawPanel
           isOpen={isOpen}
           onClose={() => setIsOpen(false)}
@@ -356,8 +367,14 @@ export const ConTextosYBadges = {
     const [isOpen, setIsOpen] = useState(true);
     const [formData, setFormData] = useState({ nombre: 'Jane', edad: 16, plan: 'pro', puntos: 1200 });
     return (
-      <div>
+      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
         <Button onClick={() => setIsOpen(true)}>Abrir panel</Button>
+        <JsonSchemaPreview
+          schema={avisosSchema}
+          uiSchema={avisosUiSchema}
+          data={formData}
+          title="DrawPanel — Avisos JSON Schema"
+        />
         <DrawPanel
           isOpen={isOpen}
           onClose={() => setIsOpen(false)}

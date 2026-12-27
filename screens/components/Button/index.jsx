@@ -71,7 +71,7 @@ const Button = React.forwardRef(({
     color: '#e6e8ec',
     fontWeight: 500,
     fontSize: '0.85rem',
-    '&:hover': {
+    '&:hover:not(.Mui-disabled)': {
       backgroundColor: 'rgba(255, 255, 255, 0.05)',
     },
   } : {};
@@ -102,14 +102,14 @@ const Button = React.forwardRef(({
       if (muiVariant === 'contained') {
           customColors.backgroundColor = color;
           customColors.color = '#fff';
-          customColors['&:hover'] = { backgroundColor: color, filter: 'brightness(0.9)' };
+          customColors['&:hover:not(.Mui-disabled)'] = { backgroundColor: color, filter: 'brightness(0.9)' };
       } else if (muiVariant === 'outlined') {
           customColors.borderColor = color;
           customColors.color = color;
-          customColors['&:hover'] = { borderColor: color, backgroundColor: 'rgba(0, 0, 0, 0.04)' };
+          customColors['&:hover:not(.Mui-disabled)'] = { borderColor: color, backgroundColor: 'rgba(0, 0, 0, 0.04)' };
       } else {
           customColors.color = color;
-          customColors['&:hover'] = { backgroundColor: 'rgba(0, 0, 0, 0.04)' };
+          customColors['&:hover:not(.Mui-disabled)'] = { backgroundColor: 'rgba(0, 0, 0, 0.04)' };
       }
   } else if (color === 'transparent' || muiColor === 'inherit') {
       // Caso no cubierto por isCustomColor: botones "transparent"/ghost cuyo fondo real es el
@@ -117,7 +117,7 @@ const Button = React.forwardRef(({
       // aplica un hover/selected blanco translúcido fijo (pensado para fondos oscuros estándar
       // de MUI), que se ve mal sobre un bg de color custom. Se reemplaza por el hover/active
       // derivado de currentColor (o por hoverColor/activeColor si el consumidor los pasa).
-      customColors['&:hover'] = { backgroundColor: resolvedHoverColor };
+      customColors['&:hover:not(.Mui-disabled)'] = { backgroundColor: resolvedHoverColor };
       customColors['&.Mui-focusVisible'] = { backgroundColor: resolvedHoverColor };
   }
 
@@ -139,11 +139,29 @@ const Button = React.forwardRef(({
   // disabledTextColor / disabledBorderColor; sin ellos se usa el gris disabled de MUI.
   const isButtonDisabled = disabled || loading || (success === false);
 
-  const disabledRules = {};
-  if (disabledBgColor) disabledRules.backgroundColor = `${disabledBgColor} !important`;
+  const disabledRules = {
+    pointerEvents: 'auto !important',
+    cursor: 'not-allowed !important',
+    '&:hover': {
+      boxShadow: 'none',
+      filter: 'none',
+      ...(muiVariant === 'text'
+        ? { backgroundColor: 'transparent' }
+        : muiVariant === 'contained' && !disabledBgColor
+          ? { backgroundColor: 'rgba(0, 0, 0, 0.12)' }
+          : {}),
+    },
+  };
+  if (disabledBgColor) {
+    disabledRules.backgroundColor = `${disabledBgColor} !important`;
+    disabledRules['&:hover'].backgroundColor = `${disabledBgColor} !important`;
+  }
   if (disabledTextColor) disabledRules.color = `${disabledTextColor} !important`;
-  if (disabledBorderColor) disabledRules.borderColor = `${disabledBorderColor} !important`;
-  const disabledStyle = Object.keys(disabledRules).length ? { '&.Mui-disabled': disabledRules } : {};
+  if (disabledBorderColor) {
+    disabledRules.borderColor = `${disabledBorderColor} !important`;
+    disabledRules['&:hover'].borderColor = `${disabledBorderColor} !important`;
+  }
+  const disabledStyle = { '&.Mui-disabled': disabledRules };
 
   const handleClick = (e) => {
     if (isButtonDisabled) {

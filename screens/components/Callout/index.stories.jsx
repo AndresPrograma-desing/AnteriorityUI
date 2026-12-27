@@ -1,9 +1,29 @@
+import React, { useState } from 'react';
 import Callout from './index';
 import Button from '../Button/index';
+import Text from '../Text/index';
+import JsonSchemaPreview from '../../../.storybook/components/JsonSchemaPreview/index';
 
 export default {
   title: 'Components/Callout',
   component: Callout,
+};
+
+export const AvisoCompacto = {
+  args: {
+    variant: 'warning',
+    icon: 'Lock',
+    children: 'No podés cerrar este modal haciendo clic afuera. Completá o cancelá con los botones inferiores.',
+  },
+};
+
+export const FlushBanner = {
+  args: {
+    variant: 'warning',
+    icon: 'Lock',
+    flush: true,
+    children: 'No podés cerrar este modal haciendo clic afuera. Completá o cancelá con los botones inferiores.',
+  },
 };
 
 export const Info = {
@@ -142,5 +162,60 @@ export const ColoresPersonalizados = {
     borderColor: '#ddd6fe',
     textColor: '#6d28d9',
     iconColor: '#7c3aed',
+  },
+};
+
+export const TemaOscuro = {
+  render: () => (
+    <div style={{ backgroundColor: '#0b1120', padding: '1rem', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+      <Callout theme="dark" variant="warning" icon="Lock">
+        No podés cerrar este modal haciendo clic afuera. Completá o cancelá con los botones inferiores.
+      </Callout>
+      <Callout theme="dark" variant="info" title="Actualización disponible">
+        Hay una nueva versión lista para instalar.
+      </Callout>
+      <Callout theme="dark" variant="success">
+        Cambios sincronizados correctamente.
+      </Callout>
+      <Callout theme="dark" variant="danger">
+        No se pudo conectar con el servidor.
+      </Callout>
+    </div>
+  ),
+};
+
+const calloutJsonConfig = {
+  variant: 'warning',
+  theme: 'light',
+  header: {
+    title: 'Horario especial',
+    icon: 'Clock',
+  },
+  text: 'Este aviso se configura íntegramente desde un objeto JSON servido por API/DB.',
+  timestamp: 'Actualizado hace 2 min',
+  actions: [
+    { id: 'ver_mas', label: 'Ver detalle', variant: 'outline', action: 'view_detail' },
+  ],
+};
+
+export const ConfigurablePorJson = {
+  render: () => {
+    const [lastAction, setLastAction] = useState('Sin interacciones aún');
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', maxWidth: 520 }}>
+        <JsonSchemaPreview
+          schema={calloutJsonConfig}
+          title="Callout — Configuración JSON UI"
+          buttonLabel="Ver JSON de ejemplo"
+          description="Ejemplo de uiConfig procesado por common/ui-config"
+        />
+        <Callout
+          uiConfig={calloutJsonConfig}
+          onAction={(action) => setLastAction(`onAction("${action}")`)}
+          onClose={() => setLastAction('onClose()')}
+        />
+        <Text variant="caption">{lastAction}</Text>
+      </div>
+    );
   },
 };

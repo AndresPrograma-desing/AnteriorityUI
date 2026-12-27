@@ -1,0 +1,58 @@
+.codeBlock {
+  margin: 0;
+  padding: 1rem 1.25rem 1.25rem 1rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: var(--jsp-code-text);
+  tab-size: 2;
+  min-width: max-content;
+}
+
+.codeLine {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  white-space: pre;
+}
+
+.lineNumber {
+  min-width: 2rem;
+  text-align: right;
+  user-select: none;
+  color: var(--jsp-code-line-number);
+  flex-shrink: 0;
+}
+
+.lineContent {
+  flex: 1;
+  min-width: 0;
+}
+
+.tokenKey {
+  color: var(--jsp-syntax-key);
+}
+
+.tokenString {
+  color: var(--jsp-syntax-string);
+}
+
+.tokenNumber {
+  color: var(--jsp-syntax-number);
+}
+
+.tokenBoolean {
+  color: var(--jsp-syntax-boolean);
+}
+
+.tokenNull {
+  color: var(--jsp-syntax-null);
+}
+
+.tokenPunct {
+  color: var(--jsp-syntax-punct);
+}
+
+.tokenPlain {
+  color: var(--jsp-code-text);
+}

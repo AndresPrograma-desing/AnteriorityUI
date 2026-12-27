@@ -11,13 +11,24 @@
   transition: all 0.18s ease-in-out !important;
 }
 
-.sidebarItemBtn:hover {
+.sidebarItemBtn:hover:not(.Mui-disabled) {
   background-color: var(--sidebar-hover-bg) !important;
   color: var(--sidebar-text) !important;
 }
 
-.sidebarItemBtn:hover .icon {
+.sidebarItemBtn:hover:not(.Mui-disabled) .icon {
   color: var(--sidebar-text);
+}
+
+.disabledBtn {
+  opacity: 0.5 !important;
+  cursor: not-allowed !important;
+}
+
+.lockedIcon {
+  flex-shrink: 0;
+  color: var(--sidebar-text-muted);
+  opacity: 0.85;
 }
 
 .activeBtn {
@@ -48,7 +59,7 @@
 
 .icon {
   font-size: 18px !important;
-  color: var(--sidebar-text-muted);
+  color: var(--sidebar-icon, var(--sidebar-text-muted));
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
@@ -79,6 +90,28 @@
 .badgePut { background: #fef3c7; color: #b45309; }
 .badgeDelete { background: #fee2e2; color: #b91c1c; }
 .badgeInfo { background: #f1f5f9; color: #475569; }
+
+/* Tonos semánticos del schema JSON (`badge: { label, tone }`) */
+.badgeToneNeutral {
+  background: var(--sidebar-badge-neutral-bg, #f1f5f9);
+  color: var(--sidebar-badge-neutral-color, #475569);
+}
+.badgeToneInfo {
+  background: var(--sidebar-badge-info-bg, #f0f9ff);
+  color: var(--sidebar-badge-info-color, #0369a1);
+}
+.badgeToneSuccess {
+  background: var(--sidebar-badge-success-bg, #f0fdf4);
+  color: var(--sidebar-badge-success-color, #15803d);
+}
+.badgeToneWarning {
+  background: var(--sidebar-badge-warning-bg, #fffbeb);
+  color: var(--sidebar-badge-warning-color, #b45309);
+}
+.badgeToneDanger {
+  background: var(--sidebar-badge-danger-bg, #fef2f2);
+  color: var(--sidebar-badge-danger-color, #dc2626);
+}
 
 /* SubItems */
 .itemWithSubItems {

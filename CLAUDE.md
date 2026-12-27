@@ -16,6 +16,8 @@ common/
   table/              → piezas internas compartidas por TableA/TableB (TableScrollFooter); no son componentes públicos
   styles/             → variables.css (design tokens en :root) y typography.css (fuente global + import de Google Fonts)
   theme/muiTheme.js   → theme de MUI compartido (fontFamily: var(--font-sans))
+  theme/colors.js     → paletas centralizadas de tema claro y oscuro (`LIGHT_COLORS`, `DARK_COLORS`, `THEME_MODES`, `getThemeColors`) para todos los componentes/modales nuevos de ahora en adelante
+  ui-config/          → utilidad interna compartida (`extractUiConfigEnvelope`, sanitizadores de color/URL y renderers `UiIcon`/`UiBadgeList`/`UiActionList`/`UiBlockList`) para configurar componentes completos vía JSON desde DB/API sin tocar código (`SchemaForm` se mantiene aparte para formularios rjsf)
   api/client.js       → cliente HTTP genérico (fetch wrapper), sin lógica de negocio ni endpoints hardcodeados
   storage/LocalStorage.js → utilidades de sessionStorage/localStorage (getUserId/setUserId)
   hooks/              → lógica no-visual compartida entre componentes: useCopyToClipboard (copiar + feedback "Copiado"), useKeyboardShortcut, usePasteImage, useSwipeToDismiss
@@ -47,6 +49,7 @@ La mayoría de los componentes con color propio (fondo, texto, ícono, borde) ex
 - **Los componentes con sistema `variant`/`type` (Barnner, DesplegablePanel, Notification/Error, TableB) mantienen su variant tal cual** — las props de color nuevas son un override opcional por encima de la paleta que resolvería el variant.
 - Nombres reutilizados a propósito para consistencia entre componentes: `bgColor`, `textColor`, `iconColor`, `borderColor`, `accentColor`.
 - **Componentes que renderizan otro componente interno con sus propias props de color** (ej. `RenderJsonSchema` usando `MediaViewer` para previews de archivo) no pueden asumir que las CSS custom properties del padre llegan solas — si el hijo lee sus propios tokens (`--media-viewer-*` en vez de los del padre), hay que propagar explícitamente las props de color recibidas hacia ese hijo. Cubrir el contenedor principal y olvidarse de los sub-componentes internos dejaría una paleta a medio personalizar.
+- **Paletas centralizadas (`common/theme/colors.js`) — regla de ahora en adelante:** todo componente o modal nuevo que maneje tema claro/oscuro debe tomar sus colores base desde `common/theme/colors` (`LIGHT_COLORS`, `DARK_COLORS`, `THEME_MODES`, `getThemeColors`) en lugar de repetir literales hex sueltos. Esta regla aplica progresivamente a lo nuevo (comenzando por `.storybook/components/JsonSchemaPreview/`); los componentes ya existentes se dejan como están sin refactor masivo.
 
 **Verificación obligatoria al crear un componente nuevo:** todo componente visual nuevo debe poder recolorearse completamente por props antes de darse por terminado — no es opcional ni queda para "después". Usar la skill `design-color-props` (`.claude/skills/design-color-props/`) para auditar el componente (incluyendo sub-componentes internos, ver convención de descomposición más abajo) y aplicar las props de color que falten. Esto no depende de que se recuerde invocarla a mano: hay un hook `PostToolUse` sobre `Write|Edit` (`.claude/settings.json` → `.claude/hooks/remind-color-props.mjs`) que, cada vez que se escribe o edita un `index.jsx` bajo `screens/components/**/`, inyecta un recordatorio obligatorio en el contexto para correr la skill antes de cerrar la tarea.
 
@@ -100,6 +103,15 @@ Esta regla aplica tanto a componentes públicos (`screens/components/<Nombre>/`)
 - **`constants.js`**: todo valor fijo que no es una prop (colores/tamaños/radios por defecto, grosores, pasos, enums/modos, alias, patrones regex, listas de opciones o fallbacks de tokens CSS) se define en un `constants.js` dentro de la propia carpeta del componente o sub-componente con `export const` en `MAYÚSCULAS`, y el `index.jsx` lo importa (`import { DEFAULT_ACCENT } from './constants'`). No dejar esos literales sueltos dentro del `index.jsx` ni mezclarlos en el `constants.js` del padre.
 - **`utils.js`**: toda lógica pura que no depende de hooks/JSX (normalización de esquemas/datos, sanitización de colores/URLs, cálculos de selección/layout, formateo, resolución de variables CSS o paletas por estado) vive en un `utils.js` dentro de la misma carpeta del componente o sub-componente, manteniendo `index.jsx` enfocado en estado y render.
 - **Ejemplos de referencia:** `screens/components/Slider/constants.js` (`DEFAULT_ACCENT`, `DEFAULT_THICKNESS`), `screens/components/CalendarPicker/components/CalendarTopOptions/` (`constants.js` + `utils.js` + `index.jsx`), además de `CalendarPicker`, `ColorPicker`, `CountdownBar`, `DesplegablePanel`, `HoursPicker`, `NotificationsPanel`, `Sidebar` y `Swich`.
+
+## Convención: configuración declarativa de UI por JSON (`common/ui-config/`) — regla obligatoria de ahora en adelante
+
+A partir de ahora, **todo componente nuevo y todo componente existente que se modifique debe aceptar configuración declarativa de UI por JSON** (`uiConfig` / `config`, y soporte de `x-ui`/`ui` cuando el componente también acepte un JSON Schema) para poder ajustarlo vía API/DB sin tocar código:
+
+- Reutilizar siempre `common/ui-config` (`extractUiConfigEnvelope`, `sanitizeUiColor`, `sanitizeUiUrl`, `sanitizeColorMap`, `UiIcon`, `UiBadgeList`, `UiActionList`, `UiBlockList`) en lugar de duplicar parsers o sanitizadores en cada componente.
+- Permitir configurar por JSON: textos/títulos/etiquetas, íconos por nombre string, badges, acciones de header/footer, bloques opcionales, tema (`light`/`dark`), colores sanitizados (`colors` o props planas) y comportamiento (ej. `draggable`, `resizable`, `backdrop`, atajos).
+- Prioridad de resolución: las props explícitas de React tienen prioridad sobre el JSON (`prop ?? uiConfigValue ?? default`), para que ambos enfoques coexistan sin romper compatibilidad.
+- `SchemaForm` se mantiene aparte para formularios rjsf; los componentes previos que no se estén tocando no se refactorizan masivamente.
 
 ## Convención: usar siempre el componente `Text` (regla estricta)
 
@@ -219,6 +231,8 @@ Cada componente en `screens/components/` tiene un `.stories.jsx` (formato CSF3) 
 **Componentes con muchas variantes:** cuando un componente cubre varios tipos o casos bien distintos (ej. `MediaViewer`: imagen, video, audio, PDF, planillas…), no se deja un único `index.stories.jsx` de decenas de stories mezcladas. Se parte en un archivo por tipo dentro de la misma carpeta (`Image.stories.jsx`, `Pdf.stories.jsx`, …), cada uno con `title: 'Components/<Componente>/<Grupo>'`, así la barra lateral los muestra como subgrupos. Los helpers que usa un solo grupo (ej. `buildSampleSheetUrl` de las planillas) viven en el archivo de ese grupo. Ver `screens/components/MediaViewer/`. Al agregar un componente nuevo, agregarle también su story con variantes reales (no placeholders) — son la referencia que se usa para escribir/actualizar la sección correspondiente en AnteriorityUI.md.
 
 **Playground (`playground/`):** story `Playground/AppShell` que renderiza cualquier componente dentro del `AppShell` real (sidebar + topbar) para verlo en contexto. Vive fuera de `screens/` porque no es un componente de la librería (no se compila ni se publica). Para ver otro componente, agregar una entrada a `DEMOS` en `playground/demos.jsx`. Requiere reiniciar Storybook si se cambia `.storybook/main.js`.
+
+**Regla de stories con JSON Schema (`.storybook/components/JsonSchemaPreview/`):** siempre que un componente soporte JSON Schema (`schema`, `topOptions`, etc.), sus stories deben incluir el botón de ejemplo usando el helper interno `.storybook/components/JsonSchemaPreview/index` (fuera de `screens/`, no compilado ni consumible desde la librería) para inspeccionar y copiar el `schema` (y opcionalmente `uiSchema` / `data`) con diseño uniforme sin duplicar bloques de código en cada story.
 
 ## Regla: documentar cada modificación de componente
 

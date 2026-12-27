@@ -29,6 +29,24 @@ como inexistente.
   manteniendo `index.jsx` enfocado en estado y render.
 - Los colores visibles deben seguir la convención `bgColor`, `textColor`,
   `iconColor`, `borderColor`, `accentColor` o un nombre específico del rol.
+- **Paletas centralizadas de tema (`common/theme/colors.js`)**: a partir de
+  ahora, todo componente o modal nuevo que maneje tema claro/oscuro debe tomar
+  sus colores base desde `common/theme/colors` (`LIGHT_COLORS`, `DARK_COLORS`,
+  `THEME_MODES`, `getThemeColors`) en lugar de duplicar literales hex; los
+  componentes ya existentes antes de esta regla se mantienen como están (no
+  refactorizarlos masivamente).
+- **Configuración declarativa de UI por JSON desde DB/API (`common/ui-config/`) — regla obligatoria de ahora en adelante**:
+  **todo componente nuevo y todo componente existente que se modifique a partir de
+  ahora debe aceptar configuración declarativa de UI por JSON** (`uiConfig` /
+  `config` y soporte de bloque `x-ui`/`ui` cuando también acepte JSON Schema)
+  para personalizar sin tocar código sus textos/títulos, íconos, badges, botones
+  de header/footer, bloques, tema, colores y comportamiento. Reutilizar siempre
+  las utilidades y renderers sanitizados de `common/ui-config`
+  (`extractUiConfigEnvelope`, `sanitizeUiColor`, `sanitizeUiUrl`, `UiIcon`,
+  `UiBadgeList`, `UiActionList`, `UiBlockList`) en lugar de duplicar parsers en
+  cada componente; `SchemaForm` se mantiene intacto para formularios rjsf. Los
+  componentes que no se estén tocando se mantienen como están (no refactorizarlos
+  masivamente).
 - Usar `ScrollBar` para scroll visible; no introducir barras nativas sin una
   razón documentada.
 - **Regla estricta de texto (`Text`)**: todo texto visible en componentes de UI
@@ -43,6 +61,11 @@ como inexistente.
 - Los imports internos relativos no llevan extensión.
 - Si se agrega un componente público, actualizar `index.js`, su story y la
   documentación correspondiente.
+- **Stories con JSON Schema (`JsonSchemaPreview`)**: siempre que un componente
+  soporte JSON Schema, sus stories deben incluir un botón para ver y copiar el
+  JSON de ejemplo usando el helper interno exclusivo de Storybook
+  `.storybook/components/JsonSchemaPreview/index` (fuera de `screens/`, no
+  compilado ni consumible por usuarios de la librería) para no duplicar diseño.
 - Todo cambio visible para consumidores se anota en `CHANGELOG.md` bajo
   "Sin publicar".
 - No crear commits, ramas, PRs ni hacer cambios externos salvo que el usuario

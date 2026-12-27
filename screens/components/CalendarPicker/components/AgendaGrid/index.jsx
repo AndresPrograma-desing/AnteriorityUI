@@ -3,16 +3,22 @@ import { format, isSameDay, isSameMonth } from 'date-fns';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import styles from './index.module.css';
 import Button from '../../../Button/index';
+import Chip from '../../../Chip/index';
 import ModalTooltip from '../../../ModalTooltip/ModalTooltip';
 import SegmentedControl from '../../../SegmentedControl/index';
+import Skeleton from '../../../Skeleton/index';
+import Text from '../../../Text/index';
+import { UiIcon } from '../../../../../common/ui-config/index';
 import {
   MONTHS,
   WEEKDAYS_ABBR,
   DEFAULT_LABELS,
   DEFAULT_DATE_FORMAT,
   NAV_MODES,
+  SKELETON_CELL_COUNT,
 } from '../../Constants';
-import { isDayInRange, isDaySame, isDayDisabled, getHolidaysMap, getMoonPhase } from '../../utils';
+import { isDayInRange, isDaySame, getHolidaysMap, getMoonPhase } from '../../utils';
+import { resolveDayCellState } from '../../daySchemaUtils';
 import { useHoldRepeat } from '../../useHoldRepeat';
 import { MOON_PHASE_ICONS } from '../moonPhaseIcons';
 
@@ -83,6 +89,10 @@ const AgendaGrid = ({
   segmentedRippleColor,
   segmentedControlProps,
   headerAction,
+  availability,
+  normalizedDaysSchema,
+  loading = false,
+  skeletonProps = {},
   className = '',
   style,
 }) => {
@@ -201,90 +211,155 @@ const AgendaGrid = ({
         ))}
       </div>
 
-      <div className={styles.daysGrid} onMouseLeave={onDayMouseLeave}>
-        {days.map((day, index) => {
-          const isCurrentMonth = isSameMonth(day, monthStart);
-          const isOutOfRange = isDayDisabled(day, minDate, maxDate);
-          const isDayBlocked = !isCurrentMonth || isOutOfRange;
-          const isToday = isSameDay(day, new Date());
-
-          let cellClassName = styles.dayCell;
-          let isSelected = false;
-
-          if (range) {
-            const effectiveStart = dragStartDay || rangeStart;
-            const effectiveEnd = dragStartDay ? null : rangeEnd;
-            const previewEnd = effectiveStart && !effectiveEnd ? hoveredDay : null;
-
-            const isRangeStart = isDaySame(day, effectiveStart);
-            const isRangeEnd = isDaySame(day, effectiveEnd);
-            const isBetween = isDayInRange(day, effectiveStart, effectiveEnd) || isDayInRange(day, effectiveStart, previewEnd);
-            const isPreviewEdge = previewEnd && isDaySame(day, previewEnd);
-
-            isSelected = isRangeStart || isRangeEnd;
-            if (isBetween) cellClassName += ` ${styles.inRange}`;
-            if (isPreviewEdge) cellClassName += ` ${styles.rangePreviewEdge}`;
-          } else {
-            isSelected = selectedDate && isSameDay(day, selectedDate);
-          }
-
-          const dayHolidays = holidaysMap[format(day, 'yyyy-MM-dd')];
-          const moonPhase = showMoonPhases ? getMoonPhase(day, moonPhaseLabels) : null;
-          const MoonIcon = moonPhase ? MOON_PHASE_ICONS[moonPhase.key] : null;
-
-          if (!isCurrentMonth) cellClassName += ` ${styles.otherMonth}`;
-          if (isOutOfRange) cellClassName += ` ${styles.disabledDay}`;
-          if (isSelected) cellClassName += ` ${styles.selectedDay}`;
-          if (dayHolidays?.length) cellClassName += ` ${styles.isHoliday}`;
-
-          const dayNumberNode = (
-            <span className={`${styles.dayNumber} ${isToday ? styles.dayNumberToday : ''}`}>
-              {format(day, 'd')}
-            </span>
-          );
-
-          const extraInfoNode = (dayHolidays?.length || MoonIcon) && (
-            <div className={styles.dayExtras}>
-              {MoonIcon && (
-                <ModalTooltip
-                  text={`${moonPhase.label} · ${format(day, dateFormat)}`}
-                  position="bottom"
-                  bgColor={tooltipBgColor}
-                  textColor={tooltipTextColor}
-                  style={{ display: 'inline-flex' }}
-                >
-                  <MoonIcon size={14} className={styles.moonIcon} />
-                </ModalTooltip>
-              )}
-              {dayHolidays?.map((holiday, holidayIndex) => (
-                <ModalTooltip
-                  key={holidayIndex}
-                  text={holiday.label}
-                  position="bottom"
-                  bgColor={tooltipBgColor}
-                  textColor={tooltipTextColor}
-                  style={{ display: 'block', width: '100%', minWidth: 0 }}
-                >
-                  <span className={styles.holidayLabel}>{holiday.label}</span>
-                </ModalTooltip>
-              ))}
+      <div className={styles.daysGrid} onMouseLeave={onDayMouseLeave} aria-busy={loading || undefined}>
+        {loading ? (
+          Array.from({ length: SKELETON_CELL_COUNT }, (_, idx) => (
+            <div key={`ag-sk-${idx}`} className={styles.skeletonCell} aria-hidden="true">
+              <Skeleton width={24} height={24} circle {...skeletonProps} />
+              <Skeleton width="78%" height="12px" radius="4px" {...skeletonProps} />
+              <Skeleton width="52%" height="10px" radius="4px" {...skeletonProps} />
             </div>
-          );
+          ))
+        ) : (
+          days.map((day, index) => {
+            const isCurrentMonth = isSameMonth(day, monthStart);
+            const cellState = resolveDayCellState({
+              day,
+              isCurrentMonth,
+              minDate,
+              maxDate,
+              availability,
+              normalizedDaysSchema,
+            });
 
-          const cellContent = typeof renderDay === 'function' ? renderDay(day) : null;
+            if (cellState.isHidden) {
+              return <div key={index} className={styles.hiddenCell} aria-hidden="true" />;
+            }
 
-          // Sin contenido propio: la celda entera es el Button de la librería
-          // (caso más común). Con renderDay (eventos/acciones propias dentro de
-          // la celda) un <button> no puede contener otro <button> — ahí la celda
-          // es un div y solo el número de día usa Button.
-          if (!cellContent) {
-            return (
+            const { dayConfig, isOutOfRange, isBlocked: isDayBlocked } = cellState;
+            const isToday = isSameDay(day, new Date());
+
+            let cellClassName = styles.dayCell;
+            let isSelected = false;
+
+            if (range) {
+              const effectiveStart = dragStartDay || rangeStart;
+              const effectiveEnd = dragStartDay ? null : rangeEnd;
+              const previewEnd = effectiveStart && !effectiveEnd ? hoveredDay : null;
+
+              const isRangeStart = isDaySame(day, effectiveStart);
+              const isRangeEnd = isDaySame(day, effectiveEnd);
+              const isBetween = isDayInRange(day, effectiveStart, effectiveEnd) || isDayInRange(day, effectiveStart, previewEnd);
+              const isPreviewEdge = previewEnd && isDaySame(day, previewEnd);
+
+              isSelected = isRangeStart || isRangeEnd;
+              if (isBetween) cellClassName += ` ${styles.inRange}`;
+              if (isPreviewEdge) cellClassName += ` ${styles.rangePreviewEdge}`;
+            } else {
+              isSelected = selectedDate && isSameDay(day, selectedDate);
+            }
+
+            const dayHolidays = holidaysMap[cellState.dateKey];
+            const moonPhase = showMoonPhases ? getMoonPhase(day, moonPhaseLabels) : null;
+            const MoonIcon = moonPhase ? MOON_PHASE_ICONS[moonPhase.key] : null;
+
+            if (!isCurrentMonth) cellClassName += ` ${styles.otherMonth}`;
+            if (isOutOfRange) cellClassName += ` ${styles.disabledDay}`;
+            if (isSelected) cellClassName += ` ${styles.selectedDay}`;
+            if (dayHolidays?.length) cellClassName += ` ${styles.isHoliday}`;
+
+            const dayLabelText = dayConfig?.label ?? format(day, 'd');
+            const dayNumberNode = (
+              <div className={styles.dayHeaderRow}>
+                <span
+                  className={`${styles.dayNumber} ${isToday ? styles.dayNumberToday : ''}`}
+                  style={dayConfig?.textColor ? { color: dayConfig.textColor } : undefined}
+                >
+                  <Text variant="inherit" noWrap>
+                    {dayLabelText}
+                  </Text>
+                </span>
+                {(dayConfig?.icon || dayConfig?.dotColor) && (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    {dayConfig?.icon && (
+                      <UiIcon icon={dayConfig.icon} size={13} color={dayConfig.dotColor || dayConfig.textColor} />
+                    )}
+                    {dayConfig?.dotColor && (
+                      <span
+                        className={styles.schemaDot}
+                        style={{ backgroundColor: dayConfig.dotColor }}
+                        aria-hidden="true"
+                      />
+                    )}
+                  </span>
+                )}
+              </div>
+            );
+
+            const schemaMetaNode = (dayConfig?.badge || dayConfig?.subLabel) && (
+              <div className={styles.schemaMetaBlock}>
+                {dayConfig?.badge && (
+                  <Chip
+                    size={Chip.SIZES.SMALL}
+                    variant={Chip.VARIANTS.SOFT}
+                    radius="999px"
+                    label={dayConfig.badge}
+                    bgColor={dayConfig.badgeBgColor ?? dayConfig.bgColor}
+                    textColor={dayConfig.badgeTextColor ?? dayConfig.textColor}
+                    borderColor={dayConfig.borderColor}
+                  />
+                )}
+                {dayConfig?.subLabel && (
+                  <Text variant="caption" truncate tooltip color={dayConfig.textColor}>
+                    {dayConfig.subLabel}
+                  </Text>
+                )}
+              </div>
+            );
+
+            const extraInfoNode = (dayHolidays?.length || MoonIcon) && (
+              <div className={styles.dayExtras}>
+                {MoonIcon && (
+                  <ModalTooltip
+                    text={`${moonPhase.label} · ${format(day, dateFormat)}`}
+                    position="bottom"
+                    bgColor={tooltipBgColor}
+                    textColor={tooltipTextColor}
+                    style={{ display: 'inline-flex' }}
+                  >
+                    <MoonIcon size={14} className={styles.moonIcon} />
+                  </ModalTooltip>
+                )}
+                {dayHolidays?.map((holiday, holidayIndex) => (
+                  <ModalTooltip
+                    key={holidayIndex}
+                    text={holiday.label}
+                    position="bottom"
+                    bgColor={tooltipBgColor}
+                    textColor={tooltipTextColor}
+                    style={{ display: 'block', width: '100%', minWidth: 0 }}
+                  >
+                    <span className={styles.holidayLabel}>{holiday.label}</span>
+                  </ModalTooltip>
+                ))}
+              </div>
+            );
+
+            const cellContent = typeof renderDay === 'function' ? renderDay(day, dayConfig) : null;
+            const customSurfaceStyle = {
+              ...(dayConfig?.bgColor ? { backgroundColor: dayConfig.bgColor } : {}),
+              ...(dayConfig?.borderColor && !isSelected
+                ? { boxShadow: `inset 0 0 0 1px ${dayConfig.borderColor}` }
+                : {}),
+            };
+
+            const cellNode = !cellContent ? (
               <Button
                 key={index}
                 variant="ghost"
                 color="inherit"
                 disabled={isDayBlocked}
-                onClick={() => !isDayBlocked && onDayClick(day)}
+                onClick={() => !isDayBlocked && onDayClick(day, dayConfig)}
                 onMouseDown={() => !isDayBlocked && onDayMouseDown(day)}
                 onMouseEnter={() => !isDayBlocked && onDayMouseEnter(day)}
                 className={cellClassName}
@@ -299,42 +374,66 @@ const AgendaGrid = ({
                   justifyContent: 'flex-start',
                   textAlign: 'left',
                   fontWeight: 400,
+                  ...customSurfaceStyle,
                 }}
               >
                 {dayNumberNode}
+                {schemaMetaNode}
                 {extraInfoNode}
               </Button>
-            );
-          }
-
-          return (
-            <div
-              key={index}
-              className={cellClassName}
-              onClick={() => !isDayBlocked && onDayClick(day)}
-              onMouseDown={() => !isDayBlocked && onDayMouseDown(day)}
-              onMouseEnter={() => !isDayBlocked && onDayMouseEnter(day)}
-            >
-              <Button
-                variant="ghost"
-                size="small"
-                circle
-                color="inherit"
-                disabled={isDayBlocked}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (!isDayBlocked) onDayClick(day);
-                }}
-                className={`${styles.dayNumber} ${isToday ? styles.dayNumberToday : ''}`}
-                style={{ alignSelf: 'flex-start' }}
+            ) : (
+              <div
+                key={index}
+                className={cellClassName}
+                style={Object.keys(customSurfaceStyle).length > 0 ? customSurfaceStyle : undefined}
+                onClick={() => !isDayBlocked && onDayClick(day, dayConfig)}
+                onMouseDown={() => !isDayBlocked && onDayMouseDown(day)}
+                onMouseEnter={() => !isDayBlocked && onDayMouseEnter(day)}
               >
-                {format(day, 'd')}
-              </Button>
-              {extraInfoNode}
-              <div className={styles.dayContent}>{cellContent}</div>
-            </div>
-          );
-        })}
+                <div className={styles.dayHeaderRow}>
+                  <Button
+                    variant="ghost"
+                    size="small"
+                    circle
+                    color="inherit"
+                    disabled={isDayBlocked}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (!isDayBlocked) onDayClick(day, dayConfig);
+                    }}
+                    className={`${styles.dayNumber} ${isToday ? styles.dayNumberToday : ''}`}
+                    style={{ alignSelf: 'flex-start', ...(dayConfig?.textColor ? { color: dayConfig.textColor } : {}) }}
+                  >
+                    {dayLabelText}
+                  </Button>
+                  {dayConfig?.dotColor && (
+                    <span className={styles.schemaDot} style={{ backgroundColor: dayConfig.dotColor }} aria-hidden="true" />
+                  )}
+                </div>
+                {schemaMetaNode}
+                {extraInfoNode}
+                <div className={styles.dayContent}>{cellContent}</div>
+              </div>
+            );
+
+            if (dayConfig?.tooltip) {
+              return (
+                <ModalTooltip
+                  key={index}
+                  text={dayConfig.tooltip}
+                  position="top"
+                  bgColor={tooltipBgColor}
+                  textColor={tooltipTextColor}
+                  style={{ display: 'block', width: '100%', height: '100%' }}
+                >
+                  {cellNode}
+                </ModalTooltip>
+              );
+            }
+
+            return cellNode;
+          })
+        )}
       </div>
     </div>
   );

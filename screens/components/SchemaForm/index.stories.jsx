@@ -4,6 +4,7 @@ import validator from '@rjsf/validator-ajv8';
 import SchemaForm from './index';
 import DrawPanel from '../DrawPanel/index';
 import Button from '../Button/index';
+import JsonSchemaPreview from '../../../.storybook/components/JsonSchemaPreview/index';
 
 export default {
   title: 'Components/SchemaForm',
@@ -29,7 +30,8 @@ export const Login = {
   render: () => {
     const [formData, setFormData] = useState({});
     return (
-      <div style={{ maxWidth: 360 }}>
+      <div style={{ maxWidth: 360, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+        <JsonSchemaPreview schema={loginSchema} uiSchema={loginUiSchema} data={formData} title="SchemaForm — Login" />
         <SchemaForm
           schema={loginSchema}
           uiSchema={loginUiSchema}
@@ -80,7 +82,8 @@ export const PerfilCompleto = {
   render: () => {
     const [formData, setFormData] = useState({});
     return (
-      <div style={{ maxWidth: 420 }}>
+      <div style={{ maxWidth: 420, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+        <JsonSchemaPreview schema={profileSchema} uiSchema={profileUiSchema} data={formData} title="SchemaForm — Perfil completo" />
         <SchemaForm
           schema={profileSchema}
           uiSchema={profileUiSchema}
@@ -864,6 +867,208 @@ export const TodosLosTiposRequired = {
           onChange={setFormData}
           onSubmit={() => {}}
           submitText="Validar todos"
+        />
+      </div>
+    );
+  },
+};
+
+// Demostración de todos los componentes nuevos invocables por nombre exacto del componente:
+// Badge, Barnner, SegmentedControl, OptionButton, Chip, FileDropZone (subida de imagen/archivo),
+// PasteImageField, HoursPicker, EmojiPicker, Search y ToggleCard.
+const componentesExtendidosSchema = {
+  type: 'object',
+  required: ['prioridad', 'portada'],
+  properties: {
+    encabezadoBadge: { type: 'string', title: 'Estado' },
+    bannerEstado: { type: 'string', title: 'Banner' },
+    vista: {
+      type: 'string',
+      title: 'Modo de publicación',
+      oneOf: [
+        { const: 'borrador', title: 'Borrador' },
+        { const: 'programado', title: 'Programado' },
+        { const: 'publico', title: 'Público' },
+      ],
+    },
+    prioridad: {
+      type: 'string',
+      title: 'Prioridad (OptionButton)',
+      oneOf: [
+        { const: 'baja', title: 'Baja' },
+        { const: 'media', title: 'Media' },
+        { const: 'alta', title: 'Alta' },
+      ],
+    },
+    etiquetas: {
+      type: 'array',
+      title: 'Etiquetas (Chip multi-selección)',
+      uniqueItems: true,
+      items: {
+        type: 'string',
+        oneOf: [
+          { const: 'ui', title: 'UI Kit' },
+          { const: 'api', title: 'API' },
+          { const: 'urgente', title: 'Urgente' },
+          { const: 'docs', title: 'Documentación' },
+        ],
+      },
+    },
+    cliente: {
+      type: 'string',
+      title: 'Buscar cliente (Search)',
+      oneOf: [
+        { const: 'acme', title: 'Acme Corp' },
+        { const: 'globex', title: 'Globex' },
+        { const: 'initech', title: 'Initech' },
+      ],
+    },
+    horario: {
+      type: 'string',
+      title: 'Hora de publicación (HoursPicker)',
+      format: 'time',
+    },
+    icono: {
+      type: 'string',
+      title: 'Emoji / Ícono (EmojiPicker)',
+    },
+    portada: {
+      type: 'string',
+      title: 'Imagen de portada (FileDropZone)',
+      format: 'data-url',
+    },
+    adjuntoConPegado: {
+      type: 'string',
+      title: 'Notas con pegado de imagen (PasteImageField)',
+    },
+    notificar: {
+      type: 'boolean',
+      title: 'Notificar al equipo (ToggleCard)',
+      description: 'Envía alerta automática al guardar el formulario',
+    },
+  },
+};
+
+const componentesExtendidosUiSchema = {
+  encabezadoBadge: {
+    'ui:widget': 'Badge',
+    'ui:options': {
+      badgeLabel: 'Versión',
+      text: 'Formulario v2',
+      icon: 'Sparkles',
+      iconColor: '#2563eb',
+      bgColor: '#eff6ff',
+      borderColor: '#bfdbfe',
+      valueColor: '#1d4ed8',
+    },
+  },
+  bannerEstado: {
+    'ui:widget': 'Barnner',
+    'ui:options': {
+      type: 'success',
+      text: 'Todos los widgets invocables por nombre del componente',
+      icon: 'CheckCircle2',
+    },
+  },
+  vista: {
+    'ui:widget': 'SegmentedControl',
+    'ui:options': {
+      fullWidth: true,
+      optionMeta: {
+        borrador: { icon: 'FileEdit' },
+        programado: { icon: 'Clock' },
+        publico: { icon: 'Globe' },
+      },
+    },
+  },
+  prioridad: {
+    'ui:widget': 'OptionButton',
+    'ui:options': {
+      optionMeta: {
+        baja: { icon: 'ArrowDown', color: '#10b981' },
+        media: { icon: 'Minus', color: '#f59e0b' },
+        alta: { icon: 'Flame', color: '#ef4444' },
+      },
+    },
+  },
+  etiquetas: {
+    'ui:widget': 'Chip',
+    'ui:options': {
+      accentColor: '#2563eb',
+      optionMeta: {
+        urgente: { color: '#ef4444', icon: 'Zap' },
+      },
+    },
+  },
+  cliente: {
+    'ui:widget': 'Search',
+    'ui:options': {
+      placeholder: 'Buscar cliente...',
+    },
+  },
+  horario: {
+    'ui:widget': 'HoursPicker',
+    'ui:options': {
+      format24h: true,
+    },
+  },
+  icono: {
+    'ui:widget': 'EmojiPicker',
+    'ui:options': {
+      placeholder: 'Elegir emoji o ícono',
+    },
+  },
+  portada: {
+    'ui:widget': 'FileDropZone',
+    'ui:options': {
+      accept: 'image/*',
+      dropLabel: 'Arrastrá una imagen, pegá con Ctrl+V o hacé clic',
+      activeLabel: 'Soltá la imagen para subirla',
+    },
+  },
+  adjuntoConPegado: {
+    'ui:widget': 'PasteImageField',
+    'ui:options': {
+      rows: 3,
+      placeholder: 'Escribí notas o pegá una captura con Ctrl+V...',
+    },
+  },
+  notificar: {
+    'ui:widget': 'ToggleCard',
+    'ui:options': {
+      icon: 'Bell',
+      iconColor: '#2563eb',
+    },
+  },
+};
+
+export const TodosLosComponentesDeFormulario = {
+  render: () => {
+    const [formData, setFormData] = useState({
+      vista: 'borrador',
+      prioridad: 'media',
+      etiquetas: ['ui'],
+      notificar: true,
+    });
+
+    return (
+      <div style={{ maxWidth: 540, display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+          <JsonSchemaPreview
+            schema={componentesExtendidosSchema}
+            uiSchema={componentesExtendidosUiSchema}
+            data={formData}
+            title="SchemaForm — Widgets por nombre de componente"
+            description="Chip, OptionButton, Badge, Barnner, SegmentedControl, FileDropZone, PasteImageField, HoursPicker, EmojiPicker, Search y ToggleCard"
+          />
+        </div>
+        <SchemaForm
+          schema={componentesExtendidosSchema}
+          uiSchema={componentesExtendidosUiSchema}
+          formData={formData}
+          onChange={setFormData}
+          onSubmit={(data) => console.log('Enviado:', data)}
+          submitText="Guardar publicación"
         />
       </div>
     );

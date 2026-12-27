@@ -35,6 +35,17 @@ import {
   computeCalendarPopoverPosition,
 } from './utils';
 import {
+  findAdjacentAvailableDate,
+  formatLocalDateToIso,
+  formatMonthKey,
+  getFilteredMonths,
+  normalizeAvailabilityConstraints,
+  normalizeDaysSchema,
+  resolveDayCellState,
+  resolveDayConfig,
+  snapDateToAvailableMonth,
+} from './daySchemaUtils';
+import {
   DEFAULT_TOP_OPTIONS_POPOVER_MAX_HEIGHT,
   TOP_OPTIONS_SELECTION_MODES,
   TOP_OPTIONS_DISPLAY_MODES,
@@ -140,6 +151,16 @@ const CalendarPicker = ({
   trigger,
   children,
   renderDay,
+  daysSchema,
+  availableYears,
+  availableMonths,
+  loading = false,
+  autoSkeletonOnMonthMismatch = true,
+  onVisibleMonthChange,
+  onLoadMonth,
+  cacheLoadedMonths = true,
+  onDaySchemaClick,
+  skeletonProps,
   country,
   showHolidays,
   extraHolidays,
@@ -219,9 +240,30 @@ const CalendarPicker = ({
   const rangeEnd = range ? parseValueToDate(rangeValue.end) : null;
   const selectedDate = !range ? parseValueToDate(value) : null;
 
+  const monthCacheRef = useRef(new Map());
+  const loadRequestIdRef = useRef(0);
+  const lastNotifiedMonthKeyRef = useRef(null);
+  const [loadedMonthMap, setLoadedMonthMap] = useState({});
+  const [isAsyncMonthLoading, setIsAsyncMonthLoading] = useState(false);
+
+  const baseAvailability = useMemo(
+    () =>
+      normalizeAvailabilityConstraints({
+        daysSchema,
+        availableYears,
+        availableMonths,
+      }),
+    [daysSchema, availableYears, availableMonths]
+  );
+
   const resolveAnchorDate = () => {
     const picked = range ? (rangeStart || rangeEnd) : selectedDate;
-    return picked || clampDateToRange(new Date(), parsedMinDate, parsedMaxDate);
+    return snapDateToAvailableMonth(
+      picked || new Date(),
+      parsedMinDate,
+      parsedMaxDate,
+      baseAvailability
+    );
   };
 
   const [currentDate, setCurrentDate] = useState(resolveAnchorDate);
@@ -448,21 +490,175 @@ const CalendarPicker = ({
 
   const safeDate = currentDate instanceof Date && !isNaN(currentDate.getTime())
     ? currentDate
-    : clampDateToRange(new Date(), parsedMinDate, parsedMaxDate);
+    : snapDateToAvailableMonth(new Date(), parsedMinDate, parsedMaxDate, baseAvailability);
 
-  const canStepPrev = navMode === NAV_MODES.YEAR
-    ? canNavigatePrevYear(safeDate, parsedMinDate)
-    : canNavigatePrevMonth(safeDate, parsedMinDate);
-  const canStepNext = navMode === NAV_MODES.YEAR
-    ? canNavigateNextYear(safeDate, parsedMaxDate)
-    : canNavigateNextMonth(safeDate, parsedMaxDate);
-  const isTodayDisabled = isDayDisabled(new Date(), parsedMinDate, parsedMaxDate);
+  const visibleYear = safeDate.getFullYear();
+  const visibleMonthIndex = safeDate.getMonth();
+  const visibleMonthKey = formatMonthKey(visibleYear, visibleMonthIndex);
+
+  const loadedMonthSchema = loadedMonthMap[visibleMonthKey];
+  const activeDaysSchema = loadedMonthSchema ?? daysSchema;
+
+  const availability = useMemo(
+    () =>
+      normalizeAvailabilityConstraints({
+        daysSchema: activeDaysSchema || daysSchema,
+        availableYears: availableYears ?? daysSchema?.availableYears,
+        availableMonths: availableMonths ?? daysSchema?.availableMonths,
+      }),
+    [activeDaysSchema, daysSchema, availableYears, availableMonths]
+  );
+
+  const normalizedDaysSchema = useMemo(
+    () => normalizeDaysSchema(activeDaysSchema, visibleYear, visibleMonthIndex),
+    [activeDaysSchema, visibleYear, visibleMonthIndex]
+  );
+
+  // Si llegan restricciones nuevas (por ejemplo desde API) y el mes visible quedó fuera,
+  // reubica automáticamente en el mes/año disponible más cercano.
+  useEffect(() => {
+    if (!availability.hasRestriction) return;
+    setCurrentDate((prev) => {
+      const snapped = snapDateToAvailableMonth(prev, parsedMinDate, parsedMaxDate, availability);
+      if (
+        prev instanceof Date &&
+        snapped.getFullYear() === prev.getFullYear() &&
+        snapped.getMonth() === prev.getMonth()
+      ) {
+        return prev;
+      }
+      return snapped;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [availability, minTime, maxTime]);
+
+  // Notifica al consumidor al cambiar el mes visible (y carga asíncrona con Skeleton si pasa `onLoadMonth`).
+  useEffect(() => {
+    if (!isPopoverOpen) {
+      lastNotifiedMonthKeyRef.current = null;
+      return undefined;
+    }
+
+    const monthPayload = {
+      year: visibleYear,
+      month: visibleMonthIndex + 1,
+      monthIndex: visibleMonthIndex,
+      monthKey: visibleMonthKey,
+      date: new Date(visibleYear, visibleMonthIndex, 1),
+    };
+
+    if (lastNotifiedMonthKeyRef.current !== visibleMonthKey) {
+      lastNotifiedMonthKeyRef.current = visibleMonthKey;
+      onVisibleMonthChange?.(monthPayload);
+    }
+
+    if (typeof onLoadMonth !== 'function') {
+      setIsAsyncMonthLoading(false);
+      return undefined;
+    }
+
+    if (cacheLoadedMonths && monthCacheRef.current.has(visibleMonthKey)) {
+      const cached = monthCacheRef.current.get(visibleMonthKey);
+      setLoadedMonthMap((prev) => (prev[visibleMonthKey] === cached ? prev : { ...prev, [visibleMonthKey]: cached }));
+      setIsAsyncMonthLoading(false);
+      return undefined;
+    }
+
+    const reqId = loadRequestIdRef.current + 1;
+    loadRequestIdRef.current = reqId;
+    setIsAsyncMonthLoading(true);
+
+    let cancelled = false;
+    Promise.resolve(onLoadMonth(monthPayload))
+      .then((result) => {
+        if (cancelled || loadRequestIdRef.current !== reqId) return;
+        if (result && typeof result === 'object') {
+          if (cacheLoadedMonths) {
+            monthCacheRef.current.set(visibleMonthKey, result);
+          }
+          setLoadedMonthMap((prev) => ({ ...prev, [visibleMonthKey]: result }));
+        }
+        setIsAsyncMonthLoading(false);
+      })
+      .catch(() => {
+        if (cancelled || loadRequestIdRef.current !== reqId) return;
+        setIsAsyncMonthLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isPopoverOpen, visibleYear, visibleMonthIndex, visibleMonthKey, onLoadMonth, onVisibleMonthChange, cacheLoadedMonths]);
+
+  const isGridLoading = Boolean(
+    loading ||
+      isAsyncMonthLoading ||
+      (autoSkeletonOnMonthMismatch &&
+        Boolean(onVisibleMonthChange) &&
+        normalizedDaysSchema.hasSchema &&
+        normalizedDaysSchema.isMonthMismatch)
+  );
+
+  const isDayBlockedByAllRules = (day) => {
+    if (!day) return true;
+    const dayYear = day.getFullYear();
+    const dayMonthIdx = day.getMonth();
+    const dayMonthKey = formatMonthKey(dayYear, dayMonthIdx);
+
+    // Si evaluamos un día de otro mes (ej. botón "Hoy" cuando el calendario está mirando otro mes),
+    // usamos el schema cacheado/propio de ese mes si existe; si `daysSchema` es específico de otro mes
+    // y aún no tenemos cargado el mes de `day`, solo validamos minDate/maxDate + disponibilidad de mes/año.
+    let targetNormalized = normalizedDaysSchema;
+    if (dayMonthKey !== visibleMonthKey) {
+      const cachedForDay = loadedMonthMap[dayMonthKey] ?? monthCacheRef.current.get(dayMonthKey);
+      if (cachedForDay) {
+        targetNormalized = normalizeDaysSchema(cachedForDay, dayYear, dayMonthIdx);
+      } else if (daysSchema) {
+        const forDay = normalizeDaysSchema(daysSchema, dayYear, dayMonthIdx);
+        targetNormalized = forDay.isMonthMismatch
+          ? { hasSchema: false, rawSchema: null, daysMap: {}, onlyListedDays: false, defaultDisabled: false, hideUnavailableDays: false, isMonthMismatch: false }
+          : forDay;
+      }
+    }
+
+    const state = resolveDayCellState({
+      day,
+      isCurrentMonth: true,
+      minDate: parsedMinDate,
+      maxDate: parsedMaxDate,
+      availability,
+      normalizedDaysSchema: targetNormalized,
+    });
+    return state.isOutOfRange;
+  };
+
+  const canStepPrev = availability.hasRestriction
+    ? Boolean(findAdjacentAvailableDate(safeDate, navMode, -1, parsedMinDate, parsedMaxDate, availability))
+    : navMode === NAV_MODES.YEAR
+      ? canNavigatePrevYear(safeDate, parsedMinDate)
+      : canNavigatePrevMonth(safeDate, parsedMinDate);
+  const canStepNext = availability.hasRestriction
+    ? Boolean(findAdjacentAvailableDate(safeDate, navMode, 1, parsedMinDate, parsedMaxDate, availability))
+    : navMode === NAV_MODES.YEAR
+      ? canNavigateNextYear(safeDate, parsedMaxDate)
+      : canNavigateNextMonth(safeDate, parsedMaxDate);
+  const isTodayDisabled = isDayBlockedByAllRules(new Date());
 
   const handleStepNext = () => {
-    setCurrentDate((prev) => stepCalendarDate(prev, navMode, 1, parsedMinDate, parsedMaxDate));
+    setCurrentDate((prev) => {
+      if (availability.hasRestriction) {
+        return findAdjacentAvailableDate(prev, navMode, 1, parsedMinDate, parsedMaxDate, availability) || prev;
+      }
+      return stepCalendarDate(prev, navMode, 1, parsedMinDate, parsedMaxDate);
+    });
   };
   const handleStepPrev = () => {
-    setCurrentDate((prev) => stepCalendarDate(prev, navMode, -1, parsedMinDate, parsedMaxDate));
+    setCurrentDate((prev) => {
+      if (availability.hasRestriction) {
+        return findAdjacentAvailableDate(prev, navMode, -1, parsedMinDate, parsedMaxDate, availability) || prev;
+      }
+      return stepCalendarDate(prev, navMode, -1, parsedMinDate, parsedMaxDate);
+    });
   };
 
   const emitChange = (nextValue) => {
@@ -483,12 +679,16 @@ const CalendarPicker = ({
     return `${yyyy}-${mm}-${dd}`;
   };
 
-  const handleDateClick = (day) => {
-    if (isDayDisabled(day, parsedMinDate, parsedMaxDate)) return;
+  const handleDateClick = (day, dayConfig) => {
+    if (isDayBlockedByAllRules(day)) return;
     isEditingInputRef.current = false;
+    const iso = toIsoDate(day);
+    if (dayConfig) {
+      onDaySchemaClick?.(day, dayConfig, { dateKey: iso, action: dayConfig.action, meta: dayConfig.meta });
+    }
     if (!range) {
       setInputText(format(day, dateFormat));
-      emitChange(toIsoDate(day));
+      emitChange(iso);
       if (!isInline) setIsOpen(false);
       return;
     }
@@ -496,19 +696,19 @@ const CalendarPicker = ({
     // Sin inicio, o rango ya completo: arranca un rango nuevo en este día.
     if (!rangeStart || (rangeStart && rangeEnd)) {
       setInputText(format(day, dateFormat));
-      emitChange({ start: toIsoDate(day), end: '' });
+      emitChange({ start: iso, end: '' });
       return;
     }
 
     // Click antes del inicio: reinicia el rango desde este día.
     if (isBefore(day, rangeStart)) {
       setInputText(format(day, dateFormat));
-      emitChange({ start: toIsoDate(day), end: '' });
+      emitChange({ start: iso, end: '' });
       return;
     }
 
     setInputText(`${format(rangeStart, dateFormat)} – ${format(day, dateFormat)}`);
-    emitChange({ start: toIsoDate(rangeStart), end: toIsoDate(day) });
+    emitChange({ start: toIsoDate(rangeStart), end: iso });
     if (!isInline) setIsOpen(false);
   };
 
@@ -518,13 +718,13 @@ const CalendarPicker = ({
   // no se confirma acá — queda el onClick de siempre, que arranca/confirma de a
   // un día por vez y permite cambiar de mes en el medio sin perder el progreso.
   const handleDayMouseDown = (day) => {
-    if (!range || isDayDisabled(day, parsedMinDate, parsedMaxDate)) return;
+    if (!range || isDayBlockedByAllRules(day)) return;
     dragStateRef.current = { didDrag: false, hoveredDay: day };
     setDragStartDay(day);
   };
 
   const handleDayMouseEnter = (day) => {
-    if (!range || isDayDisabled(day, parsedMinDate, parsedMaxDate)) return;
+    if (!range || isDayBlockedByAllRules(day)) return;
     setHoveredDay(day);
     dragStateRef.current.hoveredDay = day;
     if (dragStartDay && !isSameDay(day, dragStartDay)) {
@@ -557,9 +757,11 @@ const CalendarPicker = ({
 
   const handleSetToday = () => {
     const today = new Date();
-    if (isDayDisabled(today, parsedMinDate, parsedMaxDate)) return;
+    if (isDayBlockedByAllRules(today)) return;
     setCurrentDate(today);
-    handleDateClick(today);
+    const todayKey = formatLocalDateToIso(today);
+    const resolvedToday = resolveDayConfig(todayKey, activeDaysSchema);
+    handleDateClick(today, resolvedToday);
   };
 
   const handleClear = () => {
@@ -735,14 +937,26 @@ const CalendarPicker = ({
   const handleMonthChange = (e) => {
     const val = parseInt(e.target.value, 10);
     if (!isNaN(val)) {
-      setCurrentDate((prev) => clampDateToRange(setMonth(prev, val), parsedMinDate, parsedMaxDate));
+      setCurrentDate((prev) =>
+        snapDateToAvailableMonth(setMonth(prev, val), parsedMinDate, parsedMaxDate, availability)
+      );
     }
   };
 
   const handleYearChange = (e) => {
     const val = parseInt(e.target.value, 10);
     if (!isNaN(val)) {
-      setCurrentDate((prev) => clampDateToRange(setYear(prev, val), parsedMinDate, parsedMaxDate));
+      setCurrentDate((prev) => {
+        const nextMonths = getFilteredMonths(val, parsedMinDate, parsedMaxDate, resolvedMonths, availability);
+        const keepCurrent = nextMonths.some((opt) => opt.value === prev.getMonth());
+        const targetMonth = keepCurrent ? prev.getMonth() : (nextMonths[0]?.value ?? prev.getMonth());
+        return snapDateToAvailableMonth(
+          new Date(val, targetMonth, 1),
+          parsedMinDate,
+          parsedMaxDate,
+          availability
+        );
+      });
     }
   };
 
@@ -774,8 +988,8 @@ const CalendarPicker = ({
       if (
         parsedRange &&
         parsedRange.start &&
-        !isDayDisabled(parsedRange.start, parsedMinDate, parsedMaxDate) &&
-        (!parsedRange.end || !isDayDisabled(parsedRange.end, parsedMinDate, parsedMaxDate))
+        !isDayBlockedByAllRules(parsedRange.start) &&
+        (!parsedRange.end || !isDayBlockedByAllRules(parsedRange.end))
       ) {
         setCurrentDate(parsedRange.start);
         emitChange({
@@ -799,7 +1013,7 @@ const CalendarPicker = ({
     }
 
     const parsed = parseManualDateInput(trimmed, dateFormat);
-    if (parsed && !isDayDisabled(parsed, parsedMinDate, parsedMaxDate)) {
+    if (parsed && !isDayBlockedByAllRules(parsed)) {
       setCurrentDate(parsed);
       emitChange(toIsoDate(parsed));
       if (shouldNormalize) setInputText(format(parsed, dateFormat));
@@ -1036,6 +1250,10 @@ const CalendarPicker = ({
           segmentedRippleColor={segmentedRippleColor}
           segmentedControlProps={segmentedControlProps}
           headerAction={isTopOptionsPopoverMode ? topOptionsNode : undefined}
+          availability={availability}
+          normalizedDaysSchema={normalizedDaysSchema}
+          loading={isGridLoading}
+          skeletonProps={skeletonProps}
         />
       </div>
     );
@@ -1119,6 +1337,10 @@ const CalendarPicker = ({
       moonPhaseLabels={moonPhaseLabels}
       selectorsPopperZIndex={selectorsPopperZIndex}
       headerAction={isTopOptionsPopoverMode ? topOptionsNode : undefined}
+      availability={availability}
+      normalizedDaysSchema={normalizedDaysSchema}
+      loading={isGridLoading}
+      skeletonProps={skeletonProps}
     />
   );
 
@@ -1243,4 +1465,5 @@ const CalendarPicker = ({
   );
 };
 
+export { resolveDayConfig };
 export default CalendarPicker;

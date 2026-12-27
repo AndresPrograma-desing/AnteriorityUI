@@ -1,4 +1,6 @@
+import React, { useState } from 'react';
 import RenderJsonSchema from './index';
+import JsonSchemaPreview from '../../../.storybook/components/JsonSchemaPreview/index';
 
 export default {
   title: 'Components/RenderJsonSchema',
@@ -39,23 +41,24 @@ const AVATAR_DATA_URL =
   'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCI+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0iIzI1NjNlYiIvPjwvc3ZnPg==';
 
 export const Default = {
-  render: () => (
-    <div style={{ maxWidth: 420 }}>
-      <RenderJsonSchema
-        schema={profileSchema}
-        formData={{
-          nombre: 'Jane Doe',
-          edad: 29,
-          pais: 'ar',
-          nacimiento: '1996-05-10',
-          activo: true,
-          roles: ['admin', 'editor'],
-          direccion: { calle: 'Av. Siempre Viva 742', ciudad: 'Springfield' },
-          avatar: AVATAR_DATA_URL,
-        }}
-      />
-    </div>
-  ),
+  render: () => {
+    const sampleData = {
+      nombre: 'Jane Doe',
+      edad: 29,
+      pais: 'ar',
+      nacimiento: '1996-05-10',
+      activo: true,
+      roles: ['admin', 'editor'],
+      direccion: { calle: 'Av. Siempre Viva 742', ciudad: 'Springfield' },
+      avatar: AVATAR_DATA_URL,
+    };
+    return (
+      <div style={{ maxWidth: 420, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+        <JsonSchemaPreview schema={profileSchema} data={sampleData} title="RenderJsonSchema — Solo lectura" />
+        <RenderJsonSchema schema={profileSchema} formData={sampleData} />
+      </div>
+    );
+  },
 };
 
 export const SinDatos = {
@@ -200,4 +203,81 @@ export const TemaOscuro = {
       />
     </div>
   ),
+};
+
+const editableFilterSchema = {
+  type: 'object',
+  title: 'Filtros interactivos',
+  properties: {
+    nombre: {
+      type: 'string',
+      title: 'Nombre',
+      widget: 'search',
+      placeholder: 'Buscar por nombre o ID...',
+    },
+    estado: {
+      type: 'string',
+      title: 'Estado',
+      widget: 'chips',
+      includeAllOption: true,
+      allOptionLabel: 'Todos',
+      oneOf: [
+        { const: 'activo', title: 'Activo' },
+        { const: 'pendiente', title: 'Pendiente' },
+        { const: 'completado', title: 'Completado' },
+      ],
+    },
+    fechaCreacion: {
+      type: 'object',
+      title: 'Fecha de creación',
+      format: 'date-range',
+      placeholder: 'Seleccionar período...',
+      startPlaceholder: 'Desde',
+      endPlaceholder: 'Hasta',
+    },
+    categoria: {
+      type: 'string',
+      title: 'Categoría',
+      placeholder: 'Seleccionar categoría...',
+      oneOf: [
+        { const: 'ventas', title: 'Ventas' },
+        { const: 'soporte', title: 'Soporte' },
+        { const: 'operaciones', title: 'Operaciones' },
+      ],
+    },
+    soloVerificados: {
+      type: 'boolean',
+      title: 'Solo verificados',
+      description: 'Oculta registros pendientes de verificación',
+    },
+  },
+};
+
+export const ModoEditable = {
+  render: () => {
+    const [data, setData] = useState({
+      nombre: '',
+      estado: 'activo',
+      fechaCreacion: { start: '', end: '' },
+      categoria: '',
+      soloVerificados: false,
+    });
+
+    return (
+      <div style={{ maxWidth: 420, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+        <JsonSchemaPreview
+          schema={editableFilterSchema}
+          data={data}
+          title="RenderJsonSchema — Modo editable"
+          description="Schema interactivo con widgets search, chips, date-range, select y boolean"
+        />
+        <RenderJsonSchema
+          schema={editableFilterSchema}
+          formData={data}
+          editable
+          onChange={setData}
+        />
+      </div>
+    );
+  },
 };

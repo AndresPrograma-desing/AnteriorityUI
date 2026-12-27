@@ -1,165 +1,200 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useMemo } from 'react';
+import { Lock } from 'lucide-react';
 import Button from '../../../Button/index';
+import MenuPopover from '../../../Material-UI/Components/MenuPopover/index';
 import ModalTooltip from '../../../ModalTooltip/ModalTooltip';
+import { OptionButtonIcon } from '../../../OptionButton/index';
+import Text from '../../../Text/index';
 import styles from './index.module.css';
-import { getInitial } from '../../utils.js';
-
-// Duración de la animación de salida (debe coincidir con userMenuOut en index.module.css).
-const CLOSE_ANIMATION_MS = 160;
-const USER_MENU_WIDTH = 240;
-const USER_MENU_GAP = 10;
+import {
+  evaluateSidebarAccess,
+  getInitial,
+  resolveSidebarMenuOptions,
+} from '../../utils';
 
 function UserFooter({
   user,
+  userMenuConfig,
   userMenuItems = [],
   userMenuLinks = [],
   userFooterAction,
+  accessContext,
+  onAction,
   effectiveCollapsed,
+  popoverColors = {},
+  menuPopoverProps = {},
 }) {
-  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
-  const [isClosing, setIsClosing] = useState(false);
-  const [userMenuPosition, setUserMenuPosition] = useState(null);
-  const userFooterButtonRef = useRef(null);
-  const userMenuRef = useRef(null);
-  const closeTimerRef = useRef(null);
+  const resolvedMenuItems = useMemo(
+    () =>
+      resolveSidebarMenuOptions(userMenuItems, accessContext).map((item) => ({
+        ...item,
+        endIcon: item.accessDenied ? Lock : item.endIcon,
+        closeOnClick: item.closeOnClick ?? true,
+      })),
+    [userMenuItems, accessContext]
+  );
 
-  const closeUserMenu = () => {
-    if (!isUserMenuOpen || isClosing) return;
-    setIsClosing(true);
-    closeTimerRef.current = setTimeout(() => {
-      setIsUserMenuOpen(false);
-      setIsClosing(false);
-      closeTimerRef.current = null;
-    }, CLOSE_ANIMATION_MS);
+  const resolvedLinks = useMemo(
+    () => resolveSidebarMenuOptions(userMenuLinks, accessContext).filter((l) => Boolean(l.link)),
+    [userMenuLinks, accessContext]
+  );
+
+  const footerActionAccess = useMemo(
+    () =>
+      userFooterAction
+        ? evaluateSidebarAccess(userFooterAction.access, {
+            ...accessContext,
+            item: userFooterAction,
+          })
+        : { hidden: true, disabled: false },
+    [userFooterAction, accessContext]
+  );
+
+  const userMenuSchema = useMemo(
+    () => ({
+      title: userMenuConfig?.title ?? user?.name ?? user?.email,
+      selectionMode: 'action',
+      showCheckIcon: false,
+      showCount: false,
+      options: resolvedMenuItems,
+    }),
+    [userMenuConfig?.title, user?.name, user?.email, resolvedMenuItems]
+  );
+
+  if (!user?.email && !user?.name) return null;
+
+  const displayIdentity = user.email || user.name;
+  const hasMenuContent = resolvedMenuItems.length > 0 || resolvedLinks.length > 0;
+  const showFooterAction = Boolean(
+    userFooterAction && !effectiveCollapsed && !footerActionAccess.hidden
+  );
+
+  const renderLinksFooter = ({ handleClose }) => {
+    if (resolvedLinks.length === 0) return null;
+    return (
+      <div
+        className={styles.userMenuLinks}
+        style={{
+          '--user-menu-border': popoverColors.border,
+          '--user-menu-link-color': popoverColors.title,
+          '--user-menu-link-hover-color': popoverColors.activeText,
+        }}
+      >
+        {resolvedLinks.map((link) => (
+          <a
+            key={link.id}
+            href={link.link}
+            target={link.target ?? '_blank'}
+            rel="noopener noreferrer"
+            className={styles.userMenuLinkItem}
+            onClick={(event) => {
+              handleClose();
+              link.onClick?.(event);
+              if (typeof link.action === 'string') {
+                onAction?.(link.action, { action: link.action, payload: link.payload, link });
+              }
+            }}
+          >
+            <Text variant="inherit" truncate>
+              {link.label}
+            </Text>
+          </a>
+        ))}
+      </div>
+    );
   };
 
-  useEffect(() => () => clearTimeout(closeTimerRef.current), []);
-
-  // El menú sale al costado de la sidebar (no encima del botón), alineado con la base del botón.
-  useLayoutEffect(() => {
-    if (!isUserMenuOpen || !userFooterButtonRef.current) return;
-    const buttonRect = userFooterButtonRef.current.getBoundingClientRect();
-    const sidebarRect = userFooterButtonRef.current.closest('aside')?.getBoundingClientRect() ?? buttonRect;
-    const sideLeft = sidebarRect.right + USER_MENU_GAP;
-    if (sideLeft + USER_MENU_WIDTH + USER_MENU_GAP <= window.innerWidth) {
-      setUserMenuPosition({ bottom: window.innerHeight - buttonRect.bottom, left: sideLeft });
-    } else {
-      // Pantallas angostas (drawer mobile): al costado no entra, se muestra arriba del botón,
-      // dentro de la pantalla.
-      setUserMenuPosition({
-        bottom: window.innerHeight - buttonRect.top + USER_MENU_GAP,
-        left: Math.max(USER_MENU_GAP, Math.min(buttonRect.left, window.innerWidth - USER_MENU_WIDTH - USER_MENU_GAP)),
-      });
-    }
-  }, [isUserMenuOpen, effectiveCollapsed]);
-
-  useEffect(() => {
-    if (!isUserMenuOpen) return undefined;
-    const handlePointerDown = (event) => {
-      const target = event.target;
-      if (userMenuRef.current?.contains(target)) return;
-      if (userFooterButtonRef.current?.contains(target)) return;
-      closeUserMenu();
-    };
-    document.addEventListener('mousedown', handlePointerDown);
-    return () => document.removeEventListener('mousedown', handlePointerDown);
-  });
-
-  if (!user?.email) return null;
-
-  const toggleUserMenu = () => {
-    if (isUserMenuOpen) {
-      closeUserMenu();
-    } else {
-      setIsUserMenuOpen(true);
-    }
-  };
+  const triggerButton = (handleClick, isOpen) => (
+    <button
+      type="button"
+      className={styles.userFooterButton}
+      aria-haspopup={hasMenuContent ? 'menu' : undefined}
+      aria-expanded={hasMenuContent ? isOpen : undefined}
+      onClick={hasMenuContent ? handleClick : undefined}
+    >
+      <span className={styles.avatar}>
+        <Text variant="inherit">{getInitial(displayIdentity)}</Text>
+      </span>
+      {!effectiveCollapsed && (
+        <Text variant="inherit" truncate className={styles.userEmail}>
+          {displayIdentity}
+        </Text>
+      )}
+    </button>
+  );
 
   return (
     <div className={styles.userFooter}>
-      <button
-        type="button"
-        ref={userFooterButtonRef}
-        className={styles.userFooterButton}
-        aria-haspopup="menu"
-        aria-expanded={isUserMenuOpen}
-        onClick={toggleUserMenu}
-      >
-        <span className={styles.avatar}>{getInitial(user.email)}</span>
-        {!effectiveCollapsed && <span className={styles.userEmail}>{user.email}</span>}
-      </button>
+      {hasMenuContent ? (
+        <MenuPopover
+          schema={userMenuSchema}
+          onOptionAction={(option, ctx) => {
+            if (option.disabled) return;
+            if (typeof option.action === 'string') {
+              onAction?.(option.action, {
+                action: option.action,
+                payload: option.payload,
+                user,
+                close: ctx.close,
+              });
+            }
+          }}
+          showArrow
+          bgColor={popoverColors.bg}
+          textColor={popoverColors.text}
+          titleColor={popoverColors.title}
+          borderColor={popoverColors.border}
+          dangerColor={popoverColors.dangerColor}
+          optionBgColor="transparent"
+          optionBorderColor="transparent"
+          optionTextColor={popoverColors.text}
+          optionIconColor={popoverColors.title}
+          optionHoverBgColor={popoverColors.hoverBg}
+          optionHoverBorderColor="transparent"
+          optionHoverTextColor={popoverColors.text}
+          optionActiveBorderColor="transparent"
+          minWidth={240}
+          zIndex={2000}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+          transformOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+          footer={resolvedLinks.length > 0 ? renderLinksFooter : undefined}
+          style={{ flex: 1, minWidth: 0, display: 'flex' }}
+          {...menuPopoverProps}
+          trigger={({ open, handleClick }) => triggerButton(handleClick, open)}
+        />
+      ) : (
+        triggerButton(undefined, false)
+      )}
 
-      {userFooterAction && !effectiveCollapsed && (
+      {showFooterAction && (
         <Button
           circle
           size="small"
           variant={Button.VARIANTS.GHOST}
           className={styles.userFooterActionBtn}
           color="transparent"
+          disabled={Boolean(userFooterAction.disabled || footerActionAccess.disabled)}
           onClick={(event) => {
             event.stopPropagation();
-            userFooterAction.onClick && userFooterAction.onClick();
+            if (userFooterAction.disabled || footerActionAccess.disabled) return;
+            userFooterAction.onClick?.(event);
+            if (typeof userFooterAction.action === 'string') {
+              onAction?.(userFooterAction.action, {
+                action: userFooterAction.action,
+                payload: userFooterAction.payload,
+                user,
+              });
+            }
           }}
         >
           <ModalTooltip
-            text={userFooterAction.tooltip}
+            text={footerActionAccess.disabled ? footerActionAccess.tooltip : userFooterAction.tooltip}
             position={userFooterAction.tooltipPosition ?? 'top'}
             style={{ width: '100%', height: '100%', justifyContent: 'center' }}
           >
-            <userFooterAction.icon size={16} />
+            {userFooterAction.icon && <OptionButtonIcon icon={userFooterAction.icon} size={16} />}
           </ModalTooltip>
         </Button>
-      )}
-
-      {isUserMenuOpen && userMenuPosition && createPortal(
-        <div
-          ref={userMenuRef}
-          role="menu"
-          className={`${styles.userMenu} ${isClosing ? styles.userMenuClosing : ''}`}
-          style={{ bottom: userMenuPosition.bottom, left: userMenuPosition.left, width: USER_MENU_WIDTH }}
-        >
-          <div className={styles.userMenuEmail}>{user.email}</div>
-          {userMenuItems.map((menuItem) => {
-            const Icon = menuItem.icon;
-            return (
-              <button
-                key={menuItem.id ?? menuItem.label}
-                type="button"
-                role="menuitem"
-                className={`${styles.userMenuItem} ${menuItem.variant === 'danger' ? styles.userMenuItemDanger : ''}`}
-                onClick={() => {
-                  closeUserMenu();
-                  menuItem.onClick && menuItem.onClick();
-                }}
-              >
-                {Icon && <Icon size={16} />}
-                <span>{menuItem.label}</span>
-              </button>
-            );
-          })}
-
-          {userMenuLinks.length > 0 && (
-            <div className={styles.userMenuLinks}>
-              {userMenuLinks.map((link) => (
-                <a
-                  key={link.id ?? link.label}
-                  href={link.link}
-                  target={link.target ?? '_blank'}
-                  rel="noopener noreferrer"
-                  className={styles.userMenuLinkItem}
-                  onClick={() => {
-                    closeUserMenu();
-                    link.onClick && link.onClick();
-                  }}
-                >
-                  {link.label}
-                </a>
-              ))}
-            </div>
-          )}
-        </div>,
-        document.body
       )}
     </div>
   );

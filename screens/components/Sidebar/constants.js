@@ -24,7 +24,26 @@ export const TEXTS = {
   filterTooltip: "Filtrar por",
   filterByDate: "Fecha",
   filterByName: "Nombre (A-Z)",
-  filterByRecent: "Más reciente"
+  filterByRecent: "Más reciente",
+  accessDeniedTooltip: "No tenés permisos para acceder a esta sección",
+};
+
+export const ACCESS_MATCH_MODES = {
+  ANY: 'any',
+  ALL: 'all',
+};
+
+export const ACCESS_FALLBACK_MODES = {
+  HIDE: 'hide',
+  DISABLE: 'disable',
+};
+
+export const SIDEBAR_BADGE_TONES = {
+  NEUTRAL: 'neutral',
+  INFO: 'info',
+  SUCCESS: 'success',
+  WARNING: 'warning',
+  DANGER: 'danger',
 };
 
 export const DEFAULT_METHOD_BADGE_COLORS = {
