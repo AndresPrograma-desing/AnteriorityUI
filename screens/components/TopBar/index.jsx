@@ -1,13 +1,21 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Menu, Search, MoreHorizontal, X } from 'lucide-react';
+import { THEME_MODES } from '../../../common/theme/colors';
+import { UiBadgeList, UiIcon } from '../../../common/ui-config/index';
 import Breadcrumbs from '../Breadcrumbs/index';
 import CommandPalette from '../CommandPalette/index';
 import Button from '../Button/index';
 import KeyboardShortcut from '../KeyboardShortcut/index';
-import { TopBarSkeleton, SearchBar, TopBarActions, UserMenu, NavLinks, MobileActionsPanel, AutoHideShell } from './components/index.js';
+import Text from '../Text/index';
+import { TopBarSkeleton, SearchBar, TopBarActions, UserMenu, NavLinks, MobileActionsPanel, AutoHideShell } from './components/index';
 import styles from './index.module.css';
-import { buildThemeVars, hasActionHoverEnabled, hasCenterSearch } from './utils.js';
-import useAutoHide from './useAutoHide.js';
+import {
+    buildThemeVars,
+    extractTopBarUiConfig,
+    hasActionHoverEnabled,
+    hasCenterSearch,
+} from './utils';
+import useAutoHide from './useAutoHide';
 import {
     DEFAULT_AUTO_HIDE_DELAY_MS,
     DEFAULT_AUTO_HIDE_TRIGGER_HEIGHT,
@@ -15,26 +23,35 @@ import {
     DEFAULT_AUTO_HIDE_HANDLE_POSITION,
     DEFAULT_BREADCRUMB_LINK_COLOR,
     DEFAULT_BREADCRUMB_CURRENT_COLOR,
+    DEFAULT_COLLAPSE_ACTIONS_ON_MOBILE,
     DEFAULT_COMMAND_PALETTE_PLACEHOLDER,
     DEFAULT_MOBILE_MENU_LABEL,
     DEFAULT_MOBILE_ACTIONS_LABEL,
     DEFAULT_MOBILE_SEARCH_LABEL,
     DEFAULT_MOBILE_SEARCH_CLOSE_LABEL,
     DEFAULT_SEARCH_PLACEHOLDER,
-} from './constants.js';
+} from './constants';
 
 function TopBar(props) {
     const {
+        uiConfig,
+        config,
+        onAction,
+        theme,
+        children,
         logo,
         onLogoClick,
         breadcrumbItems,
         title,
+        badge,
+        badges,
         searchProps,
         centerContent,
-        actions = [],
+        actions,
         user,
-        userMenuItems = [],
+        userMenuItems,
         className = '',
+        style,
         bgColor,
         textColor,
         borderColor,
@@ -44,7 +61,7 @@ function TopBar(props) {
         actionBgColor,
         actionBorderColor,
         dividerColor,
-        showDivider = true,
+        showDivider,
         badgeBgColor,
         badgeTextColor,
         breadcrumbLinkColor = DEFAULT_BREADCRUMB_LINK_COLOR,
@@ -81,13 +98,42 @@ function TopBar(props) {
         ctaButton,
         onMenuClick,
         mobileMenuLabel = DEFAULT_MOBILE_MENU_LABEL,
-        autoHide = false,
-        autoHideDelay = DEFAULT_AUTO_HIDE_DELAY_MS,
+        collapseActionsOnMobile,
+        autoHide,
+        autoHideDelay,
         autoHideTriggerHeight = DEFAULT_AUTO_HIDE_TRIGGER_HEIGHT,
         autoHideShowHandle = true,
         autoHideHandlePosition = DEFAULT_AUTO_HIDE_HANDLE_POSITION,
         autoHideHandleLabel = DEFAULT_AUTO_HIDE_HANDLE_LABEL,
     } = props;
+
+    const cfg = useMemo(
+        () => extractTopBarUiConfig(uiConfig ?? config),
+        [uiConfig, config]
+    );
+
+    const resolvedTheme = theme ?? cfg.theme;
+    const resolvedTitle = title !== undefined ? title : cfg.title;
+    const resolvedLogo =
+        logo !== undefined
+            ? logo
+            : cfg.icon
+                ? <UiIcon icon={cfg.icon} size={cfg.iconSize ?? 22} color={iconColor ?? cfg.colors.iconColor} />
+                : undefined;
+    const resolvedBadge = badge !== undefined ? badge : cfg.badge;
+    const resolvedBadges = badges !== undefined ? badges : cfg.badges;
+    const resolvedBreadcrumbItems = breadcrumbItems !== undefined ? breadcrumbItems : cfg.breadcrumbItems;
+    const resolvedNavLinks = navLinks !== undefined ? navLinks : cfg.navLinks;
+    const resolvedActions = actions !== undefined ? actions : (cfg.actions ?? []);
+    const resolvedUser = user !== undefined ? user : cfg.user;
+    const resolvedUserMenuItems = userMenuItems !== undefined ? userMenuItems : (cfg.userMenuItems ?? []);
+    const resolvedCtaButton = ctaButton !== undefined ? ctaButton : cfg.ctaButton;
+    const resolvedShowDivider = showDivider ?? cfg.showDivider ?? true;
+    const resolvedAutoHide = Boolean(autoHide ?? cfg.autoHide ?? false);
+    const resolvedAutoHideDelay = autoHideDelay ?? cfg.autoHideDelay ?? DEFAULT_AUTO_HIDE_DELAY_MS;
+    const resolvedCollapseActionsOnMobile = Boolean(
+        collapseActionsOnMobile ?? cfg.collapseActionsOnMobile ?? DEFAULT_COLLAPSE_ACTIONS_ON_MOBILE
+    );
 
     const isTopBarLoading = Boolean(loading || isLoading);
     const hasGlobalHover = hasActionHoverEnabled({ actionHover, showActionHover, disableActionHover });
@@ -98,8 +144,8 @@ function TopBar(props) {
     // Auto-ocultado: no se oculta mientras haya algo abierto desde la barra (paleta de comandos,
     // panel de acciones mobile o búsqueda mobile), porque quedarían flotando sin su origen.
     const autoHideState = useAutoHide({
-        enabled: autoHide,
-        hideDelay: autoHideDelay,
+        enabled: resolvedAutoHide,
+        hideDelay: resolvedAutoHideDelay,
         keepVisible: isCommandPaletteOpen || isMobileActionsOpen || isMobileSearchOpen,
     });
 
@@ -122,8 +168,12 @@ function TopBar(props) {
         });
     }, [onCommandPaletteOpen, onCommandPaletteClose]);
 
-    const hasMobileSearch = hasCenterSearch({ centerContent, searchProps, commandItems }) && !(navLinks && navLinks.length > 0);
-    const hasPendingActionBadge = actions.some((action) => action.badge !== undefined && action.badge !== null && action.badge !== false);
+    const hasMobileSearch =
+        hasCenterSearch({ centerContent, searchProps, commandItems }) &&
+        !(resolvedNavLinks && resolvedNavLinks.length > 0);
+    const hasPendingActionBadge = resolvedActions.some(
+        (action) => action.badge !== undefined && action.badge !== null && action.badge !== false
+    );
 
     const handleMobileSearchClick = () => {
         if (commandItems !== undefined) {
@@ -133,45 +183,72 @@ function TopBar(props) {
         }
     };
 
-    const themeVars = buildThemeVars({
-        bgColor,
-        textColor,
-        borderColor,
-        iconColor,
-        actionBgColor,
-        actionBorderColor,
-        actionHoverBgColor,
-        actionHoverTextColor,
-        actionHoverBorderColor,
-        actionRippleColor,
-        accentColor,
-        searchBgColor,
-        dividerColor,
-        badgeBgColor,
-        badgeTextColor,
-    });
+    const themeVars = {
+        ...buildThemeVars({
+            theme: resolvedTheme,
+            bgColor: bgColor ?? cfg.colors.bgColor,
+            textColor: textColor ?? cfg.colors.textColor,
+            borderColor: borderColor ?? cfg.colors.borderColor,
+            iconColor: iconColor ?? cfg.colors.iconColor,
+            actionBgColor: actionBgColor ?? cfg.colors.actionBgColor,
+            actionBorderColor: actionBorderColor ?? cfg.colors.actionBorderColor,
+            actionHoverBgColor,
+            actionHoverTextColor,
+            actionHoverBorderColor,
+            actionRippleColor,
+            accentColor: accentColor ?? cfg.colors.accentColor,
+            searchBgColor: searchBgColor ?? cfg.colors.searchBgColor,
+            dividerColor: dividerColor ?? cfg.colors.dividerColor,
+            badgeBgColor: badgeBgColor ?? cfg.colors.badgeBgColor,
+            badgeTextColor: badgeTextColor ?? cfg.colors.badgeTextColor,
+        }),
+        ...(style || {}),
+    };
+
+    const hasLeftContent = Boolean(
+        onMenuClick ||
+        resolvedLogo ||
+        (resolvedBreadcrumbItems && resolvedBreadcrumbItems.length > 0) ||
+        resolvedTitle ||
+        resolvedBadge ||
+        (Array.isArray(resolvedBadges) && resolvedBadges.length > 0)
+    );
+    const hasCenterContent = Boolean(
+        (resolvedNavLinks && resolvedNavLinks.length > 0) ||
+        centerContent ||
+        searchProps ||
+        commandItems !== undefined
+    );
+    const hasRightContent = Boolean(
+        hasMobileSearch ||
+        resolvedActions.length > 0 ||
+        resolvedUser ||
+        resolvedCtaButton
+    );
 
     if (isTopBarLoading) {
-        const hasUser = user !== null && user !== false && ('user' in props ? Boolean(props.user) : true);
+        const hasUser = resolvedUser !== null && resolvedUser !== false && ('user' in props ? Boolean(resolvedUser) : Boolean(cfg.user));
 
         return (
             <TopBarSkeleton
                 className={className}
                 themeVars={themeVars}
                 onMenuClick={onMenuClick}
-                logo={logo}
-                breadcrumbItems={breadcrumbItems}
-                title={title}
+                logo={resolvedLogo}
+                breadcrumbItems={resolvedBreadcrumbItems}
+                title={resolvedTitle}
                 centerContent={centerContent}
                 searchProps={searchProps}
                 commandItems={commandItems}
                 hasUser={hasUser}
-                actions={'actions' in props ? props.actions : undefined}
+                actions={resolvedActions.length > 0 ? resolvedActions : ('actions' in props ? props.actions : undefined)}
                 skeletonActionsCount={skeletonActionsCount}
-                showDivider={showDivider}
+                showDivider={resolvedShowDivider}
             />
         );
     }
+
+    const shouldCollapseActionsMobile = resolvedCollapseActionsOnMobile && resolvedActions.length > 0;
 
     return (
         <KeyboardShortcut
@@ -190,113 +267,145 @@ function TopBar(props) {
             style={themeVars}
         >
         <header
-            className={`${styles.topbar} ${autoHideState.active ? styles.autoHideBar : ''} ${autoHideState.isHidden ? styles.autoHideBarHidden : ''} ${className}`}
+            className={`${styles.topbar} ${shouldCollapseActionsMobile ? styles.collapseActionsMobile : ''} ${autoHideState.active ? styles.autoHideBar : ''} ${autoHideState.isHidden ? styles.autoHideBarHidden : ''} ${className}`.trim()}
             style={themeVars}
             {...(autoHideState.active ? autoHideState.barHandlers : {})}
         >
-            <div className={styles.leftSection}>
-                {onMenuClick && (
-                    <button
-                        type="button"
-                        className={styles.mobileMenuButton}
-                        onClick={onMenuClick}
-                        aria-label={mobileMenuLabel}
-                    >
-                        <Menu size={20} />
-                    </button>
-                )}
-
-                {logo && (
-                    <button
-                        type="button"
-                        className={styles.logoButton}
-                        onClick={onLogoClick}
-                        disabled={!onLogoClick}
-                    >
-                        {logo}
-                    </button>
-                )}
-
-                {breadcrumbItems && breadcrumbItems.length > 0 ? (
-                    <Breadcrumbs
-                        items={breadcrumbItems}
-                        className={styles.breadcrumbs}
-                        linkColor={breadcrumbLinkColor}
-                        currentColor={textColor || breadcrumbCurrentColor}
-                    />
-                ) : (
-                    title && <span className={styles.title}>{title}</span>
-                )}
-            </div>
-
-            <div className={styles.centerSection}>
-                {navLinks && navLinks.length > 0 ? (
-                    <NavLinks
-                        navLinks={navLinks}
-                        navLinkColor={navLinkColor}
-                        navLinkActiveColor={navLinkActiveColor}
-                    />
-                ) : (
-                    <SearchBar
-                        centerContent={centerContent}
-                        searchProps={searchProps}
-                        commandItems={commandItems}
-                        commandPaletteShortcut={commandPaletteShortcut}
-                        commandPalettePlaceholder={commandPalettePlaceholder}
-                        onOpenCommandPalette={openCommandPalette}
-                    />
-                )}
-            </div>
-
-            <div className={styles.rightSection}>
-                {hasMobileSearch && (
-                    <button
-                        type="button"
-                        className={styles.mobileSearchButton}
-                        onClick={handleMobileSearchClick}
-                        aria-label={DEFAULT_MOBILE_SEARCH_LABEL}
-                    >
-                        <Search size={18} />
-                    </button>
-                )}
-
-                {actions.length > 0 && (
-                    <span className={styles.mobileActionsButtonWrapper}>
+            {hasLeftContent && (
+                <div className={styles.leftSection}>
+                    {onMenuClick && (
                         <button
                             type="button"
-                            className={styles.mobileActionsButton}
-                            onClick={() => setIsMobileActionsOpen(true)}
-                            aria-label={DEFAULT_MOBILE_ACTIONS_LABEL}
+                            className={styles.mobileMenuButton}
+                            onClick={onMenuClick}
+                            aria-label={mobileMenuLabel}
                         >
-                            <MoreHorizontal size={18} />
+                            <Menu size={20} />
                         </button>
-                        {hasPendingActionBadge && (
-                            <span className={`${styles.actionBadge} ${styles.actionBadgeDot}`} />
-                        )}
-                    </span>
-                )}
+                    )}
 
-                <TopBarActions actions={actions} hasGlobalHover={hasGlobalHover} />
+                    {resolvedLogo && (
+                        <button
+                            type="button"
+                            className={styles.logoButton}
+                            onClick={onLogoClick}
+                            disabled={!onLogoClick}
+                        >
+                            {resolvedLogo}
+                        </button>
+                    )}
 
-                {showDivider && actions.length > 0 && user && (
-                    <span className={styles.actionsDivider} aria-hidden="true" />
-                )}
+                    {resolvedBreadcrumbItems && resolvedBreadcrumbItems.length > 0 ? (
+                        <Breadcrumbs
+                            items={resolvedBreadcrumbItems}
+                            className={styles.breadcrumbs}
+                            linkColor={breadcrumbLinkColor}
+                            currentColor={textColor || cfg.colors.textColor || breadcrumbCurrentColor}
+                        />
+                    ) : (
+                        resolvedTitle && (
+                            <Text variant="inherit" truncate className={styles.title}>
+                                {resolvedTitle}
+                            </Text>
+                        )
+                    )}
 
-                <UserMenu user={user} userMenuItems={userMenuItems} />
+                    <UiBadgeList
+                        badge={resolvedBadge}
+                        badges={resolvedBadges}
+                        onAction={onAction}
+                    />
+                </div>
+            )}
 
-                {ctaButton && (
-                    <Button
-                        size={ctaButton.size || 'small'}
-                        variant={ctaButton.variant || Button.VARIANTS.PRIMARY}
-                        color={ctaButton.color}
-                        onClick={ctaButton.onClick}
-                        className={styles.ctaButton}
-                        style={ctaButton.style}
-                    >
-                        {ctaButton.label}
-                    </Button>
-                )}
-            </div>
+            {hasCenterContent && (
+                <div className={styles.centerSection}>
+                    {resolvedNavLinks && resolvedNavLinks.length > 0 ? (
+                        <NavLinks
+                            navLinks={resolvedNavLinks}
+                            navLinkColor={navLinkColor}
+                            navLinkActiveColor={navLinkActiveColor}
+                        />
+                    ) : (
+                        <SearchBar
+                            centerContent={centerContent}
+                            searchProps={searchProps}
+                            commandItems={commandItems}
+                            commandPaletteShortcut={commandPaletteShortcut}
+                            commandPalettePlaceholder={commandPalettePlaceholder}
+                            onOpenCommandPalette={openCommandPalette}
+                        />
+                    )}
+                </div>
+            )}
+
+            {children}
+
+            {hasRightContent && (
+                <div className={styles.rightSection}>
+                    {hasMobileSearch && (
+                        <button
+                            type="button"
+                            className={styles.mobileSearchButton}
+                            onClick={handleMobileSearchClick}
+                            aria-label={DEFAULT_MOBILE_SEARCH_LABEL}
+                        >
+                            <Search size={18} />
+                        </button>
+                    )}
+
+                    {shouldCollapseActionsMobile && (
+                        <span className={styles.mobileActionsButtonWrapper}>
+                            <button
+                                type="button"
+                                className={styles.mobileActionsButton}
+                                onClick={() => setIsMobileActionsOpen(true)}
+                                aria-label={DEFAULT_MOBILE_ACTIONS_LABEL}
+                            >
+                                <MoreHorizontal size={18} />
+                            </button>
+                            {hasPendingActionBadge && (
+                                <span className={`${styles.actionBadge} ${styles.actionBadgeDot}`} />
+                            )}
+                        </span>
+                    )}
+
+                    <TopBarActions
+                        actions={resolvedActions}
+                        hasGlobalHover={hasGlobalHover}
+                        onAction={onAction}
+                    />
+
+                    {resolvedShowDivider && resolvedActions.length > 0 && resolvedUser && (
+                        <span className={styles.actionsDivider} aria-hidden="true" />
+                    )}
+
+                    <UserMenu user={resolvedUser} userMenuItems={resolvedUserMenuItems} />
+
+                    {resolvedCtaButton && (
+                        <Button
+                            size={resolvedCtaButton.size || 'small'}
+                            variant={resolvedCtaButton.variant || Button.VARIANTS.PRIMARY}
+                            color={resolvedCtaButton.color}
+                            onClick={(event) => {
+                                resolvedCtaButton.onClick?.(event);
+                                if (typeof resolvedCtaButton.action === 'string' && onAction) {
+                                    onAction(resolvedCtaButton.action, {
+                                        action: resolvedCtaButton.action,
+                                        payload: resolvedCtaButton.payload,
+                                    });
+                                }
+                            }}
+                            className={styles.ctaButton}
+                            style={resolvedCtaButton.style}
+                        >
+                            <Text variant="inherit" noWrap>
+                                {resolvedCtaButton.label}
+                            </Text>
+                        </Button>
+                    )}
+                </div>
+            )}
 
             {commandItems !== undefined && (
                 <CommandPalette
@@ -317,11 +426,11 @@ function TopBar(props) {
                 />
             )}
 
-            {actions.length > 0 && (
+            {shouldCollapseActionsMobile && (
                 <MobileActionsPanel
                     open={isMobileActionsOpen}
                     onClose={() => setIsMobileActionsOpen(false)}
-                    actions={actions}
+                    actions={resolvedActions}
                 />
             )}
 
@@ -353,4 +462,7 @@ function TopBar(props) {
     );
 }
 
+TopBar.THEMES = THEME_MODES;
+
+export { THEME_MODES };
 export default TopBar;

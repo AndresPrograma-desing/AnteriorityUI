@@ -385,8 +385,205 @@ export function insertRichTextOrNode(editor, savedRange, valueOrNode) {
   return false;
 }
 
-export function findActiveTable(editor) {
-  const range = getRangeInEditor(editor);
+const TOP_LEVEL_BLOCK_TAGS = new Set([
+  'P',
+  'DIV',
+  'H1',
+  'H2',
+  'H3',
+  'BLOCKQUOTE',
+  'PRE',
+  'UL',
+  'OL',
+  'TABLE',
+]);
+
+function hasMeaningfulNodes(el) {
+  if (!el) return false;
+  return Array.from(el.childNodes).some((node) => {
+    if (node.nodeType === Node.TEXT_NODE) return node.data.replaceAll(ZWSP, '').trim().length > 0;
+    return node.nodeType === Node.ELEMENT_NODE && node.tagName !== 'BR';
+  });
+}
+
+function flattenFragmentForInlineCell(doc, fragment) {
+  const inlineFrag = doc.createDocumentFragment();
+  const blocks = Array.from(fragment.childNodes);
+  blocks.forEach((node, idx) => {
+    if (idx > 0) inlineFrag.appendChild(doc.createTextNode(' '));
+    if (node.nodeType === Node.ELEMENT_NODE && TOP_LEVEL_BLOCK_TAGS.has(node.tagName)) {
+      while (node.firstChild) inlineFrag.appendChild(node.firstChild);
+    } else {
+      inlineFrag.appendChild(node);
+    }
+  });
+  return inlineFrag;
+}
+
+/**
+ * Inserta un `DocumentFragment` generado por `buildFragmentFromMarkdown` respetando
+ * la jerarquía de bloques del editor:
+ * - Si el fragmento es un único `<p>` inline, desenvuelve sus hijos y los inserta en el cursor.
+ * - Si contiene bloques (`<table>`, `<ul>`, `<ol>`, `<h1>-<h3>`, `<pre>`, `<blockquote>` o varios `<p>`),
+ *   los inserta como hermanos de nivel superior (nunca anida una `<table>` o `<p>` dentro de un `<li>` o `<p>`).
+ */
+export function insertRichFragment(editor, savedRange, fragment) {
+  if (!editor || !fragment || fragment.childNodes.length === 0) return false;
+
+  const doc = editor.ownerDocument;
+  const children = Array.from(fragment.childNodes);
+
+  // Caso inline puro: un solo <p> sin bloques complejos dentro -> insertar inline en el cursor.
+  const isSingleParagraph =
+    children.length === 1 &&
+    children[0].nodeType === Node.ELEMENT_NODE &&
+    children[0].tagName === 'P';
+
+  if (isSingleParagraph) {
+    const inlineFrag = doc.createDocumentFragment();
+    const singleP = children[0];
+    while (singleP.firstChild) {
+      if (singleP.firstChild.nodeType === Node.ELEMENT_NODE && singleP.firstChild.tagName === 'BR' && singleP.childNodes.length === 1) {
+        singleP.firstChild.remove();
+        continue;
+      }
+      inlineFrag.appendChild(singleP.firstChild);
+    }
+    if (inlineFrag.childNodes.length === 0) return false;
+    return insertRichTextOrNode(editor, savedRange, inlineFrag);
+  }
+
+  const range = restoreEditorRange(editor, savedRange);
+  if (!range) return false;
+  if (!range.collapsed) range.deleteContents();
+
+  // Dentro de una celda de tabla, evitamos anidar bloques/tablas rompiendo la grilla.
+  const startEl =
+    range.startContainer.nodeType === Node.ELEMENT_NODE
+      ? range.startContainer
+      : range.startContainer.parentElement;
+  const activeCell = startEl?.closest?.('td, th');
+  if (activeCell && editor.contains(activeCell)) {
+    const flattened = flattenFragmentForInlineCell(doc, fragment);
+    return insertRichTextOrNode(editor, range, flattened);
+  }
+
+  const currentBlock = closestBlockInEditor(editor, range.startContainer);
+  const lastInsertedBlock = children[children.length - 1];
+
+  // Si el cursor está dentro de un bloque (<p>, <li>, <h*>, <blockquote>), extraemos
+  // cualquier contenido posterior al cursor para no mezclarlo con los bloques insertados.
+  let trailingFragment = null;
+  if (currentBlock && currentBlock.tagName !== 'TABLE') {
+    const splitHost =
+      (currentBlock.tagName === 'UL' || currentBlock.tagName === 'OL')
+        ? startEl?.closest?.('li')
+        : currentBlock;
+
+    if (splitHost && currentBlock.contains(splitHost)) {
+      const tailRange = doc.createRange();
+      tailRange.setStart(range.endContainer, range.endOffset);
+      tailRange.selectNodeContents(splitHost);
+      tailRange.setStart(range.endContainer, range.endOffset);
+      const extracted = tailRange.extractContents();
+      const tempCheck = doc.createElement('div');
+      tempCheck.appendChild(extracted.cloneNode(true));
+      if (hasMeaningfulNodes(tempCheck)) {
+        trailingFragment = extracted;
+      }
+    }
+  }
+
+  const nodesToInsert = [...children];
+  if (trailingFragment) {
+    const tailP = doc.createElement('p');
+    tailP.appendChild(trailingFragment);
+    nodesToInsert.push(tailP);
+  }
+  if (
+    currentBlock &&
+    (currentBlock.tagName === 'UL' || currentBlock.tagName === 'OL')
+  ) {
+    const activeLi = startEl?.closest?.('li');
+    if (activeLi && currentBlock.contains(activeLi) && activeLi.nextElementSibling) {
+      const restList = doc.createElement(currentBlock.tagName.toLowerCase());
+      while (activeLi.nextElementSibling) {
+        restList.appendChild(activeLi.nextElementSibling);
+      }
+      nodesToInsert.push(restList);
+    }
+  }
+
+  const insertAnchor =
+    currentBlock && currentBlock.parentElement === editor ? currentBlock : null;
+
+  if (insertAnchor) {
+    const isEmptyBlock =
+      insertAnchor.tagName !== 'TABLE' && !hasMeaningfulNodes(insertAnchor);
+
+    if (isEmptyBlock) {
+      const replaceFrag = doc.createDocumentFragment();
+      nodesToInsert.forEach((n) => replaceFrag.appendChild(n));
+      insertAnchor.replaceWith(replaceFrag);
+    } else {
+      let cursor = insertAnchor;
+      nodesToInsert.forEach((n) => {
+        cursor.after(n);
+        cursor = n;
+      });
+    }
+  } else {
+    nodesToInsert.forEach((n) => editor.appendChild(n));
+  }
+
+  // Si el último bloque insertado es TABLE o PRE y no hay párrafo debajo, agrega uno vacío para seguir escribiendo.
+  const finalNode = nodesToInsert[nodesToInsert.length - 1] || lastInsertedBlock;
+  if (
+    finalNode &&
+    (finalNode.tagName === 'TABLE' || finalNode.tagName === 'PRE') &&
+    !finalNode.nextSibling
+  ) {
+    const trailingP = doc.createElement('p');
+    trailingP.appendChild(doc.createElement('br'));
+    finalNode.after(trailingP);
+    setCaretAt(trailingP, 0);
+    return true;
+  }
+
+  if (finalNode) {
+    if (finalNode.tagName === 'TABLE') {
+      const targetCell = finalNode.querySelector('tbody td:last-child') || finalNode.querySelector('th:last-child');
+      if (targetCell) {
+        const endRange = doc.createRange();
+        endRange.selectNodeContents(targetCell);
+        endRange.collapse(false);
+        const sel = window.getSelection();
+        sel?.removeAllRanges();
+        sel?.addRange(endRange);
+        return true;
+      }
+    }
+    const endRange = doc.createRange();
+    endRange.selectNodeContents(finalNode);
+    endRange.collapse(false);
+    const sel = window.getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(endRange);
+  }
+  return true;
+}
+
+export function findActiveTableCell(editor, fallbackRange = null) {
+  const range = getRangeInEditor(editor) || (fallbackRange && editor?.contains(fallbackRange.startContainer) ? fallbackRange : null);
+  if (!range) return null;
+  const node = range.startContainer;
+  const el = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+  const cell = el?.closest?.('td, th');
+  return cell && editor.contains(cell) ? cell : null;
+}
+
+export function findActiveTable(editor, fallbackRange = null) {
+  const range = getRangeInEditor(editor) || (fallbackRange && editor?.contains(fallbackRange.startContainer) ? fallbackRange : null);
   if (!range) return null;
   const node = range.startContainer;
   const el = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
@@ -538,14 +735,109 @@ export function addTableColumn(table, columnPrefix = DEFAULT_MARKDOWN_TOOL_LABEL
   });
 }
 
+export function removeTableColumn(
+  table,
+  activeCell = null,
+  editor = null,
+  columnPrefix = DEFAULT_MARKDOWN_TOOL_LABELS.columnPrefix
+) {
+  if (!table) return null;
+  normalizeTableStructure(table, columnPrefix);
+
+  const rows = Array.from(table.querySelectorAll('tr'));
+  if (rows.length === 0) return null;
+
+  const getRowCells = (tr) =>
+    Array.from(tr.children).filter((el) => el.tagName === 'TD' || el.tagName === 'TH');
+
+  const colCount = getRowCells(rows[0]).length;
+  if (colCount <= 1) {
+    removeTable(table, editor);
+    return 'removed-table';
+  }
+
+  let targetColIdx = colCount - 1;
+  let activeRowIdx = 0;
+
+  if (activeCell && table.contains(activeCell)) {
+    const activeRow = activeCell.closest('tr');
+    if (activeRow) {
+      const cells = getRowCells(activeRow);
+      const foundIdx = cells.indexOf(activeCell);
+      if (foundIdx !== -1) {
+        targetColIdx = foundIdx;
+        activeRowIdx = Math.max(0, rows.indexOf(activeRow));
+      }
+    }
+  }
+
+  rows.forEach((tr) => {
+    const cells = getRowCells(tr);
+    const cellToRemove = cells[targetColIdx];
+    if (cellToRemove) cellToRemove.remove();
+  });
+
+  const focusRow = rows[activeRowIdx] || rows[0];
+  const remainingCells = getRowCells(focusRow);
+  const nextCell = remainingCells[Math.min(targetColIdx, remainingCells.length - 1)];
+  if (nextCell) {
+    setCaretAt(nextCell, 0);
+  }
+  return 'mutated';
+}
+
+export function removeTableRow(
+  table,
+  activeCell = null,
+  editor = null,
+  columnPrefix = DEFAULT_MARKDOWN_TOOL_LABELS.columnPrefix
+) {
+  if (!table) return null;
+  normalizeTableStructure(table, columnPrefix);
+
+  const tbody = table.querySelector('tbody');
+  const bodyRows = tbody ? Array.from(tbody.querySelectorAll('tr')) : [];
+  if (bodyRows.length <= 1) {
+    removeTable(table, editor);
+    return 'removed-table';
+  }
+
+  let targetRowIdx = bodyRows.length - 1;
+  if (activeCell && tbody?.contains(activeCell)) {
+    const activeRow = activeCell.closest('tr');
+    const foundIdx = activeRow ? bodyRows.indexOf(activeRow) : -1;
+    if (foundIdx !== -1) {
+      targetRowIdx = foundIdx;
+    }
+  }
+
+  const rowToRemove = bodyRows[targetRowIdx];
+  const nextRow = bodyRows[targetRowIdx + 1] || bodyRows[targetRowIdx - 1];
+  rowToRemove?.remove();
+
+  const focusCell = nextRow?.querySelector('td, th');
+  if (focusCell) {
+    setCaretAt(focusCell, 0);
+  }
+  return 'mutated';
+}
+
 export function removeTable(table, editor) {
   if (!table) return;
   const nextFocus = table.nextElementSibling || table.previousElementSibling;
   table.remove();
   if (nextFocus && editor?.contains(nextFocus)) {
     setCaretAt(nextFocus, 0);
-  } else {
-    editor?.focus();
+  } else if (editor) {
+    const doc = editor.ownerDocument;
+    if (!editor.firstChild) {
+      const p = doc.createElement('p');
+      p.appendChild(doc.createElement('br'));
+      editor.appendChild(p);
+      setCaretAt(p, 0);
+    } else {
+      editor.focus();
+    }
   }
 }
 
@@ -624,8 +916,9 @@ export function handleRichDeleteKey(editor, event) {
   const startCell = startEl?.closest?.('td, th');
   const endCell = endEl?.closest?.('td, th');
 
-  // Si la selección abarca múltiples celdas de la misma tabla, limpiamos solo el contenido
-  // de cada celda en vez de dejar que el navegador elimine los <td>/<th>.
+  // Si la selección abarca múltiples celdas de la misma tabla:
+  // - si abarca toda la tabla y todas las celdas ya están vacías, elimina la tabla completa;
+  // - si no, limpia el contenido de las celdas seleccionadas preservando la estructura.
   if (!range.collapsed && startCell && endCell && startCell !== endCell) {
     const table = startCell.closest('table');
     if (table && table === endCell.closest('table') && editor.contains(table)) {
@@ -636,6 +929,14 @@ export function handleRichDeleteKey(editor, event) {
       const to = cells.indexOf(endCell);
       const low = Math.min(from, to);
       const high = Math.max(from, to);
+      const coversWholeTable = low === 0 && high === cells.length - 1;
+      const allCellsEmpty = cells.every((c) => !hasMeaningfulNodes(c));
+
+      if (coversWholeTable && allCellsEmpty) {
+        removeTable(table, editor);
+        return 'mutated';
+      }
+
       for (let i = low; i <= high; i += 1) {
         cells[i].replaceChildren(doc.createElement('br'));
       }

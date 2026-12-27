@@ -1,6 +1,7 @@
 import React from 'react';
 import { Settings } from 'lucide-react';
 import MenuPopover from './index';
+import JsonSchemaPreview from '../../../../../.storybook/components/JsonSchemaPreview/index';
 
 export default {
   title: 'Components/Material-UI/MenuPopover',
@@ -57,6 +58,12 @@ export const SidePopoverWithArrow = {
 
     return (
       <div style={{ padding: 24, background: '#0b0f17', borderRadius: 12, display: 'inline-flex', flexDirection: 'column', gap: 12 }}>
+        <JsonSchemaPreview
+          schema={filterSchema}
+          data={{ selectedValues: selected }}
+          dark
+          title="MenuPopover — JSON Schema"
+        />
         <MenuPopover
           showArrow
           anchorOrigin={{ vertical: 'top', horizontal: 'right' }}

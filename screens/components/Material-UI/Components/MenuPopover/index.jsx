@@ -40,6 +40,7 @@ export default function MenuPopover({
   onNavigate,
   isCollapsed,
   children,
+  footer,
   schema,
   schemaTitle,
   selectionMode,
@@ -488,6 +489,9 @@ export default function MenuPopover({
             })}
           </ScrollBar>
         )
+      )}
+      {footer && (
+        typeof footer === 'function' ? footer({ handleClose, selectedValues: activeSelection, activeCount }) : footer
       )}
     </Menu>
   );

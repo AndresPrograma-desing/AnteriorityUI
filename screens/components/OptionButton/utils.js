@@ -171,14 +171,27 @@ export const buildOptionButtonSx = ({
     border: `1px solid ${theme.borderColor}`,
     boxShadow: 'none',
     transition: 'background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease',
-    '&:hover': {
+    '&:hover:not(.Mui-disabled)': {
       backgroundColor: theme.hoverBgColor,
       borderColor: theme.hoverBorderColor,
       color: theme.hoverTextColor,
       boxShadow: 'none',
     },
-    '&:active': {
+    '&:active:not(.Mui-disabled)': {
       transform: 'scale(0.99)',
+    },
+    '&.Mui-disabled': {
+      pointerEvents: 'auto !important',
+      cursor: 'not-allowed !important',
+      opacity: 0.48,
+      backgroundColor: theme.bgColor,
+      borderColor: theme.borderColor,
+      boxShadow: 'none',
+      '&:hover': {
+        backgroundColor: theme.bgColor,
+        borderColor: theme.borderColor,
+        boxShadow: 'none',
+      },
     },
     '&:focus-visible': {
       outline: `2px solid ${theme.accent}`,

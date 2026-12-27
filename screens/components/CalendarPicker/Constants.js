@@ -48,6 +48,7 @@ export const HOLD_REPEAT_INTERVAL_MS = 110;
 export const POPOVER_GAP = 8;
 export const POPOVER_VIEWPORT_MARGIN = 8;
 export const DEFAULT_POPOVER_Z_INDEX = 10500;
+export const SKELETON_CELL_COUNT = 42;
 
 export const DEFAULT_LABELS = {
   month: 'Mes',
@@ -63,6 +64,7 @@ export const DEFAULT_LABELS = {
   nextMonth: 'Mes siguiente',
   prevYear: 'Año anterior',
   nextYear: 'Año siguiente',
+  loadingMonth: 'Cargando días del mes...',
 };
 
 // lucide-react no tiene las 8 fases lunares como íconos distintos (solo un

@@ -5,219 +5,197 @@
   width: 100%;
 }
 
-.hoursFrame {
-  width: 320px !important;
-  padding: 1.25rem !important;
-  border-radius: 16px !important;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
+.clockTrigger {
+  cursor: pointer;
+  color: var(--hours-icon, #64748b);
+  flex-shrink: 0;
 }
 
-.header {
+.clockTriggerDisabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.modalBody {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  flex-direction: column;
+  gap: 1.15rem;
   width: 100%;
-  border-bottom: 1px solid #f1f5f9;
-  padding-bottom: 0.75rem;
-  margin-bottom: 1rem;
-}
-
-.modalTitle {
-  font-size: 1rem;
-  font-weight: 700;
-  color: #0f172a;
+  color: var(--hours-text, #0f172a);
 }
 
 /* Tabs Inicio / Fin (modo rango) */
 .boundaryTabs {
-  display: flex;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
 }
 
-.boundaryTab {
-  flex: 1;
+.boundaryContent {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding: 0.5rem;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 10px;
-  background: #ffffff;
-  cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  gap: 0.15rem;
+  width: 100%;
 }
 
-.boundaryTab:hover {
-  background-color: #f8fafc;
-}
-
-.boundaryTabActive {
-  background-color: #f8fafc;
-}
-
-.boundaryTabLabel {
+.boundaryLabel {
   font-size: 0.68rem;
   font-weight: 700;
-  color: #94a3b8;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
+  opacity: 0.75;
 }
 
-.boundaryTabValue {
-  font-size: 0.85rem;
+.boundaryValue {
+  font-size: 0.9rem;
   font-weight: 700;
-  color: #0f172a;
-}
-
-/* Preview grande de la hora activa */
-.timePreview {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 0.4rem;
-  font-size: 2.1rem;
-  font-weight: 800;
   font-variant-numeric: tabular-nums;
-  margin-bottom: 0.75rem;
 }
 
-.timePreviewPeriod {
-  font-size: 1rem;
-  font-weight: 700;
-  opacity: 0.7;
-}
-
-/* Columnas de selección (hora / minuto) y AM-PM */
-.wheelsRow {
+/* Fila superior: hora grande a la izquierda + AM/PM a la derecha */
+.topDisplayRow {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
-  padding: 0.5rem;
-  background-color: #f8fafc;
-  border-radius: 12px;
-  border: 1px solid #e2e8f0;
-  margin-bottom: 1rem;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
 }
 
-.wheelColumn {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  width: 64px;
-  height: 148px;
-  overflow-y: auto;
-  scroll-snap-type: y mandatory;
-  padding: 56px 0;
-  box-sizing: border-box;
-  mask-image: linear-gradient(to bottom, transparent, black 25%, black 75%, transparent);
-  -webkit-mask-image: linear-gradient(to bottom, transparent, black 25%, black 75%, transparent);
-  scrollbar-width: none;
-}
-
-.wheelColumn::-webkit-scrollbar {
-  display: none;
-}
-
-.wheelItem {
-  flex-shrink: 0;
-  scroll-snap-align: center;
-  padding: 0.4rem 0;
-  border: none;
-  background: transparent;
-  border-radius: 8px;
-  font-size: 1rem;
-  font-weight: 600;
-  color: #94a3b8;
-  cursor: pointer;
-  transition: color 0.15s ease, background-color 0.15s ease;
-}
-
-.wheelItem:hover {
-  color: #0f172a;
-  background-color: #eef2f7;
-}
-
-.wheelItemActive {
-  color: #ffffff;
+.timeDisplay {
+  font-size: 2.35rem;
   font-weight: 800;
-  background-color: #0f172a;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+  color: var(--hours-text, #0f172a);
 }
 
-.periodColumn {
+/* Contenedor principal de grillas HORA | MINUTOS */
+.selectionCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+  gap: 0.95rem;
+  align-items: stretch;
+  padding: 1rem;
+  background-color: var(--hours-surface-bg, #f8fafc);
+  border: 1px solid var(--hours-border, #e2e8f0);
+  border-radius: 14px;
+  box-sizing: border-box;
+}
+
+.selectionCard24h {
+  grid-template-columns: minmax(0, 1.15fr) 1px minmax(0, 1fr);
+}
+
+.selectionCardDense {
+  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1.35fr);
+}
+
+.selectionCard24h.selectionCardDense {
+  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1.25fr);
+}
+
+.columnDivider {
+  width: 1px;
+  background-color: var(--hours-divider, #e2e8f0);
+  align-self: stretch;
+}
+
+.columnSection {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.65rem;
+  min-width: 0;
 }
 
-.periodButton {
-  width: 52px;
-  padding: 0.5rem 0;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #64748b;
-  font-size: 0.8rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.periodButton:hover {
-  background-color: #f1f5f9;
-}
-
-.periodButtonActive {
-  color: #ffffff;
-  border-color: transparent;
-}
-
-.presetsSection {
-  margin-bottom: 1rem;
-}
-
-.presetsTitle {
-  font-size: 0.75rem;
+.sectionLabel {
+  font-size: 0.72rem;
   font-weight: 600;
-  color: #64748b;
-  margin-bottom: 0.5rem;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  color: var(--hours-muted, #64748b);
+  margin: 0;
+}
+
+.tilesGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.tilesGrid24h {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.tilesGridDense {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.34rem;
+  padding-right: 0.25rem;
+  box-sizing: border-box;
+}
+
+.denseScroll {
+  width: 100%;
+}
+
+.scrollControlsRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-top: 0.1rem;
+}
+
+.scrollControlContent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+}
+
+/* Horarios frecuentes */
+.presetsSection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
 }
 
 .presetsGrid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0.4rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.45rem;
 }
 
-.presetButton {
-  padding: 0.4rem 0.2rem;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #334155;
-  font-size: 0.72rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.presetButton:hover {
-  background-color: #f1f5f9;
-}
-
-.presetButtonActive {
-  color: #ffffff;
-  border-color: transparent;
-}
-
-.footer {
+/* Footer dentro del Modal */
+.footerRow {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding-top: 0.75rem;
-  border-top: 1px solid #f1f5f9;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.footerRight {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+@media (max-width: 460px) {
+  .selectionCard,
+  .selectionCard24h {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .columnDivider {
+    width: 100%;
+    height: 1px;
+  }
+
+  .presetsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

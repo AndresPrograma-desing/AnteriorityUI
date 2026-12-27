@@ -110,7 +110,6 @@ Nombres exactos del barrel.
 - `AppShell` — layout de app: `Sidebar` + `TopBar` + área de contenido con scroll propio.
 - `Sidebar` — barra lateral colapsable con grupos, subitems, badges por método HTTP y menú de usuario.
 - `TopBar` — barra superior en 3 secciones (logo/breadcrumb, buscador centrado, acciones).
-- `SubSidebarLayout` — dos columnas: sub-menú lateral tipo pestaña + contenido.
 - `Breadcrumbs`, `MenuPopover`, `Resizable` (panel con handle arrastrable), `Container` (tarjeta con paginación opcional).
 
 **Botones y acciones**
@@ -136,10 +135,12 @@ Nombres exactos del barrel.
 - `SchemaForm` — formulario completo a partir de un JSON Schema (+ `uiSchema`). Requiere `@rjsf`.
 
 **Datos, tablas y métricas**
-- `Table` — tabla unificada; `variant="A"` compacta o `variant="B"` cómoda. **Para código nuevo usá `Table`.** `TableA` y `TableB` siguen existiendo como wrappers.
+- `Table` — tabla unificada (`variant="A"` compacta, `variant="B"` cómoda, `variant="responsive"` o `variant="results"`). (`TableA` y `TableB` fueron deprecados y retirados.)
 - `Filter` — botón "Filtrar" con panel lateral, badge de conteo y "Limpiar".
 - `Paginador` — paginación con "filas por página".
-- `RenderJsonSchema` — vista de solo lectura de datos guardados según un JSON Schema.
+- `RenderJsonSchema` — vista de solo lectura (o modo interactivo `editable`) de datos según un JSON Schema.
+- `UiConfigRenderer` — renderiza un componente de la librería en runtime a partir de un JSON `UiComponentConfig` validado contra allowlist (14 componentes incluidos: `Sidebar`, `TopBar`, `Modal`, `HoursPicker`, `CalendarPicker`, `Filter`, `Callout`, `MenuPopover`, `RenderJsonSchema`, `SchemaForm`, `Table`, `Container`, `DrawPanel`, `MediaViewer`, o registro personalizado).
+- `UiConfigEditor` — editor visual (`RenderJsonSchema`) + JSON crudo con vista previa en vivo (`UiConfigRenderer`), selector de viewport/tema, simulador de roles y `lockedFields` para configurar componentes vía JSON sin tocar código.
 - `Chart` — gráficos: `line`/`bar` (Recharts), `pie` y calendario (Nivo).
 - `CardV1` — tarjeta KPI con estados de carga/error/vacío. `SummaryCard` — resumen con gradiente y copiar.
 
@@ -148,6 +149,7 @@ Nombres exactos del barrel.
 - `Callout` — aviso por `variant` (`info`, `warning`, `danger`, `success`, `neutral`), con título y cuerpo en Markdown.
 - `ErrorMessage` (banner en línea con icono y título). `ErrorState` también existe en el barrel, pero no tiene sección propia en `AnteriorityUI.md`: leé su `index.jsx` antes de usarlo.
 - `Loading` (varias variantes), `Skeleton` (placeholder shimmer).
+- `Modal` — modal multipropósito (tema claro/oscuro desde `common/theme/colors`) con encabezado (ícono, título, badge `Chip`, acciones y botón `×`), subheader con pestañas (`SegmentedControl`) y descripción, cuerpo con `ScrollBar` que acepta `children` libres, **JSON Schema** (editable o solo lectura vía `RenderJsonSchema`), **Markdown** (vía `MarkdownContent`) o configuración declarativa (`config`), y pie de acciones configurable.
 - `AlertModal` — modal de alerta/confirmación con input opcional; parsea errores de API.
 
 - `Carousel` — carrusel de imágenes, videos, texto, markdown y render propio; transiciones slide/fade/zoom, autoplay, flechas, puntos, swipe y teclado.
@@ -230,7 +232,7 @@ variant; las props de color son un override por encima de esa paleta.
 - **Componentes con portal** (`DrawPanel`, `AlertModal`, `ModalTooltip`, `Frame` como modal, `EmojiPickerModal`) se renderizan sobre `document.body`. No los envuelvas en contenedores con `overflow: hidden` esperando que queden contenidos.
 - **Scroll siempre con `ScrollBar`:** cualquier área con scroll visible (listas, menús, paneles, diálogos) usa `ScrollBar` de la librería, no `overflow: auto` ni la barra nativa del navegador. Las páginas quedan con un scroll más prolijo y consistente. Ejemplo: `import { ScrollBar } from 'anteriority-ui';` y luego `<ScrollBar vertical maxHeight={300}>…</ScrollBar>`. Varios componentes ya traen su propio scroll: **no lo envuelvas en `ScrollBar` otra vez** (duplicaría el scroll). Los que scrollean por dentro y cómo activarlo:
   - `Frame` con `scrollable` (y `maxHeight`); `NotificationsPanel` ya viene así.
-  - `TableA` / `TableB` con `maxHeight` (y `stickyHeader` para fijar el encabezado).
+  - `Table` con `maxHeight` (y `stickyHeader` para fijar el encabezado).
   - `CommandPalette`: la lista de resultados, con `maxHeight`.
   - `AppShell`: el área de `children`. `Container` y `Footer` también se comportan así con `sticky`/`stickyHeader`.
   - `Selector`: la lista desplegable, con `hideScrollbar` (por defecto oculta la barra; `scrollbarColor` la colorea cuando se muestra).

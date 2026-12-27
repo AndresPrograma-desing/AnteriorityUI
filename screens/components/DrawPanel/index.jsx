@@ -10,6 +10,7 @@ import Button from '../Button/index';
 import CountdownBar from '../CountdownBar/index';
 import Loading from '../Loading/index';
 import Stepper from '../Stepper/index';
+import Text from '../Text/index';
 import MarkdownContent from '../MarkdownContent/index';
 import RichChatInput from '../RichChatInput/index';
 
@@ -17,7 +18,12 @@ const DrawPanel = ({
   isOpen, 
   onClose, 
   title, 
+  headerExtra,
+  headerActions,
   closeIcon : CloseIcon = XCircle,
+  closeIconSize = 24,
+  closeButtonProps,
+  footer,
   description,
   descriptionPosition = 'top',
   markdown,
@@ -205,9 +211,16 @@ const DrawPanel = ({
         <div className={styles.header} style={{ backgroundColor: panelColor, borderBottomColor: borderColor }}>
           <div className={styles.headerTop}>
             <div className={styles.headerTitleContainer}>
-              <h3 className={styles.title} style={{ color: textColor }}>{title}</h3>
+              <div className={styles.headerTitleRow}>
+                <Text variant="h3" color={textColor} className={styles.title}>
+                  {title}
+                </Text>
+                {headerExtra}
+              </div>
               {description && !markdown && descriptionPosition === 'top' && (
-                <p className={styles.description} style={{ color: mutedTextColor }}>{description}</p>
+                <Text variant="caption" color={mutedTextColor} className={styles.description}>
+                  {description}
+                </Text>
               )}
               {markdown && descriptionPosition === 'top' && (
                 <MarkdownContent className={styles.markdownTop} style={{ color: mutedTextColor }} {...markdownProps}>
@@ -216,14 +229,16 @@ const DrawPanel = ({
               )}
             </div>
             <div className={styles.closeButtonWrapper}>
+              {headerActions}
               <Button
                 variant={Button.VARIANTS.DANGER}
                 color={Button.COLORS.TRANSPARENT}
                 onClick={handleCloseClick}
                 circle
                 aria-label="Cerrar panel"
+                {...closeButtonProps}
               >
-                <CloseIcon size={24} color={mutedTextColor} />
+                <CloseIcon size={closeIconSize} color={mutedTextColor} />
               </Button>
             </div>
           </div>
@@ -328,39 +343,45 @@ const DrawPanel = ({
           )}
         </div>
 
-        {(showActions || resolvedRichChatInputProps) && (
+        {(footer !== undefined ? Boolean(footer) : (showActions || resolvedRichChatInputProps)) && (
           <div
-            className={`${styles.footer} ${resolvedRichChatInputProps ? styles.footerWithInput : ''}`}
+            className={`${styles.footer} ${resolvedRichChatInputProps && !footer ? styles.footerWithInput : ''}`.trim()}
             style={{ backgroundColor: panelColor, borderTopColor: borderColor }}
           >
-            {resolvedRichChatInputProps && (
-              <RichChatInput {...resolvedRichChatInputProps} />
+            {footer !== undefined ? (
+              footer
+            ) : (
+              <>
+                {resolvedRichChatInputProps && (
+                  <RichChatInput {...resolvedRichChatInputProps} />
+                )}
+                {showActions && <>
+                  {showCancelButton && <Button
+                    variant=""
+                    onClick={onClose}
+                    border={Button.COLORS.RED}
+                    disabled={loading}
+                    fullWidth
+                    {...cancelButtonProps}
+                  >
+                    {cancelButtonProps?.children ?? cancelText}
+                  </Button>}
+                  {showConfirmButton && <Button
+                    type={resolvedFormId ? 'submit' : 'button'}
+                    form={resolvedFormId}
+                    variant="primary"
+                    color={Button.COLORS.PRIMARY}
+                    onClick={onConfirm}
+                    loading={loading}
+                    success={success}
+                    fullWidth
+                    {...confirmButtonProps}
+                  >
+                    {confirmButtonProps?.children ?? confirmText}
+                  </Button>}
+                </>}
+              </>
             )}
-            {showActions && <>
-              {showCancelButton && <Button
-                variant=""
-                onClick={onClose}
-                border={Button.COLORS.RED}
-                disabled={loading}
-                fullWidth
-                {...cancelButtonProps}
-              >
-                {cancelButtonProps?.children ?? cancelText}
-              </Button>}
-              {showConfirmButton && <Button
-                type={resolvedFormId ? 'submit' : 'button'}
-                form={resolvedFormId}
-                variant="primary"
-                color={Button.COLORS.PRIMARY}
-                onClick={onConfirm}
-                loading={loading}
-                success={success}
-                fullWidth
-                {...confirmButtonProps}
-              >
-                {confirmButtonProps?.children ?? confirmText}
-              </Button>}
-            </>}
           </div>
         )}
       </div>

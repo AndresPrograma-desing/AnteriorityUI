@@ -6,8 +6,8 @@ import Button from '../Button/index';
 import styles from './index.module.css';
 import { SCHEMA_FORM_WIDGETS } from './widgets';
 import { SCHEMA_FORM_TEMPLATES } from './templates';
-import { DEFAULT_SUBMIT_TEXT } from './constants.js';
-import { buildTransformErrors } from './utils.js';
+import { DEFAULT_SUBMIT_TEXT } from './constants';
+import { buildTransformErrors } from './utils';
 
 // Renderiza un formulario completo a partir de un JSON Schema (+ uiSchema opcional),
 // usando los componentes ya existentes de AnteriorityUI (Input, Checks, Swich,
@@ -44,6 +44,7 @@ const SchemaForm = ({
   errorColor,
   requiredColor,
   inputVariant,
+  fileUploadComponent,
   autoCorrect = true,
   className = '',
   style,
@@ -61,7 +62,7 @@ const SchemaForm = ({
   };
   return (
     <Form
-      formContext={{ formData: currentData, inputVariant, requiredColor, autoCorrect }}
+      formContext={{ formData: currentData, inputVariant, requiredColor, autoCorrect, fileUploadComponent }}
       noHtml5Validate={noHtml5Validate}
       showErrorList={showErrorList}
       transformErrors={buildTransformErrors(errorMessages, transformErrors)}

@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { Bell, MessageCircle, HelpCircle, LogOut, User, Settings, Folder, FileText, Home, FolderKanban } from 'lucide-react';
 import { SiPubg } from 'react-icons/si';
-import TopBar from './index.jsx';
-import ProSidebar from '../Sidebar/index.jsx';
+import TopBar from './index';
+import ProSidebar from '../Sidebar/index';
+import Text from '../Text/index';
+import JsonSchemaPreview from '../../../.storybook/components/JsonSchemaPreview/index';
 
 export default {
   title: 'Components/TopBar',
@@ -57,7 +59,13 @@ const SearchWithState = (args) => {
   );
 };
 
+// Por defecto, TopBar renderiza únicamente la barra limpia (fondo + borde inferior),
+// sin botones, buscador ni menú de tres puntos en móvil hasta que el consumidor los configure.
 export const Default = {
+  args: {},
+};
+
+export const Completo = {
   render: (args) => <SearchWithState {...args} />,
   args: {
     logo: <Logo />,
@@ -65,6 +73,54 @@ export const Default = {
     actions,
     user: { name: 'Jane Doe', email: 'jane.doe@example.com' },
     userMenuItems,
+  },
+};
+
+const TOPBAR_JSON_UI_CONFIG = {
+  header: {
+    title: 'Workspace Principal',
+    icon: 'Layers',
+    badge: {
+      label: 'Producción',
+      bgColor: '#f0fdf4',
+      textColor: '#15803d',
+      borderColor: '#bbf7d0',
+    },
+    actions: [
+      { id: 'notifs', icon: 'Bell', tooltip: 'Notificaciones', badge: 2, action: 'open_notifications' },
+      { id: 'help', icon: 'HelpCircle', tooltip: 'Ayuda', action: 'open_help' },
+    ],
+  },
+  ctaButton: {
+    label: 'Nuevo',
+    action: 'create_item',
+  },
+  behavior: {
+    collapseActionsOnMobile: false,
+  },
+  theme: 'light',
+};
+
+export const ConfigurablePorJson = {
+  render: () => {
+    const [lastEvent, setLastEvent] = useState('Interactuá con los botones de la barra...');
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+        <TopBar
+          uiConfig={TOPBAR_JSON_UI_CONFIG}
+          onAction={(actionId) => setLastEvent(`onAction("${actionId}")`)}
+        />
+        <div style={{ padding: '0 1rem', display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <JsonSchemaPreview
+            schema={TOPBAR_JSON_UI_CONFIG}
+            title="TopBar — Configuración JSON UI"
+            buttonLabel="Ver JSON de ejemplo"
+            description="Ejemplo de uiConfig procesado por common/ui-config para TopBar."
+          />
+          <Text variant="caption">{lastEvent}</Text>
+        </div>
+      </div>
+    );
   },
 };
 
@@ -226,6 +282,7 @@ export const Responsive = {
     logo: <Logo />,
     breadcrumbItems,
     actions,
+    collapseActionsOnMobile: true,
     user: { name: 'Jane Doe', email: 'jane.doe@example.com' },
     userMenuItems,
   },
@@ -239,6 +296,7 @@ export const MobileActionsAndCommandPalette = {
     breadcrumbItems,
     commandItems,
     actions,
+    collapseActionsOnMobile: true,
     user: { name: 'Jane Doe', email: 'jane.doe@example.com' },
     userMenuItems,
   },

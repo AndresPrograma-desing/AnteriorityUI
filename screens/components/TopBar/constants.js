@@ -24,3 +24,4 @@ export const AUTO_HIDE_HOVER_QUERY = '(hover: hover) and (pointer: fine)';
 // ('left' | 'center' | 'right', pisable vía `autoHideHandlePosition`).
 export const DEFAULT_AUTO_HIDE_HANDLE_LABEL = 'Mostrar barra superior';
 export const DEFAULT_AUTO_HIDE_HANDLE_POSITION = 'center';
+export const DEFAULT_COLLAPSE_ACTIONS_ON_MOBILE = false;

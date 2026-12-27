@@ -1,91 +1,109 @@
 .filterWrapper {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    margin-bottom: 1rem;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin-bottom: 1rem;
 }
 
 .filterBar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background-color: var(--color-background-elevated, #ffffff);
-    padding: 0.75rem 1.25rem;
-    border-radius: 8px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-    width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  background-color: var(--filter-bar-bg, var(--color-background-elevated, #ffffff));
+  border: 1px solid var(--filter-bar-border, transparent);
+  padding: 0.75rem 1.25rem;
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .actions {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-}
-
-.searchIndicator {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    color: var(--color-danger, #64748b);
-    font-size: 0.9rem;
-    background-color: rgba(0,0,0,0.03);
-    padding: 0.25rem 0.75rem;
-    border-radius: 16px;
-}
-
-.filterContent {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    gap: 1.5rem;
-}
-
-.fields {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-    flex: 1;
-    overflow-y: auto;
-    padding: 0.5rem 0;
-}
-
-.drawerActions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 0.75rem;
-    padding-top: 1.25rem;
-    border-top: 1px solid var(--border-color, #e2e8f0);
-    margin-top: auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  flex: 1;
+  min-width: 0;
 }
 
 .filterButtonWrapper {
-    position: relative;
-    display: inline-flex;
-}
-.filterButtonWrapper {
-    position: relative;
-    display: inline-flex;
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
 }
 
 .badgeWrapper {
-    position: absolute;
-    top: -6px; 
-    right: -6px; 
-    z-index: 10;
-    display: flex;
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  z-index: 10;
+  display: flex;
 }
 
-.filterBadge {
-    background-color: var(--filter-badge-bg, #ef4444);
-    color: white;
-    border-radius: 50%;
-    min-width: 20px;
-    height: 20px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 11px;
-    font-weight: bold;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
-    cursor: default;
+.badgeChip {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  justify-content: center;
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.16);
+}
+
+.barSearchWrapper {
+  flex: 1;
+  min-width: 200px;
+  max-width: 320px;
+}
+
+.activeDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--filter-active-dot, #94a3b8);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.activeCountChip {
+  font-weight: 500 !important;
+}
+
+.filterContent {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.scrollArea {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 0.15rem 0.25rem 0.5rem 0;
+}
+
+.drawerFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.drawerFooterRight {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-left: auto;
 }

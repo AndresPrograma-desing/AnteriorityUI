@@ -5,9 +5,10 @@ import {
   DEFAULT_AUDIO_SAVE_LABEL,
   DEFAULT_AUDIO_REMOVE_LABEL,
   AUDIO_RECORDER_OPTION_KEYS,
-} from './constants.js';
+} from './constants';
 
-import { numericPropsFromSchema } from './utils.js';
+import { normalizeComponentAlias, numericPropsFromSchema } from './utils';
+import { UiIcon } from '../../../common/ui-config/index';
 import Input from '../Input/index';
 import Checks from '../Checks/index';
 import Swich from '../Swich/index';
@@ -23,6 +24,19 @@ import ColorPicker from '../ColorPicker/index';
 import Slider from '../Slider/index';
 import MediaViewer from '../MediaViewer/index';
 import AudioRecorder from '../MediaViewer/components/AudioRecorder/index';
+import {
+  BarnnerWidget,
+  ChipWidget,
+  DateRangeWidget,
+  EmojiPickerWidget,
+  FileDropZoneWidget,
+  HoursPickerWidget,
+  OptionButtonWidget,
+  PasteImageWidget,
+  SearchWidget,
+  SegmentedControlWidget,
+  ToggleCardWidget,
+} from './extraWidgets';
 
 // Widgets de rjsf: cada uno traduce la interfaz (value, onChange, label, ...)
 // que rjsf les pasa a la interfaz de los componentes ya existentes de la librería,
@@ -285,7 +299,21 @@ export function CheckboxesWidget({ id, value, required, disabled, readonly, labe
 // o array de data-URLs si multiple). Reusa ImagePastePreview (el mismo chip que
 // usan PasteImageField/MultilinePlaceholder) para mostrar lo ya cargado, adaptando
 // el data-URL al formato { id, url } que ese componente espera.
-export function FileWidget({ id, value, multiple, required, disabled, readonly, label, rawErrors, onChange, options, formContext }) {
+export function FileWidget(props) {
+  const { id, value, multiple, required, disabled, readonly, label, rawErrors, onChange, options, formContext } = props;
+
+  // Permite elegir el componente de subida pasando su nombre en `ui:options.component`
+  // / `ui:options.uploadComponent` o globalmente en `<SchemaForm fileUploadComponent="FileDropZone" />`.
+  const requestedComponent = normalizeComponentAlias(
+    options?.component ?? options?.uploadComponent ?? formContext?.fileUploadComponent
+  );
+  if (requestedComponent === 'filedropzone' || requestedComponent === 'filedropzonewidget') {
+    return <FileDropZoneWidget {...props} />;
+  }
+  if (requestedComponent === 'pasteimagefield' || requestedComponent === 'pasteimagewidget') {
+    return <PasteImageWidget {...props} />;
+  }
+
   const inputRef = useRef(null);
   const accept = options?.accept ? String(options.accept) : undefined;
   const reqColor = options?.requiredColor ?? formContext?.requiredColor;
@@ -470,6 +498,12 @@ export function DateWidget({ label, value, required, disabled, readonly, schema,
         disabled={disabled || readonly}
         minDate={minDate}
         maxDate={maxDate}
+        daysSchema={options?.daysSchema}
+        availableYears={options?.availableYears}
+        availableMonths={options?.availableMonths}
+        loading={options?.loading}
+        onVisibleMonthChange={options?.onVisibleMonthChange}
+        onLoadMonth={options?.onLoadMonth}
         inputVariant={styleProps.variant}
         lineColor={styleProps.lineColor}
         lineFocusColor={styleProps.lineFocusColor}
@@ -588,6 +622,16 @@ function resolveNoteOption(option, formData) {
   return typeof option === 'function' ? option(formData) : option;
 }
 
+function resolveIconComponent(icon, iconColor, size = 18) {
+  if (!icon) return undefined;
+  if (typeof icon === 'function' || (typeof icon === 'object' && icon.$$typeof && !React.isValidElement(icon))) {
+    return icon;
+  }
+  return function SchemaIconWrapper({ size: s, color: c }) {
+    return <UiIcon icon={icon} size={s ?? size} color={c ?? iconColor} />;
+  };
+}
+
 export function NoteWidget({ label, options, formContext }) {
   const formData = formContext?.formData ?? {};
   if (options?.when && !options.when(formData)) return null;
@@ -597,7 +641,7 @@ export function NoteWidget({ label, options, formContext }) {
     <Callout
       variant={options?.variant}
       title={title}
-      icon={options?.icon}
+      icon={resolveIconComponent(options?.icon, options?.iconColor, 18)}
       bgColor={options?.bgColor}
       textColor={options?.textColor}
       iconColor={options?.iconColor}
@@ -614,7 +658,7 @@ export function BadgeWidget({ label, options, formContext }) {
   const text = resolveNoteOption(options?.text, formData) ?? label;
   return (
     <Badge
-      icon={options?.icon}
+      icon={resolveIconComponent(options?.icon, options?.iconColor, 18)}
       label={resolveNoteOption(options?.badgeLabel, formData)}
       value={text}
       iconColor={options?.iconColor}
@@ -627,9 +671,35 @@ export function BadgeWidget({ label, options, formContext }) {
   );
 }
 
+export {
+  BarnnerWidget,
+  ChipWidget,
+  DateRangeWidget,
+  EmojiPickerWidget,
+  FileDropZoneWidget,
+  HoursPickerWidget,
+  OptionButtonWidget,
+  PasteImageWidget,
+  SearchWidget,
+  SegmentedControlWidget,
+  ToggleCardWidget,
+};
+
 export const SCHEMA_FORM_WIDGETS = {
+  // Nombres estándar de widgets rjsf / SchemaForm
   NoteWidget,
   BadgeWidget,
+  BarnnerWidget,
+  ChipWidget,
+  OptionButtonWidget,
+  SegmentedControlWidget,
+  FileDropZoneWidget,
+  PasteImageWidget,
+  HoursPickerWidget,
+  EmojiPickerWidget,
+  SearchWidget,
+  ToggleCardWidget,
+  DateRangeWidget,
   TextWidget,
   NumberWidget,
   TextareaWidget,
@@ -644,9 +714,48 @@ export const SCHEMA_FORM_WIDGETS = {
   RadioWidget,
   ColorWidget,
   RangeWidget,
+  // Aliases por nombre exacto del componente de AnteriorityUI (permite escribir
+  // `'ui:widget': 'FileDropZone'`, `'Chip'`, `'OptionButton'`, `'Badge'`, `'SegmentedControl'`, etc.)
+  Chip: ChipWidget,
+  chip: ChipWidget,
+  OptionButton: OptionButtonWidget,
+  optionButton: OptionButtonWidget,
+  Badge: BadgeWidget,
+  badge: BadgeWidget,
+  Barnner: BarnnerWidget,
+  barnner: BarnnerWidget,
+  SegmentedControl: SegmentedControlWidget,
+  segmentedControl: SegmentedControlWidget,
+  FileDropZone: FileDropZoneWidget,
+  fileDropZone: FileDropZoneWidget,
+  PasteImageField: PasteImageWidget,
+  pasteImageField: PasteImageWidget,
+  HoursPicker: HoursPickerWidget,
+  hoursPicker: HoursPickerWidget,
+  EmojiPicker: EmojiPickerWidget,
+  emojiPicker: EmojiPickerWidget,
+  Search: SearchWidget,
+  search: SearchWidget,
+  ToggleCard: ToggleCardWidget,
+  toggleCard: ToggleCardWidget,
+  CalendarPicker: DateWidget,
+  DateRange: DateRangeWidget,
+  CalendarRange: DateRangeWidget,
+  ColorPicker: ColorWidget,
+  Slider: RangeWidget,
+  Selector: SelectWidget,
+  Swich: SwitchWidget,
+  Switch: SwitchWidget,
+  Checks: ChecksWidget,
+  Callout: NoteWidget,
+  AudioRecorder: AudioWidget,
+  Input: TextWidget,
+  FormTextArea: TextareaWidget,
+  Radio: RadioWidget,
   // rjsf resuelve estos por 'format' (prioridad sobre 'type') a sus propios
-  // widgets nativos sin estilo — se pisan para que también usen Input.
+  // widgets nativos sin estilo — se pisan para que también usen Input / HoursPicker.
   EmailWidget: TextWidget,
   URLWidget: TextWidget,
+  TimeWidget: HoursPickerWidget,
   PasswordWidget,
 };

@@ -31,6 +31,20 @@ export const ERROR_MESSAGES = {
 export const DEFAULT_AUDIO_SAVE_LABEL = 'Guardar audio';
 export const DEFAULT_AUDIO_REMOVE_LABEL = 'Eliminar audio';
 
+export const FILE_UPLOAD_COMPONENTS = {
+  FILE_WIDGET: 'FileWidget',
+  FILE_DROP_ZONE: 'FileDropZone',
+  PASTE_IMAGE_FIELD: 'PasteImageField',
+};
+
+export const DEFAULT_WIDGET_LABELS = {
+  allOption: 'Todos',
+  uploadedFile: 'Archivo cargado',
+  uploadedImage: 'Imagen cargada',
+  removeFile: 'Quitar archivo',
+  addTagPlaceholder: 'Escribir y presionar Enter...',
+};
+
 // Claves de `ui:options` que AudioWidget reenvía al AudioRecorder (límite, bitrate, labels y
 // colores). El resto de las options de rjsf (enumOptions, etc.) no se reenvía.
 export const AUDIO_RECORDER_OPTION_KEYS = [

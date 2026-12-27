@@ -135,6 +135,7 @@ button.searchWrapper {
     justify-content: flex-end;
     gap: 4px;
     flex: 0 1 auto;
+    margin-left: auto;
     min-width: 0;
 }
 
@@ -188,10 +189,11 @@ button.searchWrapper {
 }
 
 /* Botones de mobile: lupa (abre CommandPalette o el input expandido) y "···"
-   (abre MobileActionsPanel con la lista de `actions`). Ocultos en desktop;
-   en su lugar se usan SearchBar y TopBarActions normales. */
+   (abre MobileActionsPanel con la lista de `actions` solo cuando
+   `collapseActionsOnMobile={true}`). Ocultos en desktop. */
 .mobileSearchButton,
-.mobileActionsButton {
+.mobileActionsButton,
+.mobileActionsButtonWrapper {
     display: none;
 }
 
@@ -244,13 +246,13 @@ button.searchWrapper {
         padding-right: 10px !important;
     }
 
-    .actionBtnWrapper,
-    .actionsDivider {
+    .collapseActionsMobile .actionBtnWrapper,
+    .collapseActionsMobile .actionsDivider {
         display: none;
     }
 
     .mobileSearchButton,
-    .mobileActionsButton {
+    .collapseActionsMobile .mobileActionsButton {
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -267,12 +269,12 @@ button.searchWrapper {
     }
 
     .mobileSearchButton:hover,
-    .mobileActionsButton:hover {
+    .collapseActionsMobile .mobileActionsButton:hover {
         background-color: var(--topbar-action-hover-bg, var(--topbar-hover-bg, #e2e8f0));
         color: var(--topbar-text, #0f172a);
     }
 
-    .mobileActionsButtonWrapper {
+    .collapseActionsMobile .mobileActionsButtonWrapper {
         position: relative;
         display: inline-flex;
     }

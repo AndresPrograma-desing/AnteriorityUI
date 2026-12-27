@@ -7,7 +7,7 @@
   --sidebar-hover-bg: #f1f5f9;
   --sidebar-active-bg: #eff6ff;
   --sidebar-border: #e2e8f0;
-  --sidebar-border-right: 1px solid #e2e8f0;
+  --sidebar-border-right: 1px solid var(--sidebar-border);
   --sidebar-avatar-bg: #0d52f8;
   --sidebar-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
   --sidebar-radius: 10px;
@@ -54,6 +54,10 @@
   display: none;
 }
 
+.sidebarHeaderMobileOnly {
+  display: none;
+}
+
 /* Responsive (Mobile Drawer) */
 @media (max-width: 767px) {
   .sidebarWrapper {
@@ -84,28 +88,33 @@
     padding: 20px 14px;
   }
 
+  .sidebarHeaderMobileOnly {
+    display: flex;
+  }
+
+  /* Botón cerrar en móvil: vive dentro de .headerActions (flujo flex junto al filtro)
+     para que nunca se superponga sobre el botón de filtro ni sobre headerContent. */
   .mobileCloseBtn {
-    display: inline-flex;
-    position: absolute;
-    top: 16px;
-    right: 16px;
-    width: 30px;
-    height: 30px;
+    display: inline-flex !important;
+    flex-shrink: 0;
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    padding: 0 !important;
     align-items: center;
     justify-content: center;
-    border-radius: 50%;
-    border: 1px solid var(--sidebar-border);
-    background-color: #ffffff;
-    color: var(--sidebar-text-muted);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+    border-radius: 8px !important;
+    border: 1px solid var(--sidebar-border) !important;
+    background-color: var(--sidebar-bg, #ffffff) !important;
+    color: var(--sidebar-text-muted) !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
     cursor: pointer;
-    z-index: 5;
-    transition: all 0.2s ease;
+    transition: all 0.2s ease !important;
   }
 
   .mobileCloseBtn:hover {
-    background-color: var(--sidebar-hover-bg);
-    color: var(--sidebar-text);
+    background-color: var(--sidebar-hover-bg) !important;
+    color: var(--sidebar-text) !important;
   }
 
   .mobileBackdrop {
@@ -153,8 +162,8 @@
   height: 28px !important;
   border-radius: 8px !important;
   border: 1px solid var(--sidebar-border) !important;
-  background-color: #ffffff !important;
-  color: var(--sidebar-text-muted) !important;
+  background-color: var(--sidebar-bg, #ffffff) !important;
+  color: var(--sidebar-icon, var(--sidebar-text-muted)) !important;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
   cursor: pointer;
   display: flex;
@@ -199,7 +208,7 @@
 .groupTitle {
   font-size: 0.70rem;
   font-weight: 700;
-  color: #94a3b8;
+  color: var(--sidebar-group-title, #94a3b8);
   letter-spacing: 0.08em;
   padding: 0 10px;
   text-transform: uppercase;

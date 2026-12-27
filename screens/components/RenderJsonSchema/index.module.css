@@ -5,6 +5,10 @@
   color: var(--rjs-text, var(--color-text, #0f172a));
 }
 
+.editableRoot {
+  gap: 1.25rem;
+}
+
 .bordered {
   background: var(--rjs-bg, var(--color-card-bg, #ffffff));
   border: 1px solid var(--rjs-border, var(--color-border, #e2e8f0));
@@ -12,11 +16,19 @@
   padding: 0 1.25rem;
 }
 
+.editableRoot.bordered {
+  padding: 1.25rem;
+}
+
 .sectionTitle {
-  margin: 0;
+  margin: 0 !important;
   padding: 1rem 0 0;
-  font-size: 0.95rem;
-  font-weight: 600;
+  font-size: 0.95rem !important;
+  font-weight: 600 !important;
+}
+
+.editableRoot .sectionTitle {
+  padding: 0;
 }
 
 .row {
@@ -31,12 +43,27 @@
   border-bottom: none;
 }
 
+.editableRow {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0;
+  border-bottom: none;
+}
+
 .label {
-  font-size: 0.7rem;
-  font-weight: 700;
+  font-size: 0.7rem !important;
+  font-weight: 700 !important;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--rjs-label, var(--color-text-muted, #64748b));
+  color: var(--rjs-label, var(--color-text-muted, #64748b)) !important;
+}
+
+.editableLabel {
+  font-size: 0.85rem !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  color: var(--rjs-label, var(--rjs-text, #1e293b)) !important;
 }
 
 .value {
@@ -45,12 +72,18 @@
 }
 
 .emptyValue {
-  color: var(--rjs-label, var(--color-text-muted, #94a3b8));
+  color: var(--rjs-label, var(--color-text-muted, #94a3b8)) !important;
   font-style: italic;
 }
 
 .nested {
   gap: 0;
+}
+
+.editableRoot .nested {
+  gap: 0.9rem;
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--rjs-border, var(--color-border, #e2e8f0));
 }
 
 .nested .row:last-child {

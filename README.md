@@ -243,13 +243,12 @@ Documentación completa de props y ejemplos de uso de los ~50 componentes en **[
 | [Sidebar](AnteriorityUI.md#sidebar) | Barra lateral de navegación completa |
 | [Skeleton](AnteriorityUI.md#skeleton) | Placeholders de carga (shimmer) |
 | [Slider](AnteriorityUI.md#slider) | Slider horizontal controlado (input range) |
-| [SubSidebarLayout](AnteriorityUI.md#subsidebarlayout) | Layout de sub-sidebar con menú |
 | [SummaryCard](AnteriorityUI.md#summarycard) | Tarjeta de resumen con degradado |
 | [Swich](AnteriorityUI.md#swich) | Interruptor (switch) on/off |
-| [Table](AnteriorityUI.md#table) | Tabla unificada (`variant="A"` \| `"B"`); TableA y TableB son wrappers de ella |
-| [TableA](AnteriorityUI.md#tablea) | **Legacy** — usar `Table variant="A"`. Tabla simple con columnas configurables |
-| [TableB](AnteriorityUI.md#tableb) | **Legacy** — usar `Table variant="B"`. Tabla con filas expandibles y badges |
+| [Table](AnteriorityUI.md#table) | Tabla unificada (`variant="A"` \| `"B"` \| `"responsive"` \| `"results"`) con columnas configurables, badges, acciones, filas expandibles y scroll sticky |
 | [ToggleCard](AnteriorityUI.md#togglecard) | Tarjeta colapsable con acción |
+| [UiConfigEditor](AnteriorityUI.md#uiconfigeditor) | Editor visual + JSON con vista previa en vivo para ajustar componentes vía JSON |
+| [UiConfigRenderer](AnteriorityUI.md#uiconfigrenderer) | Renderizador runtime de componentes de la librería a partir de un JSON `UiComponentConfig` |
 | [UserEditPopover](AnteriorityUI.md#usereditpopover) | Popover de edición de nombre de usuario (usa `features/user-profile`) |
 
 > `screens/components/Avatar/` existe pero está sin implementar (archivos vacíos) — no se documenta hasta que tenga contenido.

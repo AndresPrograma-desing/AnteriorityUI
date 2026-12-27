@@ -1,21 +1,18 @@
 import React from 'react';
 import MediaViewer from '../MediaViewer/index';
-import { getDataUrlMime } from '../MediaViewer/utils.js';
+import Text from '../Text/index';
+import { getDataUrlMime } from '../MediaViewer/utils';
+import { EditableField } from './components/index';
 import styles from './index.module.css';
-import { DEFAULT_EMPTY_TEXT } from './constants.js';
-import { formatPrimitiveValue } from './utils.js';
+import { DEFAULT_ACCENT_COLOR, DEFAULT_EMPTY_TEXT } from './constants';
+import { formatPrimitiveValue } from './utils';
 
-// Vista de solo lectura de datos ya guardados a partir de un JSON Schema: no
-// es un formulario (no usa rjsf ni ningún widget editable de SchemaForm), solo
-// recorre schema.properties y muestra cada valor de `formData` como texto/
-// imagen, con el label (`title`) y el formato (enum/boolean/date/data-url) que
-// el propio schema ya describe. Pensado para mostrar una respuesta ya enviada
-// (ej. el detalle de un envío hecho con <SchemaForm />) sin repetir a mano el
-// mapeo de cada campo.
-//
-// Tolera datos viejos guardados por un widget roto (valores que no matchean
-// el tipo esperado por el schema): en vez de romper o mostrar "[object Object]",
-// esos campos se muestran como vacíos.
+// Renderizador declarativo de JSON Schema sin dependencia de `@rjsf/core`:
+// - Por defecto (`editable={false}`): vista de solo lectura de datos guardados,
+//   mostrando cada propiedad de `schema.properties` con formato (enum/boolean/date/date-range/data-url).
+// - En modo interactivo (`editable={true}`): renderiza controles editables usando únicamente
+//   componentes de la librería (`Search`, `Input`, `OptionButton`, `CalendarPicker`, `Selector`,
+//   `Swich`, `Checks`, `Text`), ideal para paneles de filtros (`Filter`) o formularios livianos.
 function getDataURLs(rawValue) {
   const values = Array.isArray(rawValue) ? rawValue : [rawValue];
   return values.filter((v) => typeof v === 'string' && v.startsWith('data:'));
@@ -26,9 +23,6 @@ function FileValue({ rawValue, mediaColors }) {
   return (
     <div className={styles.fileList}>
       {files.map((dataURL, index) => {
-        // Las imágenes se muestran como miniatura (ancho acotado); audio, PDF y demás archivos
-        // necesitan el ancho completo, si no sus controles quedan aplastados (ej. el seek bar del
-        // reproductor de audio se reduce a un punto).
         const mime = getDataUrlMime(dataURL);
         const isImage = !mime || mime.startsWith('image/');
         return (
@@ -44,30 +38,25 @@ function FileValue({ rawValue, mediaColors }) {
   );
 }
 
-function PropertyValue({ propSchema, rawValue, colorProps }) {
-  const empty = <span className={styles.emptyValue}>{DEFAULT_EMPTY_TEXT}</span>;
-  // MediaViewer no comparte los tokens CSS de RenderJsonSchema (usa los suyos
-  // propios, --media-viewer-*), así que sus colores se propagan por prop en
-  // vez de heredarse: si el panel está oscurecido, los chips de archivo
-  // también lo quedan, en vez de verse siempre con su paleta clara default.
+function PropertyValue({ propSchema, rawValue, emptyText, colorProps }) {
+  const empty = (
+    <Text variant="inherit" className={styles.emptyValue}>
+      {emptyText}
+    </Text>
+  );
   const mediaColors = {
     bgColor: colorProps?.bgColor,
     borderColor: colorProps?.borderColor,
     textColor: colorProps?.textColor,
-    // Si el campo es un audio (grabado con el AudioWidget de SchemaForm, por ejemplo), sus
-    // controles usan su propia paleta clara por default: sin esto, en un panel oscuro quedarían
-    // texto/íconos oscuros sobre fondo oscuro.
     audioControlsColor: colorProps?.textColor,
   };
 
-  if (propSchema?.type === 'object') {
-    // showTitle=false: el título del objeto ya lo muestra el label de la fila
-    // padre (propSchema.title). bordered=false: ya está dentro del panel del
-    // padre, no necesita su propio borde/fondo.
+  if (propSchema?.type === 'object' && propSchema?.format !== 'date-range' && propSchema?.properties) {
     return (
       <RenderJsonSchema
         schema={propSchema}
         formData={rawValue}
+        emptyText={emptyText}
         className={styles.nested}
         showTitle={false}
         bordered={false}
@@ -84,7 +73,7 @@ function PropertyValue({ propSchema, rawValue, colorProps }) {
     }
 
     const labels = rawValue.map((item) => formatPrimitiveValue(propSchema?.items, item)).filter(Boolean);
-    return labels.length > 0 ? <span>{labels.join(', ')}</span> : empty;
+    return labels.length > 0 ? <Text variant="inherit">{labels.join(', ')}</Text> : empty;
   }
 
   if (propSchema?.format === 'data-url') {
@@ -92,12 +81,15 @@ function PropertyValue({ propSchema, rawValue, colorProps }) {
   }
 
   const formatted = formatPrimitiveValue(propSchema, rawValue);
-  return formatted ? <span>{formatted}</span> : empty;
+  return formatted ? <Text variant="inherit">{formatted}</Text> : empty;
 }
 
 const RenderJsonSchema = ({
   schema,
   formData,
+  editable = false,
+  onChange,
+  disabled = false,
   emptyText = DEFAULT_EMPTY_TEXT,
   showTitle = true,
   bordered = true,
@@ -105,6 +97,20 @@ const RenderJsonSchema = ({
   textColor,
   labelColor,
   borderColor,
+  mutedTextColor,
+  accentColor = DEFAULT_ACCENT_COLOR,
+  inputBgColor,
+  inputBorderColor,
+  inputTextColor,
+  chipBgColor,
+  chipTextColor,
+  chipBorderColor,
+  inputProps,
+  searchProps,
+  selectorProps,
+  calendarProps,
+  optionButtonProps,
+  switchProps,
   className = '',
   style,
 }) => {
@@ -118,28 +124,115 @@ const RenderJsonSchema = ({
     ...(borderColor ? { '--rjs-border': borderColor } : {}),
   };
   const mergedStyle = { ...cssVars, ...style };
-  const rootClassName = `${styles.root} ${bordered ? styles.bordered : ''} ${className}`.trim();
+  const rootClassName = [
+    styles.root,
+    editable ? styles.editableRoot : '',
+    bordered ? styles.bordered : '',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
   const colorProps = { bgColor, textColor, labelColor, borderColor };
 
   if (!properties || typeof properties !== 'object') {
     return (
       <div className={rootClassName} style={mergedStyle}>
-        <span className={styles.emptyValue}>{emptyText}</span>
+        <Text variant="caption" className={styles.emptyValue}>
+          {emptyText}
+        </Text>
       </div>
     );
   }
 
-  const entries = Object.entries(properties);
+  const entries = Object.entries(properties).filter(([, propSchema]) => !propSchema?.hidden);
+
+  const handleFieldChange = (fieldKey, nextFieldValue) => {
+    const nextData = { ...data, [fieldKey]: nextFieldValue };
+    onChange?.(nextData, { key: fieldKey, value: nextFieldValue, propSchema: properties[fieldKey] });
+  };
 
   return (
     <div className={rootClassName} style={mergedStyle}>
-      {showTitle && schema.title && <p className={styles.sectionTitle}>{schema.title}</p>}
+      {showTitle && schema.title && (
+        <Text variant="h3" color={textColor} className={styles.sectionTitle}>
+          {schema.title}
+        </Text>
+      )}
       {entries.map(([key, propSchema]) => (
-        <div key={key} className={styles.row}>
-          <span className={styles.label}>{propSchema?.title || key}</span>
-          <div className={styles.value}>
-            <PropertyValue propSchema={propSchema} rawValue={data[key]} colorProps={colorProps} />
-          </div>
+        <div key={key} className={editable ? styles.editableRow : styles.row}>
+          <Text
+            variant="caption"
+            color={labelColor}
+            className={editable ? styles.editableLabel : styles.label}
+          >
+            {propSchema?.title || key}
+          </Text>
+
+          {editable ? (
+            <EditableField
+              fieldKey={key}
+              propSchema={propSchema}
+              value={data[key]}
+              onFieldChange={handleFieldChange}
+              disabled={disabled}
+              accentColor={accentColor}
+              bgColor={bgColor}
+              textColor={textColor}
+              mutedTextColor={mutedTextColor}
+              borderColor={borderColor}
+              inputBgColor={inputBgColor}
+              inputBorderColor={inputBorderColor}
+              inputTextColor={inputTextColor}
+              chipBgColor={chipBgColor}
+              chipTextColor={chipTextColor}
+              chipBorderColor={chipBorderColor}
+              inputProps={inputProps}
+              searchProps={searchProps}
+              selectorProps={selectorProps}
+              calendarProps={calendarProps}
+              optionButtonProps={optionButtonProps}
+              switchProps={switchProps}
+              renderNestedObject={(nestedSchema, nestedValue) => (
+                <RenderJsonSchema
+                  schema={nestedSchema}
+                  formData={nestedValue}
+                  editable
+                  disabled={disabled}
+                  onChange={(nextNested) => handleFieldChange(key, nextNested)}
+                  showTitle={false}
+                  bordered={false}
+                  className={styles.nested}
+                  bgColor={bgColor}
+                  textColor={textColor}
+                  labelColor={labelColor}
+                  borderColor={borderColor}
+                  mutedTextColor={mutedTextColor}
+                  accentColor={accentColor}
+                  inputBgColor={inputBgColor}
+                  inputBorderColor={inputBorderColor}
+                  inputTextColor={inputTextColor}
+                  chipBgColor={chipBgColor}
+                  chipTextColor={chipTextColor}
+                  chipBorderColor={chipBorderColor}
+                  inputProps={inputProps}
+                  searchProps={searchProps}
+                  selectorProps={selectorProps}
+                  calendarProps={calendarProps}
+                  optionButtonProps={optionButtonProps}
+                  switchProps={switchProps}
+                />
+              )}
+            />
+          ) : (
+            <div className={styles.value}>
+              <PropertyValue
+                propSchema={propSchema}
+                rawValue={data[key]}
+                emptyText={emptyText}
+                colorProps={colorProps}
+              />
+            </div>
+          )}
         </div>
       ))}
     </div>

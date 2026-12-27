@@ -4,6 +4,7 @@ import { CalendarDays, Plus } from 'lucide-react';
 import CalendarPicker from './index';
 import Button from '../Button/index';
 import Text from '../Text/index';
+import JsonSchemaPreview from '../../../.storybook/components/JsonSchemaPreview/index';
 
 export default {
   title: 'Components/CalendarPicker',
@@ -749,6 +750,14 @@ export const TopOptionsDarkFilterSchema = {
           maxWidth: 680,
         }}
       >
+        <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+          <JsonSchemaPreview
+            schema={filterSchema}
+            data={{ selectedTopOptions: selectedTypes }}
+            dark
+            title="CalendarPicker — topOptions JSON Schema"
+          />
+        </div>
         <CalendarPicker
           name="darkFilterSchema"
           range
@@ -1011,6 +1020,14 @@ export const TopOptionsManyItemsScrollable = {
           maxWidth: 720,
         }}
       >
+        <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+          <JsonSchemaPreview
+            schema={tenOptionsSchema}
+            data={{ selectedTopOptions: selectedTypes }}
+            dark
+            title="CalendarPicker — 10 opciones (JSON Schema)"
+          />
+        </div>
         <CalendarPicker
           name="tenOptionsFilterDemo"
           range
@@ -1079,6 +1096,419 @@ export const TopOptionsManyItemsScrollable = {
             </Button>
           )}
         </CalendarPicker>
+      </div>
+    );
+  },
+};
+
+// Simulación de respuestas por mes desde API/DB:
+// Solo habilita Noviembre/Diciembre 2026 y Enero/Febrero 2027, personalizando
+// días disponibles, agotados, destacados y mostrando Skeleton al cambiar de mes.
+const MOCK_MONTHLY_SCHEMAS = {
+  '2026-11': {
+    year: 2026,
+    month: 11,
+    availableYears: [2026, 2027],
+    availableMonths: {
+      2026: [11, 12],
+      2027: [1, 2],
+    },
+    onlyListedDays: true,
+    days: {
+      '2026-11-10': {
+        badge: '4 cupos',
+        subLabel: 'Mañana y tarde',
+        dotColor: '#10b981',
+        bgColor: '#f0fdf4',
+        textColor: '#15803d',
+        borderColor: '#bbf7d0',
+        tooltip: '4 turnos disponibles',
+        meta: { slots: 4 },
+      },
+      '2026-11-18': {
+        badge: 'Completo',
+        subLabel: 'Sin cupos',
+        dotColor: '#ef4444',
+        bgColor: '#fef2f2',
+        textColor: '#dc2626',
+        borderColor: '#fecaca',
+        tooltip: 'Sin turnos disponibles',
+        disabled: true,
+      },
+      '2026-11-26': {
+        badge: 'Promo',
+        subLabel: 'Tarifa reducida',
+        icon: 'Sparkles',
+        dotColor: '#f59e0b',
+        bgColor: '#fffbeb',
+        textColor: '#b45309',
+        borderColor: '#fde68a',
+        tooltip: 'Jornada promocional · 6 cupos',
+      },
+    },
+  },
+  '2026-12': {
+    year: 2026,
+    month: 12,
+    availableYears: [2026, 2027],
+    availableMonths: {
+      2026: [11, 12],
+      2027: [1, 2],
+    },
+    onlyListedDays: true,
+    days: {
+      '2026-12-05': {
+        badge: '3 cupos',
+        subLabel: '09:00 – 13:00',
+        dotColor: '#10b981',
+        bgColor: '#f0fdf4',
+        textColor: '#15803d',
+        borderColor: '#bbf7d0',
+        tooltip: '3 cupos disponibles',
+      },
+      '2026-12-12': {
+        badge: 'Cerrado',
+        subLabel: 'Inventario',
+        dotColor: '#ef4444',
+        bgColor: '#fef2f2',
+        textColor: '#dc2626',
+        borderColor: '#fecaca',
+        tooltip: 'Cerrado por inventario',
+        disabled: true,
+      },
+      '2026-12-19': {
+        badge: 'Especial',
+        subLabel: 'Evento anual',
+        icon: 'Sparkles',
+        dotColor: '#2563eb',
+        bgColor: '#eff6ff',
+        textColor: '#1d4ed8',
+        borderColor: '#bfdbfe',
+        tooltip: 'Evento especial · 8 cupos',
+      },
+      '2026-12-26': {
+        badge: '2 cupos',
+        subLabel: 'Últimos horarios',
+        dotColor: '#f59e0b',
+        bgColor: '#fffbeb',
+        textColor: '#b45309',
+        borderColor: '#fde68a',
+        tooltip: 'Últimos 2 cupos',
+      },
+    },
+  },
+  '2027-01': {
+    year: 2027,
+    month: 1,
+    availableYears: [2026, 2027],
+    availableMonths: {
+      2026: [11, 12],
+      2027: [1, 2],
+    },
+    onlyListedDays: true,
+    days: {
+      '2027-01-08': {
+        badge: '5 cupos',
+        subLabel: 'Disponible',
+        dotColor: '#10b981',
+        bgColor: '#f0fdf4',
+        textColor: '#15803d',
+        borderColor: '#bbf7d0',
+        tooltip: '5 cupos en enero',
+      },
+      '2027-01-15': {
+        badge: '2 cupos',
+        subLabel: 'Tarde',
+        dotColor: '#2563eb',
+        bgColor: '#eff6ff',
+        textColor: '#1d4ed8',
+        borderColor: '#bfdbfe',
+        tooltip: '2 cupos por la tarde',
+      },
+      '2027-01-22': {
+        badge: 'Bloqueado',
+        subLabel: 'Mantenimiento',
+        dotColor: '#ef4444',
+        bgColor: '#fef2f2',
+        textColor: '#dc2626',
+        borderColor: '#fecaca',
+        tooltip: 'Bloqueado por mantenimiento',
+        disabled: true,
+      },
+    },
+  },
+  '2027-02': {
+    year: 2027,
+    month: 2,
+    availableYears: [2026, 2027],
+    availableMonths: {
+      2026: [11, 12],
+      2027: [1, 2],
+    },
+    onlyListedDays: true,
+    days: {
+      '2027-02-04': {
+        badge: '6 cupos',
+        subLabel: 'Todo el día',
+        dotColor: '#10b981',
+        bgColor: '#f0fdf4',
+        textColor: '#15803d',
+        borderColor: '#bbf7d0',
+        tooltip: '6 cupos disponibles',
+      },
+      '2027-02-14': {
+        badge: 'Destacado',
+        subLabel: 'Cupos extra',
+        icon: 'Sparkles',
+        dotColor: '#a855f7',
+        bgColor: '#faf5ff',
+        textColor: '#7e22ce',
+        borderColor: '#e9d5ff',
+        tooltip: 'Fecha destacada de febrero',
+      },
+    },
+  },
+};
+
+export const DiasPorJsonSchemaConSkeletonYMesesDisponibles = {
+  render: () => {
+    const [val, setVal] = useState('2026-12-05');
+    const [lastInfo, setLastInfo] = useState('Cambiá de mes o abrí el selector Mes/Año para ver solo 2026 (Nov/Dic) y 2027 (Ene/Feb) y el Skeleton al cargar.');
+
+    const handleLoadMonth = async ({ monthKey }) => {
+      await new Promise((resolve) => setTimeout(resolve, 650));
+      return MOCK_MONTHLY_SCHEMAS[monthKey] || {
+        availableYears: [2026, 2027],
+        availableMonths: { 2026: [11, 12], 2027: [1, 2] },
+        onlyListedDays: true,
+        days: {},
+      };
+    };
+
+    return (
+      <div style={{ maxWidth: 380, minHeight: 480, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+          <JsonSchemaPreview
+            schema={MOCK_MONTHLY_SCHEMAS['2026-12']}
+            data={{ selectedDate: val }}
+            title="CalendarPicker — daysSchema mensual (API)"
+            description="Solo habilita Nov/Dic 2026 y Ene/Feb 2027; al cambiar de mes muestra Skeleton"
+          />
+        </div>
+        <CalendarPicker
+          label="Turno disponible (API mensual)"
+          name="asyncMonthSchemaDemo"
+          value={val}
+          defaultOpen
+          showFooter
+          daysSchema={MOCK_MONTHLY_SCHEMAS['2026-12']}
+          onLoadMonth={handleLoadMonth}
+          cacheLoadedMonths={false}
+          onDaySchemaClick={(_day, dayConfig, ctx) => {
+            setLastInfo(`Seleccionado ${ctx.dateKey}: ${dayConfig.tooltip || dayConfig.badge || 'Disponible'}`);
+          }}
+          onChange={(e) => setVal(e.target.value)}
+        />
+        <Text variant="caption">{lastInfo}</Text>
+      </div>
+    );
+  },
+};
+
+export const AgendaInlineConDiasPorJsonSchema = {
+  render: () => {
+    const [val, setVal] = useState('2026-12-05');
+
+    const handleLoadMonth = async ({ monthKey }) => {
+      await new Promise((resolve) => setTimeout(resolve, 650));
+      return MOCK_MONTHLY_SCHEMAS[monthKey] || {
+        availableYears: [2026, 2027],
+        availableMonths: { 2026: [11, 12], 2027: [1, 2] },
+        onlyListedDays: true,
+        days: {},
+      };
+    };
+
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+          <JsonSchemaPreview
+            schema={MOCK_MONTHLY_SCHEMAS['2026-12']}
+            data={{ selectedDate: val }}
+            title="CalendarPicker (inline) — daysSchema por mes"
+          />
+        </div>
+        <CalendarPicker
+          variant="inline"
+          name="inlineDaysSchemaDemo"
+          value={val}
+          daysSchema={MOCK_MONTHLY_SCHEMAS['2026-12']}
+          onLoadMonth={handleLoadMonth}
+          cacheLoadedMonths={false}
+          onChange={(e) => setVal(e.target.value)}
+        />
+      </div>
+    );
+  },
+};
+
+// Demostración completa del motor determinista `presets` + `rules` (`weekdays`, `ranges`, `dates`,
+// `override`) + excepciones en `days` (siempre última palabra), respetando `onlyListedDays` y
+// bloqueando el botón "Hoy" si la fecha actual queda deshabilitada por reglas o excepciones.
+const PRESETS_RULES_SCHEMA = {
+  year: 2026,
+  month: 12,
+  availableYears: [2026, 2027],
+  availableMonths: {
+    2026: [11, 12],
+    2027: [1, 2],
+  },
+  onlyListedDays: true,
+  presets: {
+    disponible: {
+      badge: 'Disponible',
+      subLabel: 'Turnos abiertos',
+      tooltip: 'Día hábil con turnos disponibles',
+      dotColor: '#10b981',
+      bgColor: '#f0fdf4',
+      textColor: '#15803d',
+      borderColor: '#bbf7d0',
+      disabled: false,
+    },
+    finDeSemana: {
+      badge: 'Cerrado',
+      subLabel: 'Fin de semana',
+      tooltip: 'Sin atención los fines de semana',
+      dotColor: '#94a3b8',
+      bgColor: '#f8fafc',
+      textColor: '#64748b',
+      borderColor: '#e2e8f0',
+      disabled: true,
+    },
+    altaDemanda: {
+      badge: 'Alta demanda',
+      subLabel: 'Últimos cupos',
+      tooltip: 'Semana de alta demanda',
+      icon: 'Sparkles',
+      dotColor: '#f59e0b',
+      bgColor: '#fffbeb',
+      textColor: '#b45309',
+      borderColor: '#fde68a',
+      disabled: false,
+    },
+    feriado: {
+      badge: 'Feriado',
+      subLabel: 'No laborable',
+      tooltip: 'Feriado nacional',
+      dotColor: '#ef4444',
+      bgColor: '#fef2f2',
+      textColor: '#dc2626',
+      borderColor: '#fecaca',
+      disabled: true,
+    },
+  },
+  rules: [
+    // Nivel 1: weekdays (lunes a viernes disponibles, sábado y domingo cerrados)
+    {
+      weekdays: [1, 2, 3, 4, 5],
+      preset: 'disponible',
+    },
+    {
+      weekdays: [0, 6],
+      preset: 'finDeSemana',
+    },
+    // Nivel 2: ranges (pisa weekdays para la última semana con override puntual)
+    {
+      ranges: [{ from: '2026-12-21', to: '2026-12-30' }],
+      preset: 'altaDemanda',
+      override: {
+        subLabel: 'Cupos limitados (Navidad)',
+      },
+    },
+    // Nivel 3: dates (pisa ranges y weekdays para feriados puntuales)
+    {
+      dates: ['2026-12-08', '2026-12-25', '2026-12-31'],
+      preset: 'feriado',
+    },
+  ],
+  // Nivel 4: days (excepciones puntuales, siempre tienen la última palabra)
+  days: {
+    '2026-12-12': {
+      preset: 'altaDemanda',
+      badge: 'Sábado especial',
+      tooltip: 'Apertura extraordinaria de sábado (pisa regla de fin de semana)',
+      disabled: false,
+    },
+    '2026-12-24': {
+      preset: 'altaDemanda',
+      badge: 'Medio día',
+      subLabel: 'Hasta las 13:00',
+      tooltip: 'Nochebuena · Atención hasta las 13:00',
+    },
+    '2026-12-25': {
+      preset: 'feriado',
+      tooltip: 'Navidad · Cerrado todo el día (deshabilita botón Hoy si hoy es 25/12)',
+    },
+    '2026-12-16': {
+      preset: 'presetInexistente',
+      tooltip: 'Preset inexistente ignorado sin romper el render',
+      badge: 'Verificado',
+    },
+  },
+};
+
+export const PresetsReglasYExcepcionesPorJson = {
+  render: () => {
+    const [val, setVal] = useState('2026-12-24');
+    const [view, setView] = useState('popover');
+    const [selectedMeta, setSelectedMeta] = useState(
+      'Prioridad: 1) weekdays → 2) ranges → 3) dates → 4) days. Probá el 12/12 (sábado habilitado por excepción), 21–30/12 (rango alta demanda) y 25/12 (feriado que deshabilita Hoy).'
+    );
+
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', minHeight: 500 }}>
+        <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          <JsonSchemaPreview
+            schema={PRESETS_RULES_SCHEMA}
+            data={{ selectedDate: val }}
+            title="CalendarPicker — Presets, Rules y Days (JSON Schema)"
+            description="Resolución determinista: weekdays → ranges → dates → days"
+          />
+          <Button
+            variant={view === 'popover' ? 'primary' : 'outline'}
+            size="small"
+            onClick={() => setView('popover')}
+          >
+            Vista Popover
+          </Button>
+          <Button
+            variant={view === 'inline' ? 'primary' : 'outline'}
+            size="small"
+            onClick={() => setView('inline')}
+          >
+            Vista Agenda Inline
+          </Button>
+        </div>
+
+        <div style={{ maxWidth: view === 'popover' ? 360 : '100%' }}>
+          <CalendarPicker
+            variant={view}
+            label="Fecha con presets + rules + days"
+            name="presetsRulesDemo"
+            value={val}
+            defaultOpen={view === 'popover'}
+            showFooter
+            daysSchema={PRESETS_RULES_SCHEMA}
+            onDaySchemaClick={(_day, dayConfig, ctx) => {
+              setSelectedMeta(
+                `${ctx.dateKey} · preset=${dayConfig.preset || 'ninguno'} · ${dayConfig.badge || ''} · ${dayConfig.tooltip || ''}`
+              );
+            }}
+            onChange={(e) => setVal(e.target.value)}
+          />
+        </div>
+
+        <Text variant="caption">{selectedMeta}</Text>
       </div>
     );
   },

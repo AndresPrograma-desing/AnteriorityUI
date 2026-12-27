@@ -7,11 +7,31 @@ export const TEXT_HOURS_PICKER = {
   PLACEHOLDER_RANGE_24H: '00:00 – 00:00',
   LABEL_START: 'Inicio',
   LABEL_END: 'Fin',
-  QUICK_PRESETS_TITLE: 'Horarios Frecuentes',
+  HOUR_SECTION_TITLE: 'HORA',
+  MINUTE_SECTION_TITLE: 'MINUTOS',
+  QUICK_PRESETS_TITLE: 'HORARIOS FRECUENTES',
   BUTTON_CLEAR: 'Borrar',
   BUTTON_CONFIRM: 'Confirmar',
-  BUTTON_NOW: 'Hora Actual',
+  BUTTON_NOW: 'Hora actual',
+  SCROLL_UP: 'Subir',
+  SCROLL_DOWN: 'Bajar',
+  CLOSE_ARIA_LABEL: 'Cerrar selector de hora',
 };
+
+export const DEFAULT_HOURS_MODAL_WIDTH = '440px';
+export const DEFAULT_HOURS_MODAL_DENSE_WIDTH = '548px';
+export const DENSE_MINUTES_THRESHOLD = 12;
+export const DENSE_MINUTES_MAX_HEIGHT_12H = '144px';
+export const DENSE_MINUTES_MAX_HEIGHT_24H = '184px';
+export const DENSE_MINUTES_SCROLL_STEP = 112;
+export const DEFAULT_HOURS_DRAGGABLE = true;
+export const DEFAULT_HOURS_RESIZABLE = false;
+export const DEFAULT_HOURS_BACKDROP = true;
+
+export const PERIOD_OPTIONS = [
+  { value: 'AM', label: 'AM' },
+  { value: 'PM', label: 'PM' },
+];
 
 export const HOURS_LIST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 

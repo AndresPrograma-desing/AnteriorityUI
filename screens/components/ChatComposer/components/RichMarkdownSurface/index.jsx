@@ -1,8 +1,9 @@
 import React, { createElement, forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { Columns2, Rows2, Trash2 } from 'lucide-react';
+import { Columns2, Minus, Rows2, Trash2 } from 'lucide-react';
 import ScrollBar from '../../../ScrollBar';
 import Button from '../../../Button';
+import Text from '../../../Text';
 import ModalTooltip from '../../../ModalTooltip/ModalTooltip';
 import { resolveIcon } from '../../../EmojiPickerModal';
 import useSpanishAutocorrect, { normalizeAutocorrectProp } from '../../../../../common/hooks/useSpanishAutocorrect';
@@ -15,6 +16,7 @@ import {
 import { clampImageWidth } from '../../../../../common/markdown/imageSizing';
 import {
   buildFragmentFromMarkdown,
+  containsMarkdownSyntax,
   domToRichMarkdown,
   sanitizeColor,
 } from '../../../../../common/markdown/richComposerUtils';
@@ -31,15 +33,19 @@ import {
   applyInlineFormat,
   applyListFormat,
   findActiveTable,
+  findActiveTableCell,
   handleRichDeleteKey,
   handleTableTabNavigation,
   insertEditableTable,
+  insertRichFragment,
   insertRichImage,
   insertRichLink,
   insertRichTextOrNode,
   normalizeTableStructure,
   removeRichImageNode,
   removeTable,
+  removeTableColumn,
+  removeTableRow,
   saveEditorRange,
 } from '../../../../../common/markdown/richDomCommands';
 import styles from './index.module.css';
@@ -89,6 +95,8 @@ const RichMarkdownSurface = memo(forwardRef(({
   const editorRef = useRef(null);
   const lastMarkdownRef = useRef(null);
   const savedRangeRef = useRef(null);
+  const activeTableRef = useRef(null);
+  const activeCellRef = useRef(null);
   const syncRafRef = useRef(null);
   const resizeCleanupRef = useRef(null);
   const [isEmpty, setIsEmpty] = useState(!value);
@@ -130,10 +138,45 @@ const RichMarkdownSurface = memo(forwardRef(({
     setIsEmpty(!value.trim());
   }, [value]);
 
+  const resolveActiveTableContext = useCallback(() => {
+    const editor = editorRef.current;
+    if (!editor) return { table: null, cell: null };
+
+    const liveTable = findActiveTable(editor, savedRangeRef.current);
+    const liveCell = findActiveTableCell(editor, savedRangeRef.current);
+    if (liveTable) {
+      activeTableRef.current = liveTable;
+      activeCellRef.current = liveCell || activeCellRef.current;
+      return { table: liveTable, cell: liveCell || activeCellRef.current };
+    }
+
+    if (activeTableRef.current && editor.contains(activeTableRef.current)) {
+      const validCell =
+        activeCellRef.current && activeTableRef.current.contains(activeCellRef.current)
+          ? activeCellRef.current
+          : null;
+      return { table: activeTableRef.current, cell: validCell };
+    }
+
+    activeTableRef.current = null;
+    activeCellRef.current = null;
+    return { table: null, cell: null };
+  }, []);
+
   const syncTableFocus = useCallback(() => {
     const editor = editorRef.current;
     if (!editor) return;
-    setInTable(Boolean(findActiveTable(editor)));
+    const liveTable = findActiveTable(editor);
+    const liveCell = findActiveTableCell(editor);
+    if (liveTable) {
+      activeTableRef.current = liveTable;
+      activeCellRef.current = liveCell;
+      setInTable(true);
+    } else {
+      activeTableRef.current = null;
+      activeCellRef.current = null;
+      setInTable(false);
+    }
   }, []);
 
   const emitMarkdownNow = useCallback(() => {
@@ -296,8 +339,11 @@ const RichMarkdownSurface = memo(forwardRef(({
   // CU02 + pegado seguro:
   // - Si el portapapeles combina Markdown + imágenes (o Markdown con `![alt](url)`), resuelve
   //   binarios/rutas locales y renderiza el fragmento visualmente sin sintaxis cruda ni enlaces rotos.
+  // - Si el texto pegado contiene sintaxis Markdown (tablas GFM, encabezados, listas, código,
+  //   enlaces, énfasis) o múltiples líneas, lo convierte a nodos visuales al instante sin requerir
+  //   alternar la vista previa.
   // - Si solo son archivos de imagen y el consumidor maneja `onImagePaste`, delega a chips.
-  // - El texto normal siempre entra en texto plano (nunca HTML crudo externo).
+  // - El texto plano de una sola línea entra como texto puro (nunca HTML crudo externo).
   const handleSurfacePaste = (event) => {
     if (disabled) return;
     const clipboardData = event.clipboardData;
@@ -307,7 +353,12 @@ const RichMarkdownSurface = memo(forwardRef(({
     if (plain && (files.length > 0 || extractMarkdownImages(plain).length > 0)) {
       event.preventDefault();
       const targetRange = saveEditorRange(editorRef.current);
-      resolveSmartClipboardPaste(clipboardData, { onUploadImage }).then((result) => {
+      // Snapshot sincrónico: el navegador vacía `event.clipboardData` al salir del handler.
+      const clipboardSnapshot = {
+        getData: (type) => (type === 'text/plain' ? plain : ''),
+        files,
+      };
+      resolveSmartClipboardPaste(clipboardSnapshot, { onUploadImage: onImageUpload }).then((result) => {
         const editor = editorRef.current;
         if (!editor || !result?.markdown) return;
         const fragment = buildFragmentFromMarkdown(
@@ -316,7 +367,7 @@ const RichMarkdownSurface = memo(forwardRef(({
           createIconDomNode,
           imageOptionsRef.current
         );
-        insertRichTextOrNode(editor, targetRange || saveEditorRange(editor), fragment);
+        insertRichFragment(editor, targetRange || saveEditorRange(editor), fragment);
         const activeTable = findActiveTable(editor);
         if (activeTable) normalizeTableStructure(activeTable, columnPrefix);
         emitMarkdownNow();
@@ -355,7 +406,21 @@ const RichMarkdownSurface = memo(forwardRef(({
 
     if (plain) {
       event.preventDefault();
-      insertRichTextOrNode(editorRef.current, saveEditorRange(editorRef.current), plain);
+      const editor = editorRef.current;
+      const targetRange = saveEditorRange(editor);
+      if (editor && containsMarkdownSyntax(plain)) {
+        const fragment = buildFragmentFromMarkdown(
+          plain,
+          editor.ownerDocument,
+          createIconDomNode,
+          imageOptionsRef.current
+        );
+        insertRichFragment(editor, targetRange, fragment);
+        const activeTable = findActiveTable(editor);
+        if (activeTable) normalizeTableStructure(activeTable, columnPrefix);
+      } else {
+        insertRichTextOrNode(editor, targetRange, plain);
+      }
       emitMarkdownNow();
       captureRange();
     }
@@ -503,14 +568,42 @@ const RichMarkdownSurface = memo(forwardRef(({
             icon={Rows2}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
-              const table = findActiveTable(editorRef.current);
+              const { table } = resolveActiveTableContext();
               if (table) {
                 addTableRow(table, columnPrefix);
                 emitMarkdownNow();
+                captureRange();
               }
             }}
           >
-            {tableLabels.addRow ?? DEFAULT_MARKDOWN_TOOL_LABELS.addRow}
+            <Text variant="inherit" noWrap>
+              {tableLabels.addRow ?? DEFAULT_MARKDOWN_TOOL_LABELS.addRow}
+            </Text>
+          </Button>
+          <Button
+            size={Button.SIZES.SMALL}
+            variant={Button.VARIANTS.GHOST}
+            color="inherit"
+            icon={Minus}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              const { table, cell } = resolveActiveTableContext();
+              if (table) {
+                const res = removeTableRow(table, cell, editorRef.current, columnPrefix);
+                if (res === 'removed-table') {
+                  activeTableRef.current = null;
+                  activeCellRef.current = null;
+                  savedRangeRef.current = null;
+                  setInTable(false);
+                }
+                emitMarkdownNow();
+                captureRange();
+              }
+            }}
+          >
+            <Text variant="inherit" noWrap>
+              {tableLabels.removeRow ?? DEFAULT_MARKDOWN_TOOL_LABELS.removeRow}
+            </Text>
           </Button>
           <Button
             size={Button.SIZES.SMALL}
@@ -519,14 +612,42 @@ const RichMarkdownSurface = memo(forwardRef(({
             icon={Columns2}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
-              const table = findActiveTable(editorRef.current);
+              const { table } = resolveActiveTableContext();
               if (table) {
                 addTableColumn(table, columnPrefix);
                 emitMarkdownNow();
+                captureRange();
               }
             }}
           >
-            {tableLabels.addColumn ?? DEFAULT_MARKDOWN_TOOL_LABELS.addColumn}
+            <Text variant="inherit" noWrap>
+              {tableLabels.addColumn ?? DEFAULT_MARKDOWN_TOOL_LABELS.addColumn}
+            </Text>
+          </Button>
+          <Button
+            size={Button.SIZES.SMALL}
+            variant={Button.VARIANTS.GHOST}
+            color="inherit"
+            icon={Minus}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              const { table, cell } = resolveActiveTableContext();
+              if (table) {
+                const res = removeTableColumn(table, cell, editorRef.current, columnPrefix);
+                if (res === 'removed-table') {
+                  activeTableRef.current = null;
+                  activeCellRef.current = null;
+                  savedRangeRef.current = null;
+                  setInTable(false);
+                }
+                emitMarkdownNow();
+                captureRange();
+              }
+            }}
+          >
+            <Text variant="inherit" noWrap>
+              {tableLabels.removeColumn ?? DEFAULT_MARKDOWN_TOOL_LABELS.removeColumn}
+            </Text>
           </Button>
           <Button
             size={Button.SIZES.SMALL}
@@ -535,15 +656,21 @@ const RichMarkdownSurface = memo(forwardRef(({
             icon={Trash2}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
-              const table = findActiveTable(editorRef.current);
+              const { table } = resolveActiveTableContext();
               if (table) {
                 removeTable(table, editorRef.current);
+                activeTableRef.current = null;
+                activeCellRef.current = null;
+                savedRangeRef.current = null;
                 setInTable(false);
                 emitMarkdownNow();
+                captureRange();
               }
             }}
           >
-            {tableLabels.removeTable ?? DEFAULT_MARKDOWN_TOOL_LABELS.removeTable}
+            <Text variant="inherit" noWrap>
+              {tableLabels.removeTable ?? DEFAULT_MARKDOWN_TOOL_LABELS.removeTable}
+            </Text>
           </Button>
         </div>
       )}

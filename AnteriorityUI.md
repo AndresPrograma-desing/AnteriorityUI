@@ -973,6 +973,16 @@ import CalendarPicker from '../CalendarPicker/index'; // export default
 | `topOptionActiveBorderColor` | string | derivado de `option.color` | Color de borde override para opciones activas. |
 | `topOptionActiveIconColor` | string | `topOptionActiveTextColor` / `option.color` | Color de ícono override para opciones activas. |
 | `topOptionsStyle` | object | — | Estilos inline adicionales para el contenedor de opciones. |
+| `daysSchema` | object | — | Esquema JSON por mes (o multi-mes) para personalizar días y restringir años/meses desde API/DB: `{ year?, month? (1..12), availableYears?: number[], availableMonths?: number[] \| Record<year, number[]> \| string[], onlyListedDays?, defaultDisabled?, hideUnavailableDays?, presets?: Record<string, DayPreset>, rules?: Array<{ preset?, weekdays?: number[] (0=Dom..6=Sáb), ranges?: Array<{ from: 'YYYY-MM-DD', to: 'YYYY-MM-DD' }>, dates?: string[], override? }>, days?: Record<'YYYY-MM-DD' \| 'D', DayException> \| Array }` (también soporta `months: { 'YYYY-MM': ... }` y JSON Schema con `properties`). **Prioridad determinista** al resolver cada fecha ISO (`resolveDayConfig(dateKey, config)`, sin librerías externas ni desfases UTC): 1) `rules` con `weekdays`, 2) `rules` con `ranges`, 3) `rules` con `dates`, 4) `days['YYYY-MM-DD']` (siempre última palabra), haciendo merge superficial en cada nivel (preservando propiedades heredadas del `preset`) e ignorando silenciosamente referencias a presets inexistentes. Si `onlyListedDays` es `true`, un día queda habilitado cuando coincide con alguna regla o existe en `days` (y no tiene `disabled: true`); el botón `Hoy` se deshabilita automáticamente si la fecha actual queda bloqueada. Función pura exportada `resolveDayConfig` (con JSDoc `@typedef` en `daySchemaUtils.js`). |
+| `availableYears` | `number[]` | `daysSchema.availableYears` | Lista estricta de años permitidos: filtra el `Selector` de año, restringe la navegación `<`/`>` (en `popover` e `inline`) y reubica el mes inicial al disponible más cercano. |
+| `availableMonths` | `number[] \| Record<string, number[]> \| string[]` | `daysSchema.availableMonths` | Meses disponibles (1–12 global, mapa `{ '2026': [11, 12], '2027': [1, 2] }` o array `['2026-11', '2026-12']`): restringe el `Selector` de mes, salta meses no disponibles al pulsar `<`/`>`, deshabilita botones en los extremos y deshabilita `Hoy` si el mes/día no está disponible. |
+| `loading` | boolean | `false` | Muestra un grid de `Skeleton` (42 círculos en `popover` o 42 tarjetas en `inline`) mientras se cargan los días del mes. |
+| `autoSkeletonOnMonthMismatch` | boolean | `true` | Si se pasa `onVisibleMonthChange` y `daysSchema` declara `year`/`month` distintos al mes visible actual, muestra automáticamente el `Skeleton` hasta que llegue el JSON del nuevo mes. |
+| `onVisibleMonthChange` | `function({ year, month, monthIndex, monthKey, date })` | — | Se dispara al abrir y al cambiar de mes/año visible para que el consumidor solicite el JSON del nuevo mes a su API (`month` es 1–12 y `monthKey` es `'YYYY-MM'`). |
+| `onLoadMonth` | `async function({ year, month, monthIndex, monthKey, date }) => daysSchema` | — | Cargador asíncrono integrado por mes: muestra automáticamente el `Skeleton` mientras resuelve la promesa, descarta respuestas obsoletas si el usuario navega rápido y cachea resultados por `monthKey`. |
+| `cacheLoadedMonths` | boolean | `true` | Activa o desactiva la caché en memoria por mes para `onLoadMonth`. |
+| `onDaySchemaClick` | `function(day, dayConfig, { dateKey, action, meta })` | — | Se ejecuta al seleccionar un día que tenga configuración en `daysSchema`. |
+| `skeletonProps` | object | — | Props passthrough para los `Skeleton` de las celdas durante la carga. |
 
 **Ejemplos:**
 ```jsx
@@ -1107,22 +1117,27 @@ import Callout from '../Callout/index'; // export default
 
 | Prop | Tipo | Default | Descripción |
 |---|---|---|---|
-| `variant` | `'info'` \| `'warning'` \| `'danger'` \| `'success'` \| `'neutral'` | `'info'` | Determina paleta (fondo/borde/texto/ícono) e ícono por default. |
-| `title` | string | — | Título en negrita sobre el cuerpo. |
-| `children` | string | — | Cuerpo en Markdown (mismo formato que `MarkdownContent`). |
+| `uiConfig` / `config` | object | — | Configuración declarativa por JSON vía `common/ui-config` (`variant`, `theme`, `title`/`header.title`, `icon`/`header.icon`, `text`/`content`, `timestamp`, `flush`, `markdown`, `href`, `actions`, `colors`). Las props explícitas tienen prioridad. |
+| `variant` | `'info'` \| `'warning'` \| `'danger'` \| `'success'` \| `'neutral'` | `'info'` | Determina paleta (desde `common/theme/colors.js`) e ícono por default (`Callout.VARIANTS`). |
+| `theme` | `'light'` \| `'dark'` | `'light'` | Paleta base claro/oscuro desde `common/theme/colors.js` (`Callout.THEMES`). |
+| `flush` | boolean | `false` | Modo franja de ancho completo sin bordes laterales ni radio (ideal dentro de `Modal` o encabezados de panel). |
+| `markdown` | boolean | auto | Fuerza o desactiva el render con `MarkdownContent`. Por defecto usa `Text` para texto plano y `MarkdownContent` automáticamente si detecta sintaxis Markdown. |
+| `title` | string | — | Título en negrita sobre el cuerpo (renderizado con `Text`). |
+| `children` | string \| node | — | Contenido del aviso (texto plano vía `Text`, Markdown vía `MarkdownContent` o JSX libre). |
 | `timestamp` | string | — | Texto pequeño (ej. `"Hace 5 minutos"`) mostrado debajo del cuerpo. |
-| `icon` | component | — | Reemplaza el ícono default del `variant`. |
-| `actions` | node | — | Contenido (ej. botones) renderizado debajo del cuerpo. Los clicks dentro de `actions` no disparan `onClick`/`href` del Callout (`stopPropagation`). |
-| `onClose` | `function()` | — | Si se define, muestra un botón de cerrar (×) arriba a la derecha. Su click tampoco dispara `onClick`/`href`. |
+| `icon` | string \| component \| node | según `variant` | Ícono (componente React, JSX, emoji, imagen segura o nombre string Lucide/`react-icons`). Pasá `null` para ocultarlo. |
+| `iconSize` | number | `15` | Tamaño en px del ícono. |
+| `actions` | node | — | Contenido (ej. botones) renderizado debajo del cuerpo. También soporta `uiConfig.actions` declarativos con callback `onAction`. |
+| `onAction` | `(actionId, ctx) => void` | — | Callback al hacer clic en acciones declarativas definidas en `uiConfig.actions`. |
+| `onClose` | `function()` | — | Si se define, muestra un botón `Button` de cerrar (`×`) a la derecha. Su click no dispara `onClick`/`href`. |
 | `closeLabel` | string | `'Cerrar aviso'` | `aria-label` del botón de cerrar. |
-| `onClick` | `function(event)` | — | Si se define (y no hay `href`), el Callout entero se vuelve clickeable: se renderiza como `<div role="button" tabIndex={0}>` con soporte de teclado (Enter/Espacio) y cursor pointer. |
-| `href` | string | — | Si se define, el Callout se renderiza como `<a href={href}>` (navegación nativa: Ctrl+click, abrir en pestaña nueva, etc.). Tiene prioridad sobre `onClick` como tag, pero `onClick` igual se dispara si también se pasa. |
-| `bgColor` | string | — | Sobrescribe el color de fondo de la paleta del `variant`. |
-| `textColor` | string | — | Sobrescribe el color del título y del cuerpo (markdown incluido). |
-| `iconColor` | string | — | Sobrescribe el color del ícono. |
-| `borderColor` | string | — | Sobrescribe el color del borde. |
+| `closeTextButton` | string | — | Texto opcional del tooltip (`ModalTooltip`) al pasar sobre el botón de cerrar. |
+| `onClick` | `function(event)` | — | Si se define (y no hay `href`), el Callout entero se vuelve clickeable (`<div role="button" tabIndex={0}>`) con soporte de teclado. |
+| `href` | string | — | URL segura (`https:`, `http:`, `mailto:`, `tel:`, `/`, `#`); renderiza como `<a>`. |
+| `bgColor` / `textColor` / `iconColor` / `borderColor` | string | paleta del `variant` | Sobrescriben los colores de fondo, texto, ícono y borde (`--callout-*`). |
 | `linkColor` | string | — | Color de los links dentro del markdown (pasa a `MarkdownContent`). |
 | `markdownComponents` | object | — | Renderers custom de `react-markdown` (pasa a `MarkdownContent`). |
+| `tooltipBgColor` | string | — | Color de fondo del tooltip del botón de cerrar. |
 | `className` | string | `''` | Clase adicional en el contenedor raíz. |
 | `style` | object | — | Estilos inline adicionales en el contenedor raíz. |
 
@@ -1985,8 +2000,13 @@ import DrawPanel from '../DrawPanel'; // export default (index.jsx)
 |---|---|---|---|
 | `isOpen` | boolean | — | Controla apertura/cierre (anima entrada/salida antes de desmontar) |
 | `onClose` | function | — | Handler de cierre (click en overlay, botón X o cancelar) |
-| `title` | string | — | Título del panel |
+| `title` | string | — | Título del panel (renderizado con `Text`) |
+| `headerExtra` | node | — | Contenido inline renderizado junto al título en el header (ej. un `Chip` contador `• 2 activos`) |
+| `headerActions` | node | — | Acciones renderizadas en el lado derecho del header, inmediatamente a la izquierda del botón de cerrar (ej. botón `Limpiar filtros`) |
 | `closeIcon` | component | `XCircle` (lucide-react) | Ícono del botón de cerrar; recibe `size` y `color` como props (mismo contrato que cualquier ícono de lucide-react) |
+| `closeIconSize` | number | `24` | Tamaño en px pasado a `closeIcon` |
+| `closeButtonProps` | object | — | Props adicionales spreadeadas sobre el `Button` de cerrar del header (ej. `circle={false}`, `variant`, `style` para botón cuadrado con borde) |
+| `footer` | node | — | Contenido libre para reemplazar los botones por defecto del footer manteniendo el contenedor fijo del panel |
 | `description` | string | — | Texto descriptivo, ubicado según `descriptionPosition` |
 | `descriptionPosition` | `'top' \| 'bottom' \| 'body'` | `'top'` | Dónde se muestra la descripción (o el `markdown`): `'top'` en el encabezado, junto al título; `'bottom'` al final del cuerpo, separado por una línea; `'body'` al inicio del cuerpo, como contenido normal (ideal para un markdown largo con tablas o listas, que no debe quedar pegado al título). |
 | `markdown` | string | — | Texto markdown renderizado con `MarkdownContent` (negritas, listas, links, tablas, `{color:..}`, bloques copiables, Mermaid). Si viene, reemplaza a `description` y respeta `descriptionPosition`. |
@@ -2241,53 +2261,99 @@ import FileListItem from 'anteriority-ui/screens/components/FileListItem'; // ex
 
 ### Filter
 
-Barra de acciones para filtros de una tabla/listado: botón "Filtrar" que abre un panel lateral (drawer) con los campos de filtro, badge con el conteo de filtros activos, botón "Limpiar" e indicador del término de búsqueda actual.
+Barra y panel lateral de filtros construido 100% con componentes de la librería (`Button`, `Chip`, `Text`, `Search`, `DrawPanel`, `ScrollBar`, `ModalTooltip` y `RenderJsonSchema` en modo editable). Soporta tanto **JSON Schema** (delegando el renderizado de campos en `RenderJsonSchema` con `editable={true}`) como `children` manuales para compatibilidad retroactiva.
 
 **Import:**
 ```jsx
 import Filter from '../Filter/index'; // export default, archivo index.jsx
 ```
 
-**Uso básico:**
+**Uso con JSON Schema:**
 ```jsx
-<Filter title="Filtros" onApply={handleApply} onClear={handleClear}>
-  <TextField label="Nombre" placeholder="Buscar por nombre" />
-</Filter>
+const filterSchema = {
+  type: 'object',
+  properties: {
+    nombre: { type: 'string', title: 'Nombre', widget: 'search', placeholder: 'Buscar por nombre o ID...' },
+    estado: {
+      type: 'string',
+      title: 'Estado',
+      widget: 'chips',
+      includeAllOption: true,
+      allOptionLabel: 'Todos',
+      oneOf: [
+        { const: 'activo', title: 'Activo' },
+        { const: 'pendiente', title: 'Pendiente' },
+        { const: 'completado', title: 'Completado' },
+      ],
+    },
+    fechaCreacion: {
+      type: 'object',
+      title: 'Fecha de creación',
+      format: 'date-range',
+      placeholder: 'Seleccionar período...',
+      startPlaceholder: 'Desde',
+      endPlaceholder: 'Hasta',
+    },
+    categoria: {
+      type: 'string',
+      title: 'Categoría',
+      placeholder: 'Seleccionar categoría...',
+      oneOf: [
+        { const: 'cat1', title: 'Categoría 1' },
+        { const: 'cat2', title: 'Categoría 2' },
+      ],
+    },
+  },
+};
+
+<Filter
+  title="Filtros"
+  schema={filterSchema}
+  values={filters}
+  showSearch
+  searchFieldKey="nombre"
+  onApply={setFilters}
+  onClear={setFilters}
+/>
 ```
 
 **Props:**
 
 | Prop | Tipo | Default | Descripción |
 |---|---|---|---|
-| children | node | — | Campos de filtro que se renderizan dentro del panel lateral. |
-| onClear | function | — | Se ejecuta al pulsar "Limpiar". Si no se pasa, ese botón no se muestra. |
-| onApply | function | — | Se ejecuta al pulsar "Aplicar"; además cierra el panel. |
-| searchTerm | string | `''` | Si tiene valor, muestra un indicador "Buscar: {searchTerm}" en la barra. |
-| width | string | `'350px'` | Ancho del panel lateral (DrawPanel). |
-| title | string | `'Filtros'` | Título del panel lateral. |
-| activeFiltersCount | number | `0` | Si es mayor a 0, muestra un badge numérico sobre el botón "Filtrar". |
-| badgeColor | string | — | Color de fondo del badge (`--filter-badge-bg`). |
+| `schema` | object | — | JSON Schema renderizado dentro del panel mediante `<RenderJsonSchema editable />` (`widget: 'search' \| 'chips' \| 'select' \| 'date' \| 'date-range' \| 'switch' \| 'checkbox'`). |
+| `values` / `formData` | object | — | Valores aplicados en modo controlado (el drawer edita un borrador interno y solo los confirma al pulsar `Aplicar filtros`). |
+| `defaultValues` | object | — | Valores iniciales en modo no controlado. |
+| `children` | node | — | Campos personalizados adicionales (o uso manual sin `schema`). |
+| `onChange` | `(draftValues, meta) => void` | — | Callback cada vez que cambia un campo del borrador. |
+| `onApply` | `(appliedValues?) => void` | — | Se ejecuta al pulsar `Aplicar filtros` (recibe el objeto aplicado cuando se usa `schema`/`values`/`defaultValues`) y cierra el panel. |
+| `onClear` | `(clearedValues?) => void` | — | Se ejecuta al pulsar `Limpiar filtros` (reinicia el borrador vía `buildEmptySchemaValues(schema)`). |
+| `onCancel` | `() => void` | — | Se ejecuta al cancelar o cerrar el panel descartando cambios sin aplicar. |
+| `open` / `defaultOpen` / `onOpenChange` | boolean / boolean / function | `undefined` / `false` / — | Control opcional de apertura del panel lateral. |
+| `disabled` | boolean | `false` | Deshabilita los botones y campos del filtro. |
+| `showSearch` | boolean | `Boolean(onSearchChange \|\| searchFieldKey)` | Muestra el buscador rápido (`Search` con lupa) junto al botón `Filtrar`. |
+| `searchFieldKey` | string | — | Clave de `schema.properties` sincronizada bidireccionalmente con el buscador rápido de la barra. |
+| `applyOnSearchChange` | boolean | `true` | Si `searchFieldKey` está definido, invoca `onApply` en vivo al escribir en el buscador rápido. |
+| `onSearchChange` | `(term) => void` | — | Callback al cambiar el texto del buscador rápido. |
+| `searchPlaceholder` | string | `'Buscar por nombre o ID...'` | Placeholder del buscador rápido. |
+| `searchTerm` | string | `''` | Término actual (modo clásico: si no hay buscador rápido, muestra un `Chip` `"Buscar: {searchTerm}"`). |
+| `showBarClear` | boolean | `Boolean(onClear && !schema)` | Muestra u oculta el botón `Limpiar` en la barra superior (en modo `schema` la limpieza vive dentro del drawer). |
+| `clearPosition` | `'header' \| 'footer'` | `'header'` | Ubicación del botón `Limpiar filtros` dentro del drawer: `'header'` (junto al botón `×`, arriba a la derecha) o `'footer'` (a la izquierda de `Cancelar` / `Aplicar filtros`). |
+| `showActiveChip` | boolean | `true` | Muestra el `Chip` `• N activos` junto al título dentro del header del drawer. |
+| `activeFiltersCount` | number | auto (si hay `schema`) o `0` | Conteo manual de filtros activos; si se omite y hay `schema`, se calcula automáticamente con `countActiveSchemaValues`. |
+| `activeCountLabel` | `string \| (count) => string` | `(n) => n === 1 ? '1 activo' : '${n} activos'` | Texto del chip contador del header del drawer. |
+| `width` | string | `'420px'` | Ancho del panel lateral (`DrawPanel`). |
+| `title` | string | `'Filtros'` | Título del panel lateral. |
+| `filterButtonLabel` / `barClearLabel` / `clearLabel` / `cancelLabel` / `applyLabel` | string | `'Filtrar'` / `'Limpiar'` / `'Limpiar filtros'` / `'Cancelar'` / `'Aplicar filtros'` | Textos configurables de cada botón. |
+| `badgeTooltip` | string | `'Filtros aplicados'` | Tooltip del badge contador sobre el botón `Filtrar`. |
+| `bgColor` / `barBgColor` / `barBorderColor` / `textColor` / `mutedTextColor` / `borderColor` / `accentColor` | string | tema claro | Colores base del panel, barra y acento (propagados a `DrawPanel`, `RenderJsonSchema`, `Search`, `Chip` y `Button`). |
+| `badgeColor` / `badgeBgColor` / `badgeTextColor` | string | `'#ef4444'` / `'#ffffff'` | Colores del badge contador del botón `Filtrar` (`badgeColor` se mantiene como alias). |
+| `activeChipBgColor` / `activeChipTextColor` / `activeChipBorderColor` / `activeDotColor` | string | `'#f1f5f9'` / `'#475569'` / `'#e2e8f0'` / `'#94a3b8'` | Colores del chip `• N activos` y su punto indicador en el header. |
+| `filterButtonColor` / `filterButtonTextColor` / `applyButtonColor` / `applyButtonTextColor` / `cancelButtonBgColor` / `cancelButtonTextColor` / `cancelButtonBorderColor` / `clearButtonTextColor` / `closeButtonBgColor` / `closeButtonBorderColor` / `closeButtonIconColor` | string | derivados del tema | Overrides granulares de cada botón del trigger y del drawer. |
+| `inputBgColor` / `inputBorderColor` / `inputTextColor` / `chipBgColor` / `chipTextColor` / `chipBorderColor` | string | derivados del tema | Colores de los campos y chips internos propagados a `RenderJsonSchema` y `Search`. |
+| `drawPanelProps` / `renderJsonSchemaProps` / `scrollBarProps` / `filterButtonProps` / `searchProps` / `clearButtonProps` / `cancelButtonProps` / `applyButtonProps` / `activeChipProps` / `badgeChipProps` | object | `{}` | Passthroughs hacia cada subcomponente de la librería. |
 
-**Ejemplos:**
-```jsx
-<Filter
-  title="Filtros avanzados"
-  activeFiltersCount={3}
-  searchTerm="reporte mensual"
-  onApply={handleApply}
-  onClear={handleClear}
->
-  <TextField label="Nombre" placeholder="Buscar por nombre" />
-  <TextField label="Estado" placeholder="Activo, inactivo..." />
-</Filter>
-```
-```jsx
-<Filter title="Filtros" width="480px" onApply={handleApply} onClear={handleClear}>
-  <TextField label="Fecha desde" type="date" />
-</Filter>
-```
-
-**Notas:** Compone internamente `DrawPanel`, `Button` y `ModalTooltip` (el badge muestra un tooltip "Filtros aplicados"). El botón "Limpiar" solo aparece si se pasa `onClear`.
+**Notas:** Reutiliza `RenderJsonSchema` (`editable={true}`) para evitar lógica duplicada de JSON Schema y envuelve el contenido del drawer en `ScrollBar` sin scrollbars nativos.
 
 ---
 
@@ -2651,7 +2717,7 @@ import GreenHighlight from '../GreenHighlight/index'; // export default, archivo
 
 ### HoursPicker
 
-Selector de hora (formato 12h AM/PM por default en la UI, valor siempre en formato 24h `"HH:MM"`) implementado como un `TextField` de solo lectura que abre un modal con ruedas de hora/minuto y accesos rápidos. Soporta modo rango (hora de inicio/fin) y formato 24h en la UI.
+Selector de hora (formato 12h AM/PM por default en la UI, valor siempre en formato 24h `"HH:MM"`) implementado como un `TextField` de solo lectura que abre un **`Modal`** de la librería con vista previa grande de la hora, selector `AM`/`PM` con `SegmentedControl`, grillas de tarjetas seleccionables (`OptionButton`) para **HORA** y **MINUTOS**, sección de **HORARIOS FRECUENTES** y footer con **Borrar**, **Hora actual** y **Confirmar**. Soporta modo rango (hora de inicio/fin), formato 24h, tema claro/oscuro desde `common/theme/colors` y personalización completa de colores.
 
 **Import:**
 ```jsx
@@ -2674,21 +2740,76 @@ import HoursPicker from '../HoursPicker/index'; // export default, archivo index
 |---|---|---|---|
 | label | string | — | Etiqueta del `TextField` que dispara el selector. |
 | name | string | — | Nombre devuelto en `event.target.name`. |
-| value | string | — | Hora en formato 24h `"HH:MM"` (ej. `"14:30"`). En modo `range`, se ignora y se usa `{ start, end }` en su lugar. |
-| onChange | function | — | Se llama con un evento simulado `{ target: { name, value, type } }` al confirmar, limpiar o al usar "Hora Actual". `type` es `'time'` (simple) o `'time-range'` (con `range`). |
-| required | boolean | `false` | Marca el campo como obligatorio (asterisco en el `TextField`). |
+| value | string \| object | — | Hora en formato 24h `"HH:MM"` (ej. `"14:30"`). En modo `range`, objeto `{ start, end }` con strings `"HH:MM"`. |
+| onChange | function | — | Se llama con un evento simulado `{ target: { name, value, type } }` al confirmar o limpiar (`type` es `'time'` o `'time-range'`). |
+| required | boolean | `false` | Marca el campo como obligatorio. |
 | disabled | boolean | `false` | Deshabilita la apertura del selector. |
-| range | boolean | `false` | Activa selección de rango (hora de inicio/fin). `value`/`onChange` pasan a usar `{ start, end }` (strings `"HH:MM"` 24h) en vez de una hora suelta. El modal muestra tabs "Inicio"/"Fin" para elegir cuál se está editando. |
-| format24h | boolean | `false` | Si es `true`, la UI (rueda de horas, preview, presets, texto del `TextField`) usa formato 24h (`00`-`23`, sin AM/PM) en vez de 12h. El valor guardado siempre es `"HH:MM"` 24h, independientemente de esta prop — solo cambia cómo se edita. |
-| selectedColor | string | `'#10b981'` | Color de la columna hora/minuto activa y de los presets seleccionados. |
-| accentColor | string | `'#0f172a'` | Color de acento del botón "Confirmar" y de selecciones por defecto. |
+| range | boolean | `false` | Activa selección de rango (`Inicio` / `Fin`). |
+| format24h | boolean | `false` | Usa grilla de horas `00`–`23` sin selector AM/PM. El valor almacenado siempre es `"HH:MM"` 24h. |
+| uiConfig / config | object | — | Configuración declarativa de UI por JSON vía `common/ui-config` (`header`, `behavior`, `layout`, `theme`, `colors`, `labels`, `blocks`, `hoursConfig`). Las props explícitas tienen prioridad. |
+| hoursSchema / schema | object | — | JSON Schema / esquema declarativo de horas (`minTime`, `maxTime`, `availableHours`, `disabledHours`, `availableMinutes`, `disabledMinutes`, `disabledTimes`, `onlyListedHours`, `minuteStep`, `presets`, `hours`, `times`, `quickTimes`, `enum`/`oneOf`, bloque `x-ui`). |
+| onAction | function | — | Callback `(action, ctx)` para acciones declarativas de `headerActions`, `badges` o `blocks`. |
+| title | string | `'Seleccionar Hora'` | Título del `Modal` (en modo `range` usa `'Seleccionar Rango de Horario'`). |
+| description | string | — | Descripción opcional en el sub-header del `Modal`. |
+| icon | string \| component \| node | — | Ícono del header del `Modal` (soporta nombre string vía `UiIcon`). |
+| badge / badges | string \| object \| array | — | Uno o varios badges declarativos en el header del `Modal`. |
+| headerExtra / headerActions | node \| array | — | Contenido o acciones declarativas en el header del `Modal`. |
+| blocks | array | — | Bloques declarativos (`UiBlockList`: `text`, `callout`, `chips`, `divider`, etc.) renderizados dentro del cuerpo del picker. |
+| placeholder | string | — | Placeholder del `TextField` (override sobre los defaults 12h/24h/rango). |
+| hourLabel | string | `'HORA'` | Encabezado de la columna de horas. |
+| minuteLabel | string | `'MINUTOS'` | Encabezado de la columna de minutos. |
+| quickTimesTitle | string | `'HORARIOS FRECUENTES'` | Encabezado de la sección de horarios frecuentes. |
+| clearText | string | `'Borrar'` | Texto del botón limpiar. |
+| nowText | string | `'Hora actual'` | Texto del botón para cargar la hora actual (se deshabilita automáticamente si la hora actual está bloqueada por `hoursSchema`). |
+| confirmText | string | `'Confirmar'` | Texto del botón confirmar (se deshabilita si la hora seleccionada está bloqueada por `hoursSchema`). |
+| quickTimes | array | `QUICK_TIMES` | Lista de horarios frecuentes (`"HH:MM"`, `{ value, label, preset, icon, tooltip, color, bgColor, textColor, borderColor, disabled }` o `{ h24, m, label }`). |
+| showQuickTimes | boolean | `true` | Muestra u oculta la sección de horarios frecuentes. |
+| showClearButton | boolean | `true` | Muestra u oculta el botón `Borrar`. |
+| showNowButton | boolean | `true` | Muestra u oculta el botón `Hora actual`. |
+| minuteStep | number | `5` | Paso en minutos para generar la grilla (divisor de 60: `1` muestra los 60 minutos `00`–`59` con `ScrollBar`, `5`, `10`, `15`, etc.). |
+| showAllMinutes | boolean | `false` | Atajo equivalente a `minuteStep={1}` para mostrar los 60 minutos (`00`–`59`) en grilla compacta de 5 columnas con `ScrollBar`. |
+| minutesList | number[] | — | Lista explícita de minutos (pisa `minuteStep`). |
+| theme | `'light'` \| `'dark'` | `'light'` | Paleta base desde `common/theme/colors` (`HoursPicker.THEMES`). |
+| width / maxWidth / maxHeight | string | `'440px'` | Dimensiones del `Modal`. |
+| draggable | boolean | `true` | Hace el `Modal` movible arrastrándolo desde el header (doble clic recentra). |
+| resizable | boolean | `false` | Permite redimensionar el `Modal` desde la esquina inferior derecha. |
+| backdrop | boolean | `true` | Muestra fondo con blur; en `false` queda flotante sin bloquear el fondo. |
+| closeShortcut | string \| false | `'ctrl+x'` | Atajo de teclado para cerrar el modal. |
+| closeOnOverlayClick / closeOnEscape / animateSize | boolean | `true` | Comportamiento de cierre y transición de tamaño del `Modal`. |
+| persistent / persistentMessage / persistentMessageDuration / onBlockedClose | boolean / string / number / function | `false` / mensaje default / `3000` | Bloquea el cierre del `Modal` al hacer clic afuera (o `Escape`/`Ctrl+X`) mostrando sacudida visual y mensaje de aviso. |
+| defaultOpen / open / onOpenChange | boolean / function | `false` | Control opcional de apertura del modal. |
+| accentColor | string | tema | Color principal (botón `Confirmar`, `Hora actual`, `AM/PM` activo y fallback de `selectedColor`). |
+| selectedColor | string | `accentColor` | Fondo de la celda de hora/minuto y horario frecuente seleccionado. |
+| selectedTextColor | string | `'#ffffff'` | Texto de la celda seleccionada y del botón `Confirmar`. |
+| bgColor | string | tema | Fondo del `Modal`. |
+| surfaceBgColor | string | tema | Fondo del contenedor de las grillas `HORA` / `MINUTOS`. |
+| tileBgColor | string | tema | Fondo de las tarjetas inactivas de hora, minuto y horario frecuente. |
+| tileTextColor | string | tema | Texto de las tarjetas inactivas. |
+| tileBorderColor | string | tema | Borde de las tarjetas inactivas. |
+| tileHoverBgColor | string | tema | Fondo hover de las tarjetas inactivas. |
+| textColor | string | tema | Color principal de texto y hora grande. |
+| mutedTextColor | string | tema | Color de subtítulos (`HORA`, `MINUTOS`, `HORARIOS FRECUENTES`) y botón `Borrar`. |
+| borderColor | string | tema | Color de borde del modal y la caja de grillas. |
+| dividerColor | string | tema | Color del divisor vertical entre `HORA` y `MINUTOS`. |
+| iconColor | string | tema | Color del ícono de reloj en el `TextField` y del header del `Modal`. |
+| modalProps | object | `{}` | Props passthrough para el `Modal` interno. |
+| segmentedControlProps | object | `{}` | Props passthrough para el `SegmentedControl` `AM`/`PM`. |
+| inputProps | object | `{}` | Props passthrough para el `TextField` disparador. |
 
 **Ejemplos:**
 ```jsx
 <HoursPicker label="Hora límite" name="deadlineTime" value="09:00" required onChange={handleChange} />
 ```
 ```jsx
-<HoursPicker label="Hora de cierre" name="closeTime" value="18:00" disabled onChange={handleChange} />
+// Tema oscuro y horarios frecuentes personalizados
+<HoursPicker
+  label="Hora de reunión"
+  name="meetingTime"
+  theme="dark"
+  value="10:15"
+  quickTimes={['08:00', '09:30', '14:00', '16:30']}
+  onChange={handleChange}
+/>
 ```
 ```jsx
 // Rango de horario
@@ -2705,7 +2826,7 @@ import HoursPicker from '../HoursPicker/index'; // export default, archivo index
 <HoursPicker label="Hora (24h)" name="militaryTime" format24h value="14:30" onChange={handleChange} />
 ```
 
-**Notas:** Al abrirse renderiza un `Frame` en modo modal (`isModal`) con selector por columnas (hora/minuto, y AM/PM si no es `format24h`), presets rápidos (`QUICK_TIMES` en `Constants.js`) y botones "Hora Actual" / "Confirmar" / "Borrar". Depende de `TextField`, `Frame` y `Button`.
+**Notas:** Reutiliza `Modal` como base (con cierre por `Escape`, `Ctrl+X`, overlay y botón `×` con borde), `SegmentedControl` para `AM`/`PM`, `OptionButton` para las grillas `HORA`/`MINUTOS` y `HORARIOS FRECUENTES`, `Button` y `Text`. Elimina el scroll nativo de ruedas anterior. Depende de `TextField`, `Modal`, `SegmentedControl`, `OptionButton`, `Button` y `Text`.
 
 ---
 
@@ -3171,9 +3292,9 @@ const [texto, setTexto] = useState('');
 | `placeholder`, `rows`, `maxRows`, `disabled` | — | `'Escribí un mensaje… (Markdown soportado)'`, `3`, `15`, `false` | Campo de texto. Crece con el contenido hasta `maxRows` líneas, sin barra de scroll visible. |
 | `toolbar` | `Array<item>` | `[]` | Botones propios de la barra superior (ver tipos abajo). |
 | `markdownTools` | `Array<string>` | `[]` | Array configurable de herramientas Markdown a mostrar en la barra (en el orden indicado): `'bold'`, `'italic'`, `'heading1'` (`'h1'`), `'heading2'` (`'h2'`), `'heading3'` (`'h3'`), `'bulletList'`, `'orderedList'`, `'quote'`, `'code'` (`'codeBlock'`), `'link'`, `'image'`, `'table'`, `'copyable'`, `'emoji'`, `'color'`, `'separator'`. Disponibles en `ChatComposer.MARKDOWN_TOOLS` y `ChatComposer.ALL_MARKDOWN_TOOLS`. |
-| `markdownToolLabels` | object | `{}` | Overrides opcionales de cualquier texto de `markdownTools` (se mezclan sobre el preset del `locale` activo `'es'`/`'en'` definido en `common/markdown/constants`): tooltips (`boldTooltip`, `tableTooltip`, etc.), textos por defecto (`boldDefaultText`, `codeDefaultText`, `colorDefaultText`, etc.), botón de color (`applyColorLabel`), tabla (`tableColumnLabels`, `tableRowLabels`, `addRow`, `addColumn`, `removeTable`) y popovers de enlace/imagen (`linkUrlLabel`, `linkUrlPlaceholder`, `linkTextLabel`, `linkSubmitLabel`, `imageUrlLabel`, `imageUrlInputPlaceholder`, `imageTextLabel`, `imageSubmitLabel`). |
+| `markdownToolLabels` | object | `{}` | Overrides opcionales de cualquier texto de `markdownTools` (se mezclan sobre el preset del `locale` activo `'es'`/`'en'` definido en `common/markdown/constants`): tooltips (`boldTooltip`, `tableTooltip`, etc.), textos por defecto (`boldDefaultText`, `codeDefaultText`, `colorDefaultText`, etc.), botón de color (`applyColorLabel`), tabla (`tableColumnLabels`, `tableRowLabels`, `addRow`, `removeRow`, `addColumn`, `removeColumn`, `removeTable`) y popovers de enlace/imagen (`linkUrlLabel`, `linkUrlPlaceholder`, `linkTextLabel`, `linkSubmitLabel`, `imageUrlLabel`, `imageUrlInputPlaceholder`, `imageTextLabel`, `imageSubmitLabel`). |
 | `markdown` | boolean | `true` | Habilita Markdown: el valor se renderiza con `MarkdownContent` dentro de `ScrollBar` en vista previa o dividida. |
-| `richMode` | boolean | `true` si `markdownTools` tiene elementos; `false` si está vacío | Activa la edición visual WYSIWYG sin sintaxis Markdown (`RichMarkdownSurface` dentro de `ScrollBar`): negrita, cursiva, títulos, listas, citas, código, color, texto copiable, enlaces/imágenes vía popover (o pegadas con `Ctrl+V` cuando no se usa `onImagePaste`), imágenes con tamaño compacto inicial y redimensionables arrastrando la esquina (persisten su ancho como `![alt](url "w=NNN")`), y tablas editables celda por celda (`Tab`/`Shift+Tab` navega y agrega fila al final, con barra contextual `+ Fila`, `+ Columna`, `Quitar tabla`). El pegado de texto siempre es texto plano y sanitiza URLs/colores; `value`/`onChange`/`onSend` siguen siendo Markdown estándar. Pasar `richMode={false}` para editar Markdown crudo. |
+| `richMode` | boolean | `true` si `markdownTools` tiene elementos; `false` si está vacío | Activa la edición visual WYSIWYG sin sintaxis Markdown (`RichMarkdownSurface` dentro de `ScrollBar`): negrita, cursiva, títulos, listas, citas, código, color, texto copiable, enlaces/imágenes vía popover (o pegadas con `Ctrl+V` cuando no se usa `onImagePaste`), imágenes con tamaño compacto inicial y redimensionables arrastrando la esquina (persisten su ancho como `![alt](url "w=NNN")`), y tablas editables celda por celda (`Tab`/`Shift+Tab` navega y agrega fila al final, con barra contextual `+ Fila`, `- Fila`, `+ Columna`, `- Columna`, `Quitar tabla`). Al pegar Markdown directamente (tablas GFM, listas, encabezados, código, enlaces, imágenes) se renderiza visualmente al instante sanitizando URLs/colores; `value`/`onChange`/`onSend` siguen siendo Markdown estándar. Pasar `richMode={false}` para editar Markdown crudo. |
 | `imageDefaultWidth` / `resizableImages` | number \| false / boolean | `240` / `true` | Ancho inicial compacto (en px) y habilitación de redimensionado interactivo de imágenes tanto en `RichMarkdownSurface` como en la vista previa (`MarkdownContent`). |
 | `smartCopy` / `resolveImageBlob` / `onImageUpload` | boolean / `(src, ref) => Promise<Blob \| string>` / `(file) => Promise<string>` | `true` / — / — | Activa el copiado y pegado inteligente de Markdown con imágenes (`ClipboardItem` con `text/plain`, `text/html` e `image/png`, degradando a solo texto ante CORS/errores). Al pegar contenido híbrido en `richMode`, resuelve binarios y renderiza el fragmento visualmente sin enlaces rotos. |
 | `previewToggle` / `splitPreview` | boolean / boolean | `false` en `richMode`, `true` en Markdown plano / `false` | Agrega los botones de vista previa y/o vista dividida (editor + preview lado a lado con `Resizable` horizontal). En `richMode` el propio campo ya renderiza el contenido visualmente, por lo que ambos quedan ocultos por defecto (`splitPreview` solo aplica en modo Markdown plano `richMode={false}`). |
@@ -4172,6 +4293,8 @@ import Search from '../Material-UI/Components/Search/index'; // export default, 
 | bgColor | string | — | Fondo del input. |
 | textColor | string | — | Color del texto del input. |
 | borderColor | string | — | Color del borde (variant outlined). |
+| showSearchIcon | boolean | `false` | Muestra un ícono de lupa (`Search` de lucide-react) al inicio del input (en `freeSolo` y `Autocomplete`), conservando el botón de limpiar `X`. |
+| borderRadius | string \| number | — | Radio de borde personalizado del input interno. |
 | showSelectedTooltip | boolean | `false` | Solo `multiSelect`. Si es `true` y hay más de 3 seleccionados, al pasar el mouse sobre el campo aparece un tooltip con todas las selecciones (`ModalTooltip`). En multiSelect los chips ya no hacen salto de línea: el campo mantiene su altura y los que no entran se recortan. |
 | selectedTooltipThreshold | number | `3` | Solo `multiSelect` con `showSelectedTooltip`. Cantidad de seleccionados a partir de la cual (superada) aparece el tooltip. |
 | selectedTooltipPosition | `'top'` \| `'bottom'` | `'top'` | Posición del tooltip de selecciones (pasa a `ModalTooltip` `position`). |
@@ -4359,6 +4482,83 @@ import TextField from '../Material-UI/Components/TextField/index'; // export def
 ```
 
 **Notas:** El `ref` se reenvía al input interno de Material-UI (`inputRef`). Es el componente base que usan internamente `Input`, `Filter`, `FormInput` y `HoursPicker`.
+
+---
+
+### Modal
+
+Modal multipropósito renderizado vía portal, construido 100% con componentes de la librería (`Button`, `Text`, `Chip`, `SegmentedControl`, `ScrollBar`, `RenderJsonSchema`, `MarkdownContent`, `DynamicIcon`) y paletas centralizadas claro/oscuro desde `common/theme/colors.js`. Sirve para cualquier caso de uso: contenido JSX libre (`children`), formularios o vistas declarativas por **JSON Schema** (delegando en `RenderJsonSchema`), contenido **Markdown** (vía `MarkdownContent`), pestañas mixtas (`tabs` con `SegmentedControl`) o configuración completa por JSON (`config`).
+
+**Import:**
+```jsx
+import { Modal } from 'anteriority-ui';
+// o subpath con constantes:
+import Modal, { MODAL_SIZES, MODAL_THEMES } from 'anteriority-ui/screens/components/Modal';
+```
+
+**Uso básico:**
+```jsx
+<Modal
+  isOpen={open}
+  onClose={() => setOpen(false)}
+  title="Nuevo pendiente"
+  description="Completá los datos o revisá la guía"
+  badge="JSON Schema"
+  schema={ticketSchema}
+  schemaEditable
+  confirmText="Guardar"
+  onConfirm={(formData) => handleSave(formData)}
+/>
+```
+
+**Props:**
+
+| Prop | Tipo | Default | Descripción |
+|---|---|---|---|
+| `isOpen` / `open` | boolean | — | Controla apertura en modo controlado (`isOpen` y `open` son equivalentes). |
+| `defaultOpen` | boolean | `false` | Estado inicial en modo no controlado (con `trigger` o `buttonLabel`). |
+| `onClose` / `onOpenChange` | `() => void` / `(open) => void` | — | Callbacks de cierre y cambio de visibilidad. |
+| `closeOnOverlayClick` / `closeOnEscape` / `closeShortcut` | boolean / boolean / `string \| false` | `true` / `true` / `'ctrl+x'` | Cierra el modal al hacer clic fuera, presionar `Escape` o pulsar el atajo de teclado (`Ctrl+X` por defecto; respeta Cortar si hay texto seleccionado dentro de un input/textarea). |
+| `persistent` / `persistentMessage` / `persistentMessageDuration` / `persistentMessageIcon` / `onBlockedClose` | boolean / string\|node / number / string\|component\|node / `(reason) => void` | `false` / `'Este modal está bloqueado...'` / `3000` / `'Lock'` / — | Cuando `persistent={true}`, bloquea el cierre al hacer clic fuera (y `Escape`/`Ctrl+X` salvo que se habiliten explícitamente), dispara una sacudida sutil del cuadro, muestra una barra con el mensaje (`persistentMessage`) durante `persistentMessageDuration` ms (`0` permanece visible) e invoca `onBlockedClose('overlay' \| 'escape' \| 'shortcut')`. Configurable también en `uiConfig.behavior` y coloreable con `persistentMessageBgColor`, `persistentMessageTextColor` y `persistentMessageBorderColor`. |
+| `draggable` / `resizable` / `backdrop` | boolean | `true` / `false` / `true` | Permite mover el modal arrastrando su encabezado (doble clic vuelve al centro, acotado al viewport), redimensionarlo desde la esquina inferior derecha (`minWidth`/`minHeight`) y desactivar el fondo bloqueante (`backdrop={false}`) para usarlo como ventana/iframe flotante. |
+| `minWidth` / `minHeight` | number | `340` / `220` | Dimensiones mínimas en px al redimensionar (`resizable={true}`). |
+| `trigger` / `buttonLabel` | node \| `({ open, close, toggle, isOpen }) => node` \| `null` / string | botón `'Abrir modal'` | Disparador opcional en modo no controlado (si se pasa `isOpen`/`open` sin `trigger` ni `buttonLabel`, no renderiza disparador). |
+| `uiConfig` / `config` | object | — | Configuración declarativa completa desde DB/API procesada con `common/ui-config`: permite definir sin tocar código `header` (`title`, `titleVariant`, `description`, `icon`, `iconSize`, `badge`/`badges` con colores/íconos/tooltips, `actions` con botones normales o `type: 'copy'`, `show`, `showCloseButton`), `footer` (`text`, `actions` con `action: 'close'\|'cancel'\|'confirm'\|'submit'\|'<custom>'`, colores, íconos, shortcuts, `closeOnClick`), `layout`, `behavior`, `trigger`, `colors` (sanitizados), `theme`, `content` (`markdown`, `schema`, `blocks`: `text`\|`markdown`\|`schema`\|`callout`\|`chips`\|`actions`\|`divider`) y `tabs`. También lee `x-ui`/`ui` embebido dentro de `schema`. |
+| `onAction` | `(actionId, ctx) => void` | — | Callback único para cualquier acción declarativa disparada desde `header.actions`, `footer.actions`, `badges` o `blocks` (`ctx: { action, payload, formData, activeTab, close }`). |
+| `title` / `titleVariant` / `description` / `icon` / `iconSize` / `badge` / `badges` | string / variant / string / component\|node\|string / number / string\|object\|node / array | — | Encabezado del modal (`icon` acepta Lucide por nombre corto, `react-icons`, emoji, imagen segura o JSX vía `UiIcon`; `badge`/`badges` soportan string u objetos `{ label, icon, variant, bgColor, textColor, borderColor, tooltip, action }`). |
+| `headerExtra` / `headerActions` / `subHeader` | node / node \| `Array<ActionConfig>` / node | — | Slots del header y subheader; `headerActions` acepta tanto JSX como array declarativo JSON de botones y `type: 'copy'`. |
+| `tabs` | `Array<{ id\|value, label\|title, icon?, content?, children?, render?, markdown?, blocks?, schema?, formData?, defaultFormData?, editable? }>` | — | Pestañas con `SegmentedControl` que pueden mezclar contenido libre, bloques declarativos, Markdown y JSON Schema (editable o solo lectura). |
+| `activeTab` / `defaultActiveTab` / `onTabChange` | string / string / `(tab) => void` | primera pestaña | Control de la pestaña activa. |
+| `children` / `blocks` | node / `Array<BlockConfig>` | — | Contenido JSX libre y/o bloques declarativos JSON (`text`, `markdown`, `schema`, `callout`, `chips`, `actions`, `divider`) dentro del cuerpo. |
+| `markdown` | string | — | Contenido Markdown renderizado con `MarkdownContent` (carga diferida con `React.lazy`). |
+| `schema` / `formData` / `defaultFormData` / `schemaEditable` / `onFormDataChange` | object / object / object / boolean / `(data, meta) => void` | `schemaEditable`: `Boolean(onFormDataChange \|\| onConfirm)` | Renderiza campos o vistas declarativas mediante `RenderJsonSchema` (editable o solo lectura). |
+| `footer` / `footerExtra` / `actions` | node / node / `Array<{ id?, label, variant?, color?, icon?, disabled?, loading?, onClick?, style? }>` | — | Pie completamente libre, contenido izquierdo extra o lista declarativa de botones. |
+| `showActions` / `showCancelButton` / `showConfirmButton` / `cancelText` / `confirmText` / `onCancel` / `onConfirm` / `loading` / `disabled` | boolean / string / function | `'Cancelar'` / `'Confirmar'` | Botones estándar del footer; con `schema`, `onConfirm` recibe los datos actuales del formulario. |
+| `showHeader` / `showCloseButton` / `closeAriaLabel` | boolean / boolean / string | `true` / `true` / `'Cerrar modal'` | Control del encabezado y botón `×`. |
+| `size` / `width` / `maxWidth` / `maxHeight` / `zIndex` | `'sm'\|'md'\|'lg'\|'xl'\|'full'` / string\|number / number | `'lg'` (`760px`) / `'62vh'` / `1400` | Dimensiones del diálogo y alto máximo del área scrolleable. |
+| `scrollable` / `horizontalScroll` / `bodyFlush` / `animateSize` | boolean | `true` / `false` / `false` / `true` | Usa `ScrollBar` en el cuerpo, permite contenido sin padding (`bodyFlush`) y anima suavemente el cambio de alto/ancho cuando cambia el contenido o pestaña (`animateSize`, respetando `prefers-reduced-motion`). |
+| `theme` / `triggerTheme` | `'light' \| 'dark'` | `'light'` | Paleta base desde `common/theme/colors.js` para el modal y su botón disparador. |
+| `bgColor` / `headerBgColor` / `subHeaderBgColor` / `bodyBgColor` / `footerBgColor` / `textColor` / `mutedTextColor` / `borderColor` / `borderStrongColor` / `accentColor` / `iconColor` / `badge*Color` / `overlayColor` / `confirmButton*Color` / `cancelButton*Color` / `closeButton*Color` / `trigger*Color` | string | desde `theme` | Overrides opcionales de cada color visible. |
+| `scrollBarProps` / `segmentedControlProps` / `renderJsonSchemaProps` / `markdownProps` / `badgeChipProps` / `closeButtonProps` / `cancelButtonProps` / `confirmButtonProps` / `triggerButtonProps` | object | `{}` | Passthroughs hacia cada subcomponente de la librería. |
+
+**Ejemplos:**
+```jsx
+// Modal con pestañas mixtas: JSON Schema editable + guía en Markdown
+<Modal
+  defaultOpen
+  title="Configuración del flujo"
+  badge="2 secciones"
+  buttonLabel="Configurar"
+  confirmText="Aplicar"
+  onConfirm={(data) => console.log(data)}
+  tabs={[
+    { value: 'form', label: 'Formulario', schema: mySchema, editable: true },
+    { value: 'docs', label: 'Guía', markdown: '## Ayuda\nCompletá los campos **requeridos**.' },
+  ]}
+/>
+```
+
+**Notas:** Usa `ScrollBar` internamente (sin scrollbars nativos) y carga `MarkdownContent` de forma diferida solo cuando se pasa `markdown`. Todos los textos visibles se renderizan con `Text`.
 
 ---
 
@@ -4950,6 +5150,7 @@ const schema = {
 | `requiredColor` | string | `'red'` | Color del indicador `**` en todos los campos marcados como `required` en el JSON Schema (`--schemaform-required-color`; también configurable por campo vía `'ui:options': { requiredColor }`). |
 | `transformErrors` | function | — | `transformErrors` de rjsf; se aplica después de traducir los mensajes. |
 | `inputVariant` | `'outlined'` \| `'underline'` | — | Variante de todos los campos de texto/número/email/contraseña (`'underline'` = solo la línea inferior, sin caja). Un campo puede pisarla con `'ui:options': { variant }`; la línea se recolorea con `'ui:options': { lineColor, lineFocusColor }`. No afecta a `Selector`, `CalendarPicker` ni al resto de widgets. |
+| `fileUploadComponent` | `'FileWidget' \| 'FileDropZone' \| 'PasteImageField'` | `'FileWidget'` | Componente por defecto usado por `FileWidget` para campos `format: 'data-url'` cuando se elige por nombre (también configurable por campo con `'ui:widget': 'FileDropZone'` o `'ui:options': { component: 'FileDropZone' }`). |
 | `autoCorrect` | boolean \| object \| `'on'` \| `'off'` | `true` | Autocorrección ortográfica en español en los campos de texto y textarea del formulario; pasar `false` para desactivarla globalmente o por campo con `'ui:options': { autoCorrect: false }` (ver [common/autocorrect y useSpanishAutocorrect](#commonautocorrect-y-usespanishautocorrect)). |
 | `fieldGap` | string | `'1.25rem'` | Espacio vertical entre campos (cualquier valor CSS: `'2rem'`, `'24px'`). En `DrawPanel` se pasa con `schemaFormProps={{ fieldGap: '2rem' }}`. |
 | `showErrorList` | boolean \| `'top'` \| `'bottom'` | `false` | Lista de errores de rjsf arriba/abajo del form. Por defecto se muestran solo inline. |
@@ -4959,26 +5160,38 @@ const schema = {
 | `style` | object | — | Estilos inline en el `<form>` |
 | `children` | node | — | Si se define, reemplaza el botón de submit default (ej. para poner acciones propias, o nada si los botones ya los provee un contenedor externo como `DrawPanel`) |
 
-**Widgets incluidos** (seleccionables desde `uiSchema` con `'ui:widget': '<Nombre>'`):
+**Widgets incluidos** (seleccionables desde `uiSchema` con `'ui:widget': '<Nombre>'`; además de los nombres `*Widget` clásicos, todos aceptan el **nombre exacto del componente** de AnteriorityUI como `'Chip'`, `'OptionButton'`, `'Badge'`, `'Barnner'`, `'SegmentedControl'`, `'FileDropZone'`, `'PasteImageField'`, `'HoursPicker'`, `'EmojiPicker'`, `'Search'`, `'ToggleCard'`, `'CalendarPicker'`, `'ColorPicker'`, `'Slider'`, `'Selector'`, `'Swich'`, `'Checks'`, `'Callout'`, `'AudioRecorder'`):
 
-| Widget | Usa | Tipo de campo típico |
+| Widget (y alias por nombre de componente) | Usa | Tipo de campo típico |
 |---|---|---|
-| `TextWidget` | `Input` | `string` (default) |
+| `TextWidget` / `Input` | `Input` | `string` (default) |
 | `NumberWidget` | `Input` (`numeric`) | `number` / `integer` (default) |
-| `TextareaWidget` | `FormTextArea` | `string` largo (ej. `'ui:widget': 'TextareaWidget'`) |
-| `CheckboxWidget` | `Swich` | `boolean` (default — ver nota debajo) |
-| `SwitchWidget` | `Swich` (con `showIcons`: ✓ / ✗ en el thumb) | `boolean` como toggle, alias explícito de `CheckboxWidget` |
-| `ChecksWidget` | `Checks` | `boolean` con el look de checkbox tachable (ej. `'ui:widget': 'ChecksWidget'`) |
-| `CheckboxesWidget` | `Checks` (uno por opción) | `array` de `string` con `enum` + `uniqueItems` (selección múltiple; ej. `'ui:widget': 'CheckboxesWidget'` con `'ui:options': { enumOptions }`) |
-| `SelectWidget` | `Selector` | `string` con `enum` (default cuando hay `enum`; **no soporta selección múltiple**, usar `CheckboxesWidget` para eso) |
-| `RadioWidget` | `RadioGroup` + `Radio` (uno por opción) | `string` con `enum` + `'ui:widget': 'radio'` (alternativa a `SelectWidget` cuando conviene mostrar todas las opciones visibles en vez de un dropdown) |
-| `DateWidget` | `CalendarPicker` | `string` con `format: 'date'` (ej. `'ui:widget': 'DateWidget'`); reenvía `minDate`/`maxDate` desde `'ui:options'`, `schema.minDate`/`schema.maxDate` o `formatMinimum`/`formatMaximum` |
-| `ColorWidget` | `ColorPicker` | `string` con `format: 'color'` (convención estándar de rjsf) |
-| `RangeWidget` | `Slider` | `number` / `integer` con `'ui:widget': 'range'`; usa `minimum`/`maximum`/`multipleOf` del schema como `min`/`max`/`step` |
-| `FileWidget` | botón de subida + `ImagePastePreview` | `string` con `format: 'data-url'` (archivo/imagen única), o `array` de esos con `format: 'data-url'` (múltiples, detectado automáticamente por rjsf) — ver nota de archivos debajo |
-| `AudioWidget` | `AudioRecorder` (de `MediaViewer`) + reproductor de audio | `string` con `format: 'data-url'` + `'ui:widget': 'AudioWidget'` (una grabación), o `array` de esos con `'ui:options': { multiple: true }` (varias) — graba desde el micrófono, ver nota de audio debajo |
-| `EmailWidget` / `URLWidget` | `Input` (`type="email"`/`"url"`) | `string` con `format: 'email'` / `format: 'uri'` (rjsf los resuelve por `format` con prioridad sobre `TextWidget`, por eso necesitan su propio mapeo) |
-| `PasswordWidget` | `Input` (`type="password"`) | `string` con `'ui:widget': 'password'` (shorthand de rjsf) |
+| `TextareaWidget` / `FormTextArea` | `FormTextArea` | `string` largo (ej. `'ui:widget': 'TextareaWidget'`) |
+| `CheckboxWidget` / `SwitchWidget` / `Swich` / `Switch` | `Swich` (con `showIcons`: ✓ / ✗ en el thumb) | `boolean` (default) |
+| `ChecksWidget` / `Checks` | `Checks` | `boolean` con el look de checkbox tachable |
+| `ToggleCardWidget` / `ToggleCard` | `ToggleCard` + `Swich` | `boolean` como tarjeta interactiva con título, descripción e ícono (acepta nombre de ícono string en `ui:options.icon`) |
+| `CheckboxesWidget` | `Checks` (uno por opción) | `array` de `string` con `enum` + `uniqueItems` |
+| `ChipWidget` / `Chip` | `Chip` | Selección única (`string` con `enum`/`oneOf`), múltiple (`array` con `uniqueItems`), tags libres o chip decorativo (`when` + `text`) |
+| `OptionButtonWidget` / `OptionButton` | `OptionButton` | Selección única o múltiple con check `✓`, íconos por nombre (`optionMeta`), colores, `includeAllOption` y grilla opcional (`columns`) |
+| `SegmentedControlWidget` / `SegmentedControl` | `SegmentedControl` | `string` con `enum`/`oneOf` como selector segmentado (soporta íconos por nombre en `optionMeta`, `fullWidth`, `size` y colores) |
+| `SelectWidget` / `Selector` | `Selector` | `string` con `enum` (default cuando hay `enum`) |
+| `SearchWidget` / `Search` | `Search` | Búsqueda libre (`freeSolo`) o con autocompletado sobre `enum`/`oneOf` |
+| `RadioWidget` / `Radio` | `RadioGroup` + `Radio` | `string` con `enum` + `'ui:widget': 'radio'` |
+| `DateWidget` / `CalendarPicker` | `CalendarPicker` | `string` con `format: 'date'`; reenvía `minDate`/`maxDate`, `daysSchema`, `availableYears`, `availableMonths`, `loading`, `onVisibleMonthChange` y `onLoadMonth` |
+| `DateRangeWidget` / `DateRange` / `CalendarRange` | `CalendarPicker` (`range`) | Rango de fechas `{ start, end }` |
+| `HoursPickerWidget` / `HoursPicker` / `TimeWidget` | `HoursPicker` | `string` con `format: 'time'` o `'ui:widget': 'HoursPicker'` (`format24h`, `range`) |
+| `EmojiPickerWidget` / `EmojiPicker` | `EmojiPicker` | `string` para elegir emoji o ícono |
+| `ColorWidget` / `ColorPicker` | `ColorPicker` | `string` con `format: 'color'` |
+| `RangeWidget` / `Slider` | `Slider` | `number` / `integer` con `'ui:widget': 'range'` |
+| `FileDropZoneWidget` / `FileDropZone` | `FileDropZone` + `ImagePastePreview` / `Chip` | `string` o `array` con `format: 'data-url'` para subir imágenes/archivos por arrastre, click o Ctrl/Cmd+V (acepta `onUploadFile(file)` para subir a API/storage) |
+| `PasteImageWidget` / `PasteImageField` | `PasteImageField` + `FormTextArea` | Texto o imagen pegada con `Ctrl+V` |
+| `FileWidget` | botón de subida + `ImagePastePreview` (o delega por nombre vía `'ui:options': { component: 'FileDropZone' \| 'PasteImageField' }` / `fileUploadComponent`) | `string` o `array` con `format: 'data-url'` |
+| `AudioWidget` / `AudioRecorder` | `AudioRecorder` (de `MediaViewer`) + reproductor de audio | `string` o `array` con `format: 'data-url'` + `'ui:widget': 'AudioWidget'` |
+| `NoteWidget` / `Callout` | `Callout` | Decorativo condicional (`when`, `title`, `text`, `icon` como componente o string) |
+| `BadgeWidget` / `Badge` | `Badge` | Decorativo condicional (`when`, `badgeLabel`, `text`, `icon` como componente o string) |
+| `BarnnerWidget` / `Barnner` | `Barnner` | Píldora de estado decorativa (`type`, `text`, `when`, `icon` como componente o string) |
+| `EmailWidget` / `URLWidget` | `Input` (`type="email"`/`"url"`) | `string` con `format: 'email'` / `format: 'uri'` |
+| `PasswordWidget` | `Input` (`type="password"`) | `string` con `'ui:widget': 'password'` |
 
 **Columnas:** por defecto los campos van en cascada (una columna). Con `'ui:options': { columns: N }` en el `uiSchema` del objeto (en la raíz: `uiSchema={{ 'ui:options': { columns: 2 } }}`) se reparten en N columnas.
 - `columnFlow: 'row'` (default) llena de izquierda a derecha, fila por fila; `columnFlow: 'column'` llena columna por columna (10 campos en 2 columnas → los primeros 5 a la izquierda y los otros 5 a la derecha).
@@ -5306,43 +5519,62 @@ import { QRCode } from 'anteriority-ui';
 
 ### RenderJsonSchema
 
-Vista de **solo lectura** de datos ya guardados a partir de un JSON Schema: a diferencia de `SchemaForm`, no renderiza un formulario editable ni depende de rjsf — recorre `schema.properties` y muestra cada valor de `formData` como texto (o imagen/audio/archivo, para `format: 'data-url'`: el tipo se lee del mimeType de la propia data-URL, ej. `data:audio/webm;base64,...` se muestra con el reproductor de audio), resolviendo el `title`, `enum`/`enumNames` (o `anyOf` con `const`/`title`), `boolean` y `format: 'date'`/`'date-time'` del propio schema. Pensado para mostrar el detalle de una respuesta ya enviada (ej. lo que guardó un `<SchemaForm />`) sin tener que escribir a mano el mapeo de cada campo.
+Renderizador declarativo a partir de un JSON Schema sin dependencia de `@rjsf/core`:
+- **Solo lectura (`editable={false}`, default)**: recorre `schema.properties` y muestra cada valor de `formData` con `Text` (o `MediaViewer` para `format: 'data-url'`), resolviendo `title`, `enum`/`enumNames`, `oneOf`/`anyOf`, `boolean`, `format: 'date'`/`'date-time'` y rangos `{ start, end }`.
+- **Modo interactivo (`editable={true}`)**: renderiza controles editables usando únicamente componentes de la librería (`Search`, `OptionButton`, `CalendarPicker` simple o rango con sub-inputs `Desde`/`Hasta`, `Selector`, `Swich`, `Checks`, `Input` y `Text`). Reutilizado internamente por `Filter`.
 
-Tolera datos guardados por un widget roto o una versión vieja (un valor que no matchea el `type` esperado, como un objeto en vez de un string): en lugar de romper o mostrar `"[object Object]"`, ese campo se muestra vacío (`"Sin datos"` por default).
+Tolera datos guardados por un widget roto o una versión vieja: en lugar de romper o mostrar `"[object Object]"`, ese campo se muestra vacío (`"Sin datos"` por default).
 
 **Import:**
 ```jsx
 import RenderJsonSchema from '../RenderJsonSchema'; // export default (index.jsx)
 ```
 
-**Uso básico:**
+**Uso básico (solo lectura y editable):**
 ```jsx
 const schema = {
   type: 'object',
   properties: {
-    nombre: { type: 'string', title: 'Nombre' },
-    pais: { type: 'string', title: 'País', enum: ['ar', 'uy'], enumNames: ['Argentina', 'Uruguay'] },
-    nacimiento: { type: 'string', title: 'Fecha de nacimiento', format: 'date' },
+    nombre: { type: 'string', title: 'Nombre', widget: 'search', placeholder: 'Buscar por nombre o ID...' },
+    estado: {
+      type: 'string',
+      title: 'Estado',
+      widget: 'chips',
+      includeAllOption: true,
+      oneOf: [
+        { const: 'activo', title: 'Activo' },
+        { const: 'pendiente', title: 'Pendiente' },
+      ],
+    },
+    fechaCreacion: { type: 'object', title: 'Fecha de creación', format: 'date-range' },
+    pais: { type: 'string', title: 'País', enum: ['ar', 'uy', 'br'], enumNames: ['Argentina', 'Uruguay', 'Brasil'] },
   },
 };
 
-<RenderJsonSchema schema={schema} formData={{ nombre: 'Jane', pais: 'ar', nacimiento: '1996-05-10' }} />
+// Solo lectura
+<RenderJsonSchema schema={schema} formData={{ nombre: 'Jane', estado: 'activo', pais: 'ar' }} />
+
+// Interactivo / editable
+<RenderJsonSchema schema={schema} formData={filters} editable onChange={setFilters} />
 ```
 
 **Props:**
 
 | Prop | Tipo | Default | Descripción |
 |---|---|---|---|
-| `schema` | object | — | Mismo JSON Schema (`properties`, `title`, `enum`/`enumNames`, `anyOf`, `format`) que se le pasaría a `SchemaForm` |
-| `formData` | object | — | Datos ya guardados a mostrar; si falta una key o el schema no tiene `properties`, se muestra `emptyText` |
-| `emptyText` | string | `'Sin datos'` | Texto para un campo sin valor, o un valor que no matchea el tipo esperado por el schema |
-| `bordered` | boolean | `true` | Si `true`, envuelve las filas en un panel con fondo/borde propio (look de card). Un `object` anidado se renderiza internamente con `bordered={false}` para no anidar panel dentro de panel |
-| `bgColor` | string | — | Color de fondo del panel (solo visible si `bordered`) |
-| `textColor` | string | — | Color del texto de los valores |
-| `labelColor` | string | — | Color de los labels (nombre de cada campo) |
-| `borderColor` | string | — | Color del borde del panel y de la línea divisoria entre filas |
-| `className` | string | `''` | Clase adicional en el contenedor raíz |
-| `style` | object | — | Estilos inline en el contenedor raíz |
+| `schema` | object | — | JSON Schema (`properties`, `title`, `enum`/`enumNames`, `oneOf`/`anyOf`, `options`, `format`, `widget` / `ui.widget` / `x-ui.widget`: `'search' \| 'chips' \| 'select' \| 'date' \| 'date-range' \| 'switch' \| 'checkbox'`, `includeAllOption`, `allOptionLabel`, `showRangeInputs`, `startPlaceholder`, `endPlaceholder`, `placeholder`, `hidden`). |
+| `formData` | object | — | Datos actuales a mostrar o editar; si falta una key en modo lectura se muestra `emptyText`. |
+| `editable` | boolean | `false` | Activa el modo interactivo con controles de `anteriority-ui` (`Search`, `OptionButton`, `CalendarPicker`, `Selector`, `Swich`, `Checks`, `Input`). |
+| `onChange` | `(nextFormData, meta) => void` | — | Callback emitido en modo `editable` al modificar cualquier campo (`meta: { key, value, propSchema }`). |
+| `disabled` | boolean | `false` | Deshabilita todos los controles en modo `editable`. |
+| `emptyText` | string | `'Sin datos'` | Texto para un campo sin valor en modo lectura. |
+| `showTitle` | boolean | `true` | Muestra `schema.title` como encabezado superior cuando existe. |
+| `bordered` | boolean | `true` | Si `true`, envuelve los campos en un panel con fondo/borde propio. |
+| `bgColor` / `textColor` / `labelColor` / `borderColor` / `mutedTextColor` / `accentColor` | string | tema claro (`accentColor: '#2563eb'`) | Paleta base del componente propagada a `MediaViewer` y controles editables. |
+| `inputBgColor` / `inputBorderColor` / `inputTextColor` / `chipBgColor` / `chipTextColor` / `chipBorderColor` | string | derivados del tema | Overrides opcionales de colores para inputs y chips `OptionButton` en modo `editable`. |
+| `inputProps` / `searchProps` / `selectorProps` / `calendarProps` / `optionButtonProps` / `switchProps` | object | `{}` | Passthroughs hacia cada control interno en modo `editable`. |
+| `className` | string | `''` | Clase adicional en el contenedor raíz. |
+| `style` | object | — | Estilos inline en el contenedor raíz. |
 
 **Ejemplos:**
 ```jsx
@@ -5485,7 +5717,20 @@ import Sidebar from 'screens/components/Sidebar/index';
 
 | Prop | Tipo | Default | Descripción |
 |---|---|---|---|
-| `groups` | `Array<{ title?, items: Array<{ id, label, icon?, badge?, badgeType?, pinned?, isOwner?, isShared?, subItems? }> }>` | — | Estructura de grupos e items del menú. `subItems` es un array opcional de `{ id, label, icon?, badge?, badgeType? }`: si un item lo tiene, se renderiza como header colapsable (con chevron) en vez de item navegable — el click solo expande/colapsa, no dispara `onSelect` ni se marca "activo" (ver Notas). |
+| `config` / `uiConfig` / `schema` | `ProSidebarConfig` (`{ sections, filter?, itemActions?, contextMenu?, user?, userMenu?, userMenuItems?, userMenuLinks?, userFooterAction?, colors?, behavior? }`) | — | Configuración declarativa JSON completa del sidebar: `sections[]` con `access`, `filter` (`enabled`, `title`, `icon`, `selectionMode`, `searchable`, `options[]` con `access`), `itemActions`/`contextMenu` (click derecho con `access`, `danger`, `confirm`), `userMenu`/`userMenuItems`/`userMenuLinks`/`userFooterAction` (con `access`), `colors` y `behavior`. Los 3 popovers (`FilterPopover`, `ItemContextMenu` y `UserFooter`) renderizan sobre `MenuPopover` con soporte directo a JSON Schema. Retrocompatible si el backend ya filtró el menú y manda JSON sin `access`. |
+| `sections` | `Array<SidebarSectionConfig>` | — | Shorthand directo para pasar `sections[]` con evaluación de `access` (alternativa moderna a `groups`). |
+| `filterConfig` / `filterOptions` | object / array | — | Configuración/opciones declarativas JSON para el `MenuPopover` del filtro (con `access`, `icon`, `selectionMode`, `searchable`). |
+| `itemActions` / `contextMenuConfig` | array / object | — | Acciones declarativas JSON para el menú contextual (click derecho) sobre `MenuPopover`, con `access`, `confirm`, `ownerOnly`, `sharedOnly` y `danger`. |
+| `onAction` / `onItemAction` | `(action, ctx) => void` / `(action, item, ctx) => void` | — | Callbacks unificados para acciones declarativas disparadas desde `itemActions`, `userMenuItems`, `userMenuLinks` o `userFooterAction`. |
+| `filterPopoverProps` / `contextMenuProps` / `userMenuProps` | object | `{}` | Passthroughs hacia cada `MenuPopover` interno. |
+| `theme` | `'light'` \| `'dark'` | — | Paleta base centralizada (`common/theme/colors.js`, `ProSidebar.THEMES`) aplicada al sidebar, badges por tono y propagada automáticamente a sus 3 `MenuPopover` (`FilterPopover`, `ItemContextMenu` + `ConfirmPopover`, y `UserFooter`). |
+| `bgColor` / `textColor` / `mutedTextColor` / `iconColor` / `borderColor` / `hoverBgColor` / `activeBgColor` / `activeTextColor` / `groupTitleColor` / `dangerColor` / `avatarBgColor` / `avatarTextColor` | string | tema | Overrides de color del sidebar (se propagan automáticamente como fallback a los 3 `MenuPopover`). |
+| `contextMenuBgColor` / `contextMenuTextColor` / `contextMenuTitleColor` / `contextMenuBorderColor` / `contextMenuHoverBgColor` / `contextMenuDangerColor` | string | heredan del sidebar | Overrides específicos del `MenuPopover` contextual (click derecho). |
+| `userMenuBgColor` / `userMenuTextColor` / `userMenuTitleColor` / `userMenuBorderColor` / `userMenuHoverBgColor` / `userMenuDangerColor` | string | heredan del sidebar | Overrides específicos del `MenuPopover` del pie de usuario y sus enlaces. |
+| `userRoles` | `string[]` | `[]` | Roles actuales del usuario provistos por la app consumidora (la librería solo interpreta visualmente las reglas `access`, no gestiona auth). |
+| `userPermissions` | `string[]` | `[]` | Permisos actuales del usuario provistos por la app consumidora. |
+| `canAccess` | `(rule, context) => boolean` | — | Callback opcional para delegar la evaluación de cualquier regla `access` a la app consumidora (`context: { section, item, userRoles, userPermissions }`). |
+| `groups` | `Array<{ title?, access?, items: Array<{ id, label, icon?, href?, badge?, badgeType?, pinned?, access?, isOwner?, isShared?, subItems? }> }>` | — | Estructura legacy de grupos e items del menú (también acepta `access`, `href`, íconos Lucide por string y `badge: { label, tone }`). `subItems` renderiza un header colapsable con chevron. |
 | `activeId` | `string`\|`number` | — | Id del item (o subitem) actualmente activo. Si matchea el id de un subitem, ese subitem se resalta y su grupo padre se auto-expande al montar el componente. |
 | `onSelect` | `function(item)` | — | Callback al seleccionar un item. |
 | `collapsible` | `boolean` | `true` | Muestra el botón de colapsar y habilita el atajo de teclado para colapsar/expandir. |
@@ -5735,45 +5980,6 @@ const [step, setStep] = useState(0);
 
 ---
 
-### SubSidebarLayout
-
-Layout de dos columnas: un sub-menú lateral con botones tipo pestaña y un área de contenido a la derecha.
-
-**Import:**
-```jsx
-import SubSidebarLayout from 'screens/components/SubSidebarLayout';
-```
-
-**Uso básico:**
-```jsx
-<SubSidebarLayout
-  menuItems={[{ id: 'general', label: 'General', icon: <Settings size={16} /> }]}
-  activeItemId="general"
-  onItemClick={(id) => setActiveItemId(id)}
->
-  <div>Contenido de la sección</div>
-</SubSidebarLayout>
-```
-
-**Props:**
-
-| Prop | Tipo | Default | Descripción |
-|---|---|---|---|
-| `menuItems` | `Array<{ id, label, icon? }>` | `[]` | Items del sub-menú lateral (`icon` es un nodo React opcional). |
-| `activeItemId` | `string`\|`number` | — | Id del item activo. |
-| `onItemClick` | `function(id, item)` | — | Callback al hacer click en un item del menú. |
-| `children` | `node` | — | Contenido del área principal. |
-| `bgColor` | `string` | — | Color de fondo del sub-sidebar (`--subsidebarlayout-bg`). |
-
-**Ejemplos:**
-```jsx
-<SubSidebarLayout menuItems={menuItems} activeItemId={activeItemId} onItemClick={setActiveItemId}>
-  {null}
-</SubSidebarLayout>
-```
-
----
-
 ### SummaryCard
 
 Tarjeta destacada (con gradiente) para mostrar un resumen generado, con botón opcional de copiar al portapapeles.
@@ -5845,7 +6051,7 @@ const [value, setValue] = useState(false);
 
 ### Table
 
-Tabla unificada: `variant` elige `'A'` compacta, `'B'` cómoda, `'responsive'` para conservar columnas principales y agrupar las secundarias en un popover de tres puntos por fila, o `'results'` para resultados organizados en columnas con cabecera acentuada, resumen destacado y valores comparables por fila. `TableA` y `TableB` siguen existiendo como wrappers de compatibilidad.
+Tabla unificada: `variant` elige `'A'` compacta, `'B'` cómoda, `'responsive'` para conservar columnas principales y agrupar las secundarias en un popover de tres puntos por fila, o `'results'` para resultados organizados en columnas con cabecera acentuada, resumen destacado y valores comparables por fila. (`TableA` y `TableB` fueron deprecados y archivados fuera de uso en `deprecated/components/`.)
 
 **Import:**
 ```jsx
@@ -5857,11 +6063,23 @@ import { Table } from 'anteriority-ui'; // o import Table from 'screens/componen
 <Table variant="B" columns={[{ key: 'name', label: 'Nombre' }]} data={rows} />
 ```
 
-**Props:** las de [TableA](#tablea) y [TableB](#tableb), más:
+**Props:**
 
 | Prop | Tipo | Default | Descripción |
 |---|---|---|---|
 | `variant` | `'A'` \| `'B'` \| `'responsive'` \| `'results'` | `'A'` | `'responsive'` usa la apariencia compacta de A y evita ensanchar la tabla: deja columnas principales visibles y muestra las restantes en un popover por fila. `'results'` muestra columnas visuales amplias, resumen por columna y acciones contextuales. |
+| `columns` | `Array<{ header\|label, accessor\|key, align?, width?, type?, render?(row, rowIndex), badgeType?(row), badgeClass?(row), actions?: Array<{ label, onClick(row), disabled?(row), icon?, invertIcon?, size? }>, filter?: { options, value, onChange, tooltip? } }>` | `[]` | Definición de columnas (acepta forma `header`/`accessor` o `label`/`key`). `type: 'badge'` renderiza con `Barnner`; `type: 'actions'` renderiza botones; `filter` agrega un ícono de embudo que cicla opciones. |
+| `data` | `Array<object>` | `[]` | Filas a renderizar; cada fila es un objeto plano accedido por `accessor`/`key` o `render`. |
+| `keyExtractor` / `rowKey` | `function(row) => key` / `string` | `'id'` | Clave única de cada fila. |
+| `rowClassName` | `function(row, rowIndex) => string` | — | Clase CSS adicional por fila. |
+| `loading` / `skeletonRows` | `boolean` / `number` | `false` / `6` | Muestra filas de `Skeleton` mientras carga. |
+| `error` / `onRetry` | `string\|node` / `function` | `null` / — | Estado de error (y botón "Reintentar" en variante `A`). |
+| `emptyIcon` / `emptyMessage` | `component` / `string` | `Inbox` / `"No hay datos disponibles"` | Estado vacío cuando `data` no tiene elementos. |
+| `onRowClick` | `function(row)` | — | Hace las filas clicables (`cursor: pointer`). |
+| `expandable` | `{ rowExpandable?(row) => boolean, expandedRowRender(row, rowIndex) => node }` | — | Agrega una columna para expandir contenido detalle por fila. |
+| `stickyFirstColumn` / `stickyHeader` / `maxHeight` / `width` | `boolean` / `boolean` / `string\|number` / `string\|number` | `false` / `true` / `'70vh'` / — | Primera columna fija horizontal, encabezado fijo vertical dentro de `maxHeight`, y ancho total opcional de la tabla. |
+| `scrollFooter` / `scrollFooterBgColor` / `scrollFooterBorderColor` / `scrollControlsColor` / `scrollLeftLabel` / `scrollRightLabel` / `scrollSliderLabel` | `boolean` / `string` | `false` / tema | Pie `position: sticky` con botones ◀ ▶ y `Slider` para desplazar tablas anchas horizontalmente. |
+| `surfaceColor`, `headerColor`, `textColor`, `headingColor`, `mutedTextColor`, `borderColor`, `hoverColor`, `rowBorderColor`, `badgeColors`, `filterIconColor`, `filterActiveColor` | `string` / `object` | tema | Overrides de color de la tabla, badges y filtros por columna. |
 | `responsiveVisibleColumns` / `responsiveMobileVisibleColumns` | number | `3` / `1` | Cantidad de columnas principales visibles en la variante `responsive`. El valor mobile se aplica cuando el viewport no supera `responsiveBreakpoint`. Siempre se conserva al menos una. |
 | `responsiveBreakpoint` | number | `640` | Ancho de viewport en px a partir del cual `responsive` usa `responsiveMobileVisibleColumns`. |
 | `moreOptionsLabel` / `moreOptionsIcon` | string / componente | `'Más opciones'` / `MoreHorizontal` | Etiqueta accesible e ícono del botón de tres puntos que abre las columnas secundarias de cada fila. |
@@ -6014,226 +6232,7 @@ const data = [
 
 Diferencias que se conservan por variante: el estado de error (A: ícono + mensaje + "Reintentar"; B: `Loading` con frases) y el `emptyMessage` por defecto (A sin punto final, B con punto).
 
-### TableA
-
-> **⚠️ Legacy / deprecado:** `TableA` es un wrapper de compatibilidad de [Table](#table) (`<Table variant="A" />`). Para código nuevo usar `Table`; no se agregan funciones nuevas acá.
-
-Tabla simple orientada a columnas con `accessor`/`render`, con estados de carga (skeleton), error y vacío incorporados.
-
-**Import:**
-```jsx
-import TableA from 'screens/components/TableA';
-```
-
-**Uso básico:**
-```jsx
-<TableA
-  columns={[
-    { header: 'Nombre', accessor: 'name' },
-    { header: 'Email', accessor: 'email' },
-  ]}
-  data={[{ id: 1, name: 'Ana Gomez', email: 'ana@correo.com' }]}
-  keyExtractor={(row) => row.id}
-/>
-```
-
-**Props:**
-
-| Prop | Tipo | Default | Descripción |
-|---|---|---|---|
-| `columns` | `Array<{ header, accessor, align?, width?, render?(row), filter? }>` | `[]` | Definición de columnas. `header` es el texto de cabecera, `accessor` es la clave leída de cada fila (`row[col.accessor]`), `render(row)` sobreescribe el contenido de la celda, `align` es `'left'`\|`'center'`\|`'right'`. `filter` agrega un ícono de embudo junto al header (ver abajo). |
-| `data` | `Array<object>` | `[]` | Filas a renderizar; cada fila es un objeto plano cuyas claves coinciden con `accessor`. |
-| `keyExtractor` | `function(row) => key` | — | **Requerido** para renderizar filas reales (se usa como `key`). |
-| `rowClassName` | `function(row) => string` | — | Clase CSS adicional por fila. |
-| `loading` | `boolean` | `false` | Muestra `skeletonRows` filas de `Skeleton` en lugar de los datos. |
-| `skeletonRows` | `number` | `6` | Cantidad de filas skeleton. |
-| `error` | `string`\|`node` | `null` | Si está presente, muestra un mensaje de error con icono en vez de la tabla de datos. |
-| `onRetry` | `function` | — | Si se define junto con `error`, muestra un botón "Reintentar". |
-| `emptyIcon` | `component` | `Inbox` | Icono mostrado cuando `data` está vacío. |
-| `emptyMessage` | `string` | `"No hay datos disponibles"` | Mensaje mostrado cuando `data` está vacío. |
-| `onRowClick` | `function(row)` | — | Si se define, hace las filas clicables (cursor pointer). |
-| `surfaceColor`, `headerColor`, `textColor`, `headingColor`, `mutedTextColor`, `borderColor`, `hoverColor`, `rowBorderColor` | `string` | — | Overrides de tema vía variables CSS `--tableA-*`. |
-| `filterIconColor` | `string` | — | Color del ícono de embudo cuando la columna no tiene filtro activo. |
-| `filterActiveColor` | `string` | `'#10b981'` | Color del ícono de embudo cuando `col.filter.value` tiene un valor (filtro activo). |
-| `stickyFirstColumn` | `boolean` | `false` | Deja la primera columna fija a la izquierda mientras la tabla se desplaza en horizontal. Su celda necesita fondo opaco: por defecto usa `surfaceColor`; si pintás las filas con un tinte (`rowClassName`), el fondo de `td:first-child` debe seguir siendo opaco (ej. el tinte como `linear-gradient` sobre el color de superficie). |
-| `stickyHeader` | `boolean` | `true` | Encabezado siempre visible por defecto: la tabla scrollea en vertical por dentro (hasta `maxHeight`, sin barra vertical visible) y el `<th>` queda pegado arriba con `position: sticky`. Pasar `false` permite que la tabla crezca con todo su contenido. Combina bien con `scrollFooter`, que queda siempre a la vista bajo la tabla. |
-| `maxHeight` | `string` \| `number` | `'70vh'` | Alto máximo del área de la tabla cuando `stickyHeader` está activo. |
-| `width` | `string` \| `number` | — | Ancho total de la tabla (`<table>`), ej. `'480px'` o `600`. Sin esta prop la tabla sigue ocupando el 100% del contenedor, igual que antes — es para el caso contrario, cuando se quiere que la tabla NO se estire a todo el ancho disponible. No afecta el ancho del contenedor/wrapper, que sigue siendo 100%. |
-| `scrollFooter` | `boolean` | `false` | Muestra un pie pegado al borde inferior de la pantalla (`position: sticky`) con un botón ◀, un slider y un botón ▶ para desplazar la tabla en horizontal sin bajar hasta su final. Solo aparece si la tabla es más ancha que su contenedor y reemplaza la barra de scroll horizontal propia de la tabla. Ningún ancestro de la tabla debe tener `overflow: hidden/auto` entre ella y el scroll de la página (usar `overflow: clip` si hace falta recortar). |
-| `scrollFooterBgColor` | `string` | `surfaceColor` | Fondo del pie de desplazamiento. |
-| `scrollFooterBorderColor` | `string` | `borderColor` | Borde del pie de desplazamiento. |
-| `scrollControlsColor` | `string` | `'#7c9cff'` (slider) / color por defecto de `Button` | Color de los botones ◀ ▶ y del slider del pie. |
-| `scrollLeftLabel`, `scrollRightLabel`, `scrollSliderLabel` | `string` | `'Desplazar tabla a la izquierda'`, `'Desplazar tabla a la derecha'`, `'Posición horizontal de la tabla'` | Textos (tooltips / `aria-label`) del pie de desplazamiento. |
-
-**Filtro por columna (`col.filter`):**
-
-Cualquier columna puede declarar `filter: { options, value, onChange, tooltip? }` para mostrar un ícono de embudo junto al header que, al hacer click, **cicla** al siguiente valor de `options` (vuelve al principio al llegar al final):
-
-| Campo de `filter` | Tipo | Descripción |
-|---|---|---|
-| `options` | `Array<{ value, label }>` | **Requerido.** Lista de valores por los que cicla el ícono. La primera opción suele representar "sin filtro" (ej. `{ value: '', label: 'Todos' }`). |
-| `value` | `any` | Valor actualmente seleccionado (controlado por el consumidor). |
-| `onChange` | `function(nextValue)` | La tabla lo llama con el siguiente valor del ciclo; el consumidor solo necesita guardarlo en estado. |
-| `tooltip` | `string` | Texto del tooltip del ícono; por default muestra el `label` de la opción actual. |
-
-La tabla **no filtra `data` por sí misma** — solo maneja el ciclo de valores y el ícono. El consumidor decide cómo aplicar `value` sobre `data` (ej. con un `.filter()` antes de pasarlo a la tabla), igual que decide qué hacer con `onRowClick` o `render`.
-
-**Ejemplos:**
-```jsx
-<TableA columns={columns} data={[]} keyExtractor={(row) => row.id} loading skeletonRows={4} />
-
-<TableA
-  columns={columns}
-  data={[]}
-  keyExtractor={(row) => row.id}
-  error="No se pudieron cargar los datos."
-  onRetry={() => console.log('retry clicked')}
-/>
-
-// Tabla ancha: primera columna fija + pie de desplazamiento horizontal
-<TableA
-  columns={wideColumns}
-  data={rows}
-  keyExtractor={(row) => row.id}
-  stickyFirstColumn
-  scrollFooter
-/>
-
-// Con filtro por columna
-function UsersTable() {
-  const [statusFilter, setStatusFilter] = useState('');
-
-  const columns = [
-    { header: 'Nombre', accessor: 'name' },
-    {
-      header: 'Estado',
-      accessor: 'active',
-      filter: {
-        options: [
-          { value: '', label: 'Todos' },
-          { value: 'active', label: 'Activo' },
-          { value: 'inactive', label: 'Inactivo' },
-        ],
-        value: statusFilter,
-        onChange: setStatusFilter,
-      },
-    },
-  ];
-
-  const filteredData = users.filter((u) => {
-    if (statusFilter === 'active') return u.active;
-    if (statusFilter === 'inactive') return !u.active;
-    return true;
-  });
-
-  return <TableA columns={columns} data={filteredData} keyExtractor={(row) => row.id} />;
-}
-
-// Ancho total fijo en vez de ocupar todo el contenedor
-<TableA columns={columns} data={data} keyExtractor={(row) => row.id} width="480px" />
-```
-
-> **Importante:** `TableA` usa columnas con forma `{ header, accessor, align, width, render, filter }` y filas como objetos planos accedidos por `accessor`. Ver `TableB` abajo — su forma es distinta, no son intercambiables. No confundir `width` a nivel tabla (prop de arriba) con `width` a nivel columna (`col.width`, dentro de `columns`) — son dos cosas distintas.
-
 ---
-
-### TableB
-
-> **⚠️ Legacy / deprecado:** `TableB` es un wrapper de compatibilidad de [Table](#table) (`<Table variant="B" />`). Para código nuevo usar `Table`; no se agregan funciones nuevas acá.
-
-Tabla "moderna" orientada a columnas con `key`/`label`, con soporte para columnas de tipo badge y acciones, filas expandibles y estados de carga/error/vacío.
-
-**Import:**
-```jsx
-import TableB from 'screens/components/TableB';
-```
-
-**Uso básico:**
-```jsx
-<TableB
-  columns={[
-    { key: 'name', label: 'Nombre' },
-    { key: 'species', label: 'Especie' },
-  ]}
-  data={[{ id: 1, name: 'Firulais', species: 'Perro' }]}
-  rowKey="id"
-/>
-```
-
-**Props:**
-
-| Prop | Tipo | Default | Descripción |
-|---|---|---|---|
-| `columns` | `Array<{ key, label, align?, width?, type?, render?(row, rowIndex), badgeType?(row), badgeClass?(row), actions?: Array<{ label, onClick(row), disabled?(row), icon?, invertIcon?, size? }>, filter? }>` | `[]` | Definición de columnas. Los botones de `actions` son `size: 'small'` por default (cada acción puede pedir `'medium'`/`'large'` con su propio `size`). `label` es el texto de cabecera; `key` identifica la columna y por defecto se lee `row[col.key]`. `type: 'badge'` renderiza el valor dentro de un `Barnner` (color según `badgeType(row)`: `'success'`\|`'warning'`\|`'danger'`); `type: 'actions'` renderiza botones definidos en `actions`. `filter` agrega un ícono de embudo junto al header (misma forma que en `TableA`, ver abajo). |
-| `data` | `Array<object>` | `[]` | Filas a renderizar; objetos planos leídos por `col.key` (o por `col.render`). |
-| `loading` | `boolean` | `false` | Muestra `skeletonRows` filas de `Skeleton`. |
-| `skeletonRows` | `number` | `6` | Cantidad de filas skeleton. |
-| `error` | `string`\|`node` | `null` | Si está presente, muestra un `Loading` con frases de error en vez de la tabla. |
-| `onRetry` | `function` | — | Recibido pero actualmente sin efecto (el botón de reintentar está comentado en el código). |
-| `emptyIcon` | `component` | `Inbox` | Icono mostrado cuando `data` está vacío. |
-| `emptyMessage` | `string` | `"No hay datos disponibles."` | Mensaje mostrado cuando `data` está vacío. |
-| `expandable` | `{ rowExpandable?(row) => boolean, expandedRowRender(row, rowIndex) => node }` | — | Si se define, agrega una columna de expandir. |
-| `rowKey` | `string` | `'id'` | Nombre de la propiedad de `data` usada como clave/identificador de fila. |
-| `rowClassName` | `function(row, rowIndex) => string` | — | Clase CSS adicional por fila. |
-| `surfaceColor`, `headerColor`, `textColor`, `headingColor`, `mutedTextColor`, `borderColor`, `hoverColor`, `rowBorderColor` | `string` | — | Overrides de tema vía variables CSS `--tableB-*`. |
-| `badgeColors` | `{ success?, warning?, danger?: { bg, color } }` | — | Overrides de color para columnas tipo badge. |
-| `filterIconColor` | `string` | — | Color del ícono de embudo sin filtro activo. |
-| `filterActiveColor` | `string` | `'#10b981'` | Color del ícono de embudo con filtro activo. |
-| `stickyFirstColumn` | `boolean` | `false` | Deja la primera columna fija a la izquierda al desplazar en horizontal. Su celda usa `surfaceColor` como fondo opaco (si pintás las filas con un tinte, el fondo de `td:first-child` debe seguir siendo opaco). Las celdas con colSpan (vacío, error, fila expandida) no se fijan. |
-| `stickyHeader` | `boolean` | `true` | Encabezado siempre visible por defecto: la tabla scrollea en vertical por dentro (hasta `maxHeight`, sin barra vertical visible) y el `<th>` queda pegado arriba con `position: sticky`. Pasar `false` permite que la tabla crezca con todo su contenido. Combina bien con `scrollFooter`, que queda siempre a la vista bajo la tabla. |
-| `maxHeight` | `string` \| `number` | `'70vh'` | Alto máximo del área de la tabla cuando `stickyHeader` está activo. |
-| `width` | `string` \| `number` | — | Ancho total de la tabla (`<table>`), ej. `'480px'` o `600`. Sin esta prop la tabla sigue ocupando el 100% del contenedor, igual que antes — es para el caso contrario, cuando se quiere que la tabla NO se estire a todo el ancho disponible. No afecta el ancho del contenedor/wrapper, que sigue siendo 100%. No confundir con `col.width` (ancho de una columna puntual, dentro de `columns`). |
-| `scrollFooter` | `boolean` | `false` | Pie `position: sticky` al borde inferior de la pantalla con ◀, slider y ▶ para desplazar la tabla sin bajar hasta su final. Solo aparece si la tabla es más ancha que su contenedor y reemplaza la barra horizontal propia. Ningún ancestro entre la tabla y el scroll de la página debe tener `overflow: hidden/auto` (usar `overflow: clip`). |
-| `scrollFooterBgColor`, `scrollFooterBorderColor` | `string` | `surfaceColor`, `borderColor` | Fondo y borde del pie. |
-| `scrollControlsColor` | `string` | `'#7c9cff'` (slider) / color por defecto de `Button` | Color de los botones ◀ ▶ y del slider. |
-| `scrollLeftLabel`, `scrollRightLabel`, `scrollSliderLabel` | `string` | `'Desplazar tabla a la izquierda'`, `'Desplazar tabla a la derecha'`, `'Posición horizontal de la tabla'` | Textos (tooltips / `aria-label`) del pie. |
-
-**Filtro por columna (`col.filter`):** misma API que en `TableA` — ver esa sección para el detalle de `options`/`value`/`onChange`/`tooltip`. La tabla solo cicla el valor y muestra el ícono; el filtrado real de `data` lo hace el consumidor.
-
-**Ejemplos:**
-```jsx
-<TableB
-  columns={columns}
-  data={data}
-  rowKey="id"
-  expandable={{
-    rowExpandable: () => true,
-    expandedRowRender: (row) => <div>Detalles adicionales para {row.name}</div>,
-  }}
-/>
-
-<TableB columns={columns} data={[]} error="Error al cargar la información" />
-
-// Con filtro por columna
-function PetsTable() {
-  const [statusFilter, setStatusFilter] = useState('');
-
-  const columns = [
-    { key: 'name', label: 'Nombre' },
-    {
-      key: 'status',
-      label: 'Estado',
-      type: 'badge',
-      badgeType: (row) => (row.status === 'Activo' ? 'success' : 'warning'),
-      filter: {
-        options: [
-          { value: '', label: 'Todos' },
-          { value: 'Activo', label: 'Activo' },
-          { value: 'Inactivo', label: 'Inactivo' },
-        ],
-        value: statusFilter,
-        onChange: setStatusFilter,
-      },
-    },
-  ];
-
-  const filteredData = statusFilter ? pets.filter((p) => p.status === statusFilter) : pets;
-
-  return <TableB columns={columns} data={filteredData} rowKey="id" />;
-}
-```
-
-> **Confirmado:** `TableB` usa una forma de columna DISTINTA a `TableA`: `{ key, label, type, badgeType(row), actions }` en vez de `{ header, accessor, render }`.
 
 ### Swich
 
@@ -6521,6 +6520,12 @@ import TopBar from '../TopBar/index'; // export default
 
 | Prop | Tipo | Default | Descripción |
 |---|---|---|---|
+| `uiConfig` / `config` | object | — | Configuración declarativa por JSON vía `common/ui-config` (`header.title`, `header.icon`, `header.badge`/`badges`, `header.actions`, `breadcrumbItems`, `navLinks`, `ctaButton`, `user`, `theme`, `colors` sanitizados, `behavior.autoHide`, `behavior.collapseActionsOnMobile`, `behavior.showDivider`). Las props explícitas tienen prioridad. |
+| `onAction` | `(actionId, ctx) => void` | — | Callback único para acciones declarativas definidas en `actions`/`ctaButton`/`badges` vía JSON (`uiConfig`). |
+| `theme` | `'light'` \| `'dark'` | — | Paleta base desde `common/theme/colors.js` (`TopBar.THEMES`); sobrescribible con `bgColor`/`textColor`/etc. |
+| `children` | node | — | Contenido JSX libre dentro de la barra (sin props adicionales, `<TopBar />` renderiza únicamente la barra limpia con su fondo y borde inferior). |
+| `collapseActionsOnMobile` | boolean | `false` | Opt-in: si es `true`, en pantallas `< 768px` agrupa `actions` dentro del botón `···` (`MobileActionsPanel`). Por defecto es `false` (no aparece el botón de tres puntos). |
+| `badge` / `badges` | string \| object \| array | — | Uno o varios badges declarativos junto al título/breadcrumb vía `UiBadgeList`. |
 | `logo` | node | — | Contenido del logo (ej. un `<svg>` o `<img>`), renderizado en un botón si se pasa `onLogoClick`. |
 | `onLogoClick` | `function()` | — | Si se define, el logo se vuelve clickeable. |
 | `breadcrumbItems` | array de `{ label, icon?, onClick? }` | — | Si se define y no está vacío, renderiza `Breadcrumbs` con estos items (mismo formato que el componente `Breadcrumbs`). Tiene prioridad sobre `title`. |
@@ -6705,3 +6710,159 @@ import { NotificationsPanel } from 'anteriority-ui';
 | `itemIconColor` | `string` | — | Color del ícono por defecto de las tarjetas. |
 | `textColor` | `string` | — | Color de texto principal. |
 
+
+
+---
+
+### UiConfigRenderer
+
+Renderizador runtime declarativo que consume un JSON bajo el contrato `UiComponentConfig` (o lo carga opcionalmente desde `endpoint` / `onLoad`), lo valida contra una allowlist de componentes (`DEFAULT_UI_COMPONENT_REGISTRY` o un `registry` extendido), sanitiza todas sus `props` serializables (colores y URLs seguros, bloqueando handlers `on*` y `__proto__`), e inyecta estado y callbacks de runtime (`context`, `handlers`, `onAction`, `componentProps`) dentro de un `ErrorBoundary` + `Suspense` con `Skeleton`.
+
+**Import:**
+```jsx
+import { UiConfigRenderer } from 'anteriority-ui';
+// o por subpath:
+import UiConfigRenderer, {
+  validateUiComponentConfig,
+  sanitizeComponentProps,
+  buildResolvedComponentProps,
+} from 'anteriority-ui/screens/components/UiConfigRenderer';
+```
+
+**Contrato JSON requerido (`UiComponentConfig`):**
+```json
+{
+  "schemaVersion": 1,
+  "id": "main-sidebar",
+  "component": "Sidebar",
+  "name": "Sidebar principal",
+  "description": "Opcional",
+  "props": {
+    "collapsible": true
+  },
+  "uiConfig": {
+    "theme": "light",
+    "sections": [
+      {
+        "id": "general",
+        "label": "General",
+        "items": [
+          { "id": "dashboard", "label": "Dashboard", "icon": "LayoutDashboard" }
+        ]
+      }
+    ]
+  },
+  "schema": {},
+  "lockedFields": ["component"]
+}
+```
+
+**Componentes soportados por defecto (`common/ui-config/registry.js` — 14 componentes):**
+`Sidebar`, `TopBar`, `Modal`, `HoursPicker`, `CalendarPicker`, `Filter`, `Callout`, `MenuPopover`, `RenderJsonSchema`, `SchemaForm`, `Table`, `Container`, `DrawPanel`, `MediaViewer`. Puedes registrar componentes propios pasando `registry` (se combina con el catálogo base mediante `mergeComponentRegistry`).
+
+**Uso básico:**
+```jsx
+<UiConfigRenderer
+  config={sidebarJsonFromApi}
+  context={{ userRoles: ['editor'], userPermissions: ['read'] }}
+  componentProps={{ activeId, onSelect: (item) => setActiveId(item.id) }}
+  onAction={(action, payload) => handleUiAction(action, payload)}
+/>
+```
+
+**Props:**
+
+| Prop | Tipo | Default | Descripción |
+|---|---|---|---|
+| `config` | `UiComponentConfig` | — | Objeto JSON de configuración del componente a renderizar. |
+| `uiConfig` | `UiComponentConfig` | — | Alias de `config` por consistencia con la librería. |
+| `endpoint` | `string` | — | Ruta GET opcional para cargar el JSON vía `common/api/client` cuando no se pasa `config`. |
+| `onLoad` | `() => Promise<UiComponentConfig>` | — | Cargador asíncrono personalizado cuando no se pasa `config`. |
+| `fallbackConfig` | `UiComponentConfig` | — | Configuración de respaldo si `endpoint`/`onLoad` falla o si `config` no es válido. |
+| `registry` | `Record<string, RegistryEntry>` | `DEFAULT_UI_COMPONENT_REGISTRY` | Entradas adicionales o sobrescritas para la allowlist de componentes permitidos. |
+| `context` | `{ userRoles?: string[], userPermissions?: string[], canAccess?: function }` | — | Contexto de runtime (ej. roles/permisos para `Sidebar`). |
+| `componentProps` | `Object` | — | Props de runtime (estado controlado, callbacks) que se fusionan por encima del JSON. |
+| `handlers` | `Record<string, function>` | — | Mapa de handlers por nombre de acción para resolver `onAction(action, payload)`. |
+| `onAction` | `(action, payload) => void` | — | Callback unificado para acciones declaradas en el JSON. |
+| `onLoaded` | `(config) => void` | — | Se ejecuta al completar la carga remota. |
+| `onError` | `(error) => void` | — | Callback de error de carga o renderizado en el `ErrorBoundary`. |
+| `theme` | `'light' \| 'dark'` | `'light'` | Tema de los avisos de validación/error y respaldo del componente renderizado. |
+| `loadingFallback` | `ReactNode` | `Skeleton` | Placeholder mientras carga el endpoint o el chunk `React.lazy`. |
+| `errorFallback` | `ReactNode \| (error) => ReactNode` | `Callout` | Vista de respaldo ante errores de renderizado. |
+| `showValidationErrors` | `boolean` | `true` | Muestra un `Callout` con los errores de contrato cuando el JSON es inválido. |
+| `className` | `string` | `''` | Clase CSS adicional del contenedor. |
+| `style` | `CSSProperties` | — | Estilos inline del contenedor. |
+
+---
+
+### UiConfigEditor
+
+Editor interactivo reutilizable para que el consumidor permita ajustar uno o varios componentes de la librería vía JSON sin tocar código. Sincroniza una pestaña **Visual** (`RenderJsonSchema` editable) con una pestaña **JSON** (validación de sintaxis y contrato en tiempo real, formateo, copia con `CopyText`, restauración y protección de `lockedFields`) junto a una **Vista previa** en vivo impulsada por `UiConfigRenderer` con selector de viewport (`Desktop` / `Tablet` / `Móvil`), cambio de tema Claro/Oscuro y simulador opcional de roles.
+
+**Import:**
+```jsx
+import { UiConfigEditor } from 'anteriority-ui';
+// o por subpath:
+import UiConfigEditor, {
+  EDITOR_TABS,
+  PREVIEW_VIEWPORTS,
+  normalizeEditorInput,
+  serializeEditorOutput,
+  parseAndValidateJsonDraft,
+} from 'anteriority-ui/screens/components/UiConfigEditor';
+```
+
+**Formatos de entrada soportados en `value` / `defaultValue`:**
+1. **Un solo componente:** `UiComponentConfig` (`{ schemaVersion: 1, component: 'Callout', ... }`)
+2. **Catálogo con sobre:** `{ schemaVersion: 1, components: [ ...UiComponentConfig ] }`
+3. **Arreglo directo:** `UiComponentConfig[]`
+
+`onChange` y `onSave` emiten el JSON actualizado respetando exactamente el mismo formato recibido.
+
+**Uso básico:**
+```jsx
+<UiConfigEditor
+  value={catalogJson}
+  onChange={(nextJson) => setCatalogJson(nextJson)}
+  onSave={async (nextJson) => {
+    await saveConfigToBackend(nextJson);
+  }}
+  allowAddComponent
+  showRoleSimulator
+/>
+```
+
+**Props:**
+
+| Prop | Tipo | Default | Descripción |
+|---|---|---|---|
+| `value` | `UiComponentConfig \| { schemaVersion, components } \| UiComponentConfig[]` | — | Configuración controlada a editar. |
+| `defaultValue` | `UiComponentConfig \| { schemaVersion, components } \| UiComponentConfig[]` | — | Configuración inicial en modo no controlado. |
+| `onChange` | `(nextJson, meta) => void` | — | Se invoca en cada edición válida desde la pestaña Visual o JSON. |
+| `onSave` | `(nextJson, meta) => Promise<void> \| void` | — | Habilita el botón **Guardar cambios** y recibe el JSON final serializado. |
+| `onReset` | `(restoredJson) => void` | — | Se invoca al restaurar el estado inicial. |
+| `endpoint` | `string` | — | Endpoint opcional para GET inicial (modo no controlado) y persistencia (`saveMethod`). |
+| `saveMethod` | `'PUT' \| 'POST' \| 'PATCH'` | `'PUT'` | Método HTTP usado al guardar contra `endpoint`. |
+| `onLoad` | `() => Promise<any>` | — | Cargador asíncrono alternativo a `endpoint`. |
+| `registry` | `Record<string, RegistryEntry>` | `DEFAULT_UI_COMPONENT_REGISTRY` | Permite sumar componentes propios al catálogo del editor y del preview. |
+| `context` | `Object` | — | Contexto de runtime enviado a `UiConfigRenderer` en la vista previa. |
+| `componentProps` | `Object` | — | Props de runtime inyectadas en el componente previsualizado. |
+| `handlers` | `Record<string, function>` | — | Mapa de handlers para el preview. |
+| `onAction` | `(action, payload) => void` | — | Callback invocado cuando el componente previsualizado dispara una acción. |
+| `uiConfig` / `config` | `Object` | — | Configuración declarativa (`common/ui-config`) del propio encabezado, tema y colores del editor. |
+| `title` | `string` | `'Editor de configuración UI'` | Título del encabezado del editor. |
+| `description` | `string` | — | Subtítulo descriptivo del editor. |
+| `icon` | `string \| ReactNode` | `'SlidersHorizontal'` | Ícono del encabezado. |
+| `badges` | `Array` | `[]` | Badges opcionales en el encabezado. |
+| `showCatalog` | `boolean` | Automático | Muestra/oculta la columna izquierda de catálogo de componentes. |
+| `allowAddComponent` | `boolean` | `false` | Permite agregar nuevos componentes desde el registro al catálogo. |
+| `showViewportControls` | `boolean` | `true` | Muestra selector `Desktop` / `Tablet` / `Móvil` en la vista previa. |
+| `showThemeToggle` | `boolean` | `true` | Muestra botón para alternar el editor entre tema Claro y Oscuro. |
+| `showRoleSimulator` | `boolean` | `false` | Muestra chips de simulación de roles/permisos para probar `access` en vivo. |
+| `rolePresets` | `Array<{ id, label, roles, permissions }>` | `DEFAULT_ROLE_PRESETS` | Perfiles disponibles en el simulador de roles. |
+| `defaultTab` | `'visual' \| 'json'` | `'visual'` | Pestaña inicial del editor. |
+| `theme` | `'light' \| 'dark'` | `'light'` | Paleta base desde `common/theme/colors.js`. |
+| `bgColor`, `headerBgColor`, `panelBgColor`, `previewBgColor`, `textColor`, `mutedTextColor`, `borderColor`, `accentColor`, `codeBgColor`, `codeTextColor` | `string` | — | Overrides opcionales de color sanitizados. |
+| `rendererProps` | `Object` | `{}` | Passthrough hacia el `UiConfigRenderer` interno de la vista previa. |
+| `className` | `string` | `''` | Clase CSS adicional del contenedor raíz. |
+| `style` | `CSSProperties` | — | Estilos inline del contenedor raíz. |

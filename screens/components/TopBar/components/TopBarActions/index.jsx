@@ -1,12 +1,13 @@
 import React from 'react';
 import Button from '../../../Button/index';
 import ModalTooltip from '../../../ModalTooltip/ModalTooltip';
+import { OptionButtonIcon } from '../../../OptionButton/index';
+import Text from '../../../Text/index';
 import topbarStyles from '../../index.module.css';
 import styles from './index.module.css';
 
-function TopBarActions({ actions, hasGlobalHover }) {
+function TopBarActions({ actions, hasGlobalHover, onAction }) {
     return actions.map((action, index) => {
-        const Icon = action.icon;
         const hasBadge = action.badge !== undefined && action.badge !== null && action.badge !== false;
         const isDotBadge = action.badge === true;
         const isHoverEnabled = hasGlobalHover && action.hover !== false && !action.noHover && !action.disableHover;
@@ -24,30 +25,37 @@ function TopBarActions({ actions, hasGlobalHover }) {
             ...action.style,
         };
 
+        const handleActionClick = (event) => {
+            action.onClick?.(event);
+            if (typeof action.action === 'string' && onAction) {
+                onAction(action.action, { action: action.action, payload: action.payload });
+            }
+        };
+
         const button = (
-            <span key={action.key ?? index} className={topbarStyles.actionBtnWrapper}>
+            <span key={action.key ?? action.id ?? index} className={topbarStyles.actionBtnWrapper}>
                 <Button
                     size="small"
                     variant={Button.VARIANTS.GHOST}
                     color="transparent"
                     disableRipple={action.disableRipple}
                     className={`${styles.actionBtn} ${isHoverEnabled ? styles.actionBtnWithHover : styles.actionBtnNoHover}`}
-                    onClick={action.onClick}
+                    onClick={handleActionClick}
                     disabled={action.disabled}
                     style={actionStyle}
                 >
-                    {Icon && <Icon size={18} />}
+                    {action.icon && <OptionButtonIcon icon={action.icon} size={18} />}
                 </Button>
                 {hasBadge && (
                     <span className={`${topbarStyles.actionBadge} ${isDotBadge ? topbarStyles.actionBadgeDot : topbarStyles.actionBadgeCount}`}>
-                        {!isDotBadge && action.badge}
+                        {!isDotBadge && <Text variant="inherit" noWrap>{action.badge}</Text>}
                     </span>
                 )}
             </span>
         );
 
         return action.tooltip ? (
-            <ModalTooltip key={action.key ?? index} text={action.tooltip} position="bottom">
+            <ModalTooltip key={action.key ?? action.id ?? index} text={action.tooltip} position="bottom">
                 {button}
             </ModalTooltip>
         ) : (
