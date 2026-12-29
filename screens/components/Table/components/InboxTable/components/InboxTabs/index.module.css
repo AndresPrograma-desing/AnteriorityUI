@@ -1,0 +1,13 @@
+.tabsBar {
+  display: flex;
+  align-items: center;
+  padding: 8px 14px;
+  background-color: var(--inbox-header-bg, var(--inbox-surface, #ffffff));
+  border-bottom: 1px solid var(--inbox-border, #e2e8f0);
+}
+
+.tabLabelWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

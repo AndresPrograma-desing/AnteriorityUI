@@ -202,7 +202,7 @@ export function columnsFromSchema(schema, uiSchema = {}) {
       : undefined;
     const column = { key, label: prop.title ?? key, type, ...(type === 'number' ? { align: 'right' } : {}) };
     if (type === 'input' && (prop.type === 'number' || prop.type === 'integer')) column.inputType = 'number';
-    if (type === 'select' && Array.isArray(prop.enum)) {
+    if ((type === 'select' || type === 'popover-select') && Array.isArray(prop.enum)) {
       column.options = prop.enum.map((v, i) => ({ value: v, label: prop.enumNames?.[i] ?? String(v) }));
     } else if (enumLabels) {
       column.render = (row) => enumLabels[row[key]] ?? row[key];

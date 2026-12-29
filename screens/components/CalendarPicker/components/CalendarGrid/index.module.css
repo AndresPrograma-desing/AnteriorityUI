@@ -314,3 +314,209 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+/* --- VARIANTE COMPACTA (`variant="compact"` / `"compact-inline"`) --- */
+
+.calendarGridCompact {
+  font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif);
+}
+
+.compactHeaderWrapper {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  border-bottom: 1px solid var(--cp-border, #e2e8f0);
+}
+
+.compactHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 9px 10px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.compactHeaderActionRow {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 10px 8px;
+}
+
+.compactTitleTrigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cp-header-text, var(--cp-text, #0f172a));
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.compactTitleTrigger:hover {
+  background-color: var(--cp-header-hover-bg, var(--cp-hover-bg, #f1f5f9));
+}
+
+.compactTitleTrigger:focus-visible {
+  outline: 2px solid var(--cp-accent, #2563eb);
+  outline-offset: 1px;
+}
+
+.compactMonthName {
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--cp-header-text, var(--cp-text, #0f172a));
+  text-transform: capitalize;
+  font-variant-numeric: tabular-nums;
+}
+
+.compactCaret {
+  color: var(--cp-header-text, var(--cp-text, #334155));
+  opacity: 0.85;
+  flex-shrink: 0;
+  transition: transform 0.18s ease, color 0.18s ease;
+}
+
+.compactCaretOpen {
+  transform: rotate(180deg);
+  color: var(--cp-accent, #2563eb);
+  opacity: 1;
+}
+
+.compactRangeHint {
+  font-size: 0.7rem;
+  margin: 0;
+  padding: 5px 10px 0;
+}
+
+.compactWeekDaysGrid {
+  margin-bottom: 0;
+  padding: 6px 10px;
+  background-color: var(--cp-weekday-bg, #f8fafc);
+  border-radius: 0;
+  border-bottom: 1px solid var(--cp-border, #e2e8f0);
+  gap: 2px;
+}
+
+.compactWeekDayName {
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--cp-weekday-color, #64748b);
+  width: 30px;
+  height: 20px;
+}
+
+.compactDaysGrid {
+  padding: 8px 10px 10px;
+  row-gap: 4px;
+  column-gap: 2px;
+}
+
+.compactDayCell {
+  width: 30px;
+  height: 30px;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--cp-day-color, var(--cp-text, #0f172a));
+}
+
+.compactSkeletonCell,
+.compactHiddenDayCell {
+  width: 30px;
+  height: 30px;
+}
+
+.compactFooter {
+  margin-top: 0;
+  padding: 7px 10px;
+  border-top: 1px solid var(--cp-footer-border, var(--cp-border, #e2e8f0));
+  align-items: center;
+}
+
+/* Panel selector rápido de Mes / Año dentro de la variante compacta */
+.compactSelectorsPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  box-sizing: border-box;
+  animation: fadeIn 0.16s ease;
+}
+
+.compactYearBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px;
+}
+
+.compactYearToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cp-header-text, var(--cp-text, #0f172a));
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.compactYearToggle:hover {
+  background-color: var(--cp-hover-bg, #f1f5f9);
+}
+
+.compactOptionGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.compactOptionPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--cp-day-color, var(--cp-text, #0f172a));
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.compactOptionPill:hover:not(:disabled):not(.compactOptionPillActive) {
+  background-color: var(--cp-hover-bg, #f1f5f9);
+}
+
+.compactOptionPillActive {
+  background-color: var(--cp-selected, #2563eb);
+  color: var(--cp-selected-text, #ffffff);
+  font-weight: 600;
+}
+
+.compactOptionPillDisabled {
+  color: var(--cp-disabled-day-color, #cbd5e1);
+  opacity: 0.45;
+  cursor: not-allowed;
+}

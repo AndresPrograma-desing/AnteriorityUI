@@ -4,7 +4,7 @@ import MenuItem from '@mui/material/MenuItem';
 import { ChevronRight } from 'lucide-react';
 import Button from '../../../Button';
 import ScrollBar from '../../../ScrollBar/index';
-import { SchemaOptionsList } from './components/index';
+import { SchemaOptionsList, MenuLoadingState, MenuFeedbackState } from './components/index';
 import {
   ARROW_PLACEMENTS,
   DEFAULT_ANCHOR_ORIGIN,
@@ -14,7 +14,12 @@ import {
   DEFAULT_SCHEMA_BORDER_RADIUS,
   DEFAULT_BOX_SHADOW,
   DEFAULT_DANGER_COLOR,
+  DEFAULT_FEEDBACK_ICON_SIZE,
+  DEFAULT_LOADING_SIZE,
+  DEFAULT_LOADING_SKELETON_ROWS,
+  DEFAULT_LOADING_VARIANT,
   DEFAULT_MIN_WIDTH,
+  DEFAULT_RETRY_LABEL,
   DEFAULT_SCHEMA_MIN_WIDTH,
   DEFAULT_SCHEMA_MAX_WIDTH,
   DEFAULT_SCHEMA_MAX_HEIGHT,
@@ -65,6 +70,29 @@ export default function MenuPopover({
   scrollBarProps,
   schemaContainerStyle,
   schemaActionContext,
+  loading = false,
+  loadingVariant = DEFAULT_LOADING_VARIANT,
+  loadingSize = DEFAULT_LOADING_SIZE,
+  loadingText,
+  loadingColor,
+  loadingSkeletonRows = DEFAULT_LOADING_SKELETON_ROWS,
+  loadingProps,
+  skeletonProps,
+  error = false,
+  errorIcon,
+  errorIconSize = DEFAULT_FEEDBACK_ICON_SIZE,
+  errorIconColor,
+  errorText,
+  errorTextColor,
+  onRetry,
+  retryLabel = DEFAULT_RETRY_LABEL,
+  retryButtonProps,
+  empty = false,
+  emptyIcon,
+  emptyIconSize = DEFAULT_FEEDBACK_ICON_SIZE,
+  emptyIconColor,
+  emptyText,
+  emptyTextColor,
   disabled = false,
   trigger,
   triggerProps = {},
@@ -420,7 +448,39 @@ export default function MenuPopover({
       }}
     >
       {arrowStyle && <span aria-hidden="true" style={arrowStyle} />}
-      {children ? (
+      {loading ? (
+        <MenuLoadingState
+          variant={loadingVariant}
+          size={loadingSize}
+          text={loadingText}
+          color={loadingColor ?? accentColor}
+          textColor={textColor}
+          skeletonRows={loadingSkeletonRows}
+          loadingProps={loadingProps}
+          skeletonProps={skeletonProps}
+        />
+      ) : error ? (
+        <MenuFeedbackState
+          mode="error"
+          icon={errorIcon}
+          iconSize={errorIconSize}
+          iconColor={errorIconColor ?? dangerColor}
+          text={errorText ?? (typeof error === 'string' || React.isValidElement(error) ? error : undefined)}
+          textColor={errorTextColor ?? textColor}
+          onRetry={onRetry}
+          retryLabel={retryLabel}
+          retryButtonProps={retryButtonProps}
+        />
+      ) : empty ? (
+        <MenuFeedbackState
+          mode="empty"
+          icon={emptyIcon}
+          iconSize={emptyIconSize}
+          iconColor={emptyIconColor}
+          text={emptyText}
+          textColor={emptyTextColor}
+        />
+      ) : children ? (
         typeof children === 'function' ? children({ handleClose, selectedValues: activeSelection, activeCount }) : children
       ) : hasSchemaOptions ? (
         <SchemaOptionsList

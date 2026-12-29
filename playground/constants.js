@@ -37,6 +37,7 @@ export const STORIES_FRAME_TEXT = {
 export const DEMO_GROUPS = {
   intro: 'Inicio',
   mediaViewer: 'MediaViewer',
+  data: 'Tablas y Pickers',
   layout: 'Layout',
   upload: 'Carga',
   workflow: 'Workflow',
@@ -48,12 +49,19 @@ export const DEMO_LABELS = {
   mediaJson: 'Planilla desde JSON',
   mediaUpload: 'Cargar archivo',
   mediaNew: 'Planilla nueva',
+  tableInbox: 'Table · Inbox',
+  calendarCompact: 'CalendarPicker · Compacto',
   tasksBoard: 'Tablero de tareas',
   footer: 'Footer',
   frame: 'Frame',
   dropzone: 'FileDropZone',
   containerWorkflow: 'Container: Stepper + JSON',
   drawPanelWorkflow: 'DrawPanel: Stepper + JSON',
+};
+
+export const STORY_SHOWCASE_TEXT = {
+  tableInboxDesc: 'Reutiliza las stories reales de Table (variant="inbox") con todas sus props, íconos y tooltips.',
+  calendarCompactDesc: 'Reutiliza las stories reales de CalendarPicker (variant="compact" y "compact-inline").',
 };
 
 // --- Vista "Ver JSON" (compartida) ---
@@ -201,6 +209,7 @@ export const TASK_BADGE_COLORS = {
 };
 
 export const TASKS_COLUMN_TITLES = {
+  selected: '',
   summary: 'Tarea',
   status: 'Estado',
   priority: 'Prioridad',
@@ -210,10 +219,13 @@ export const TASKS_COLUMN_TITLES = {
 
 export const TASKS_TEXT = {
   openCount: (open, total) => `${open} abiertas de ${total}`,
+  selectedCount: (count) => `${count} seleccionada${count === 1 ? '' : 's'}`,
+  markDoneAction: 'Marcar hechas',
+  clearSelectionAction: 'Quitar selección',
   hintTitle: 'Tareas del sprint',
-  hint: 'Cambiá el estado, la prioridad, el responsable o la fecha directo en la tabla. Hacé click en una fila para ver el detalle en el panel lateral.',
+  hint: 'Seleccioná filas con checkbox, filtrá desde cada columna, cambiá el estado con MenuPopover, editá prioridad/responsable con Selector underline y elegí la fecha en el calendario compacto. Hacé clic en una fila para ver el detalle.',
   jsonCalloutTitle: 'Así se arma esta tabla',
-  jsonCallout: 'Esta tabla no tiene las columnas escritas a mano: se genera a partir de un JSON. El schema define las columnas, el uiSchema define cómo se ven y se editan, y data trae las filas. Sirve para armar tablas dinámicas desde lo que devuelva un backend, sin tocar código.',
+  jsonCallout: 'Esta tabla no tiene las columnas escritas a mano: se genera a partir de un JSON. El schema define las columnas, el uiSchema define cómo se ven y se editan (checkbox, popover-select, Selector underline, datepicker compacto y filtros), y data trae las filas.',
   schemaBlock: {
     title: 'schema',
     description: 'JSON Schema: describe la forma de cada tarea. De acá la tabla saca las columnas, sus títulos, las opciones de los selects (enum) y el tipo de dato (por ejemplo, format "date" = fecha).',

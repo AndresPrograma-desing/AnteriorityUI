@@ -1,0 +1,140 @@
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  background-color: var(--inbox-header-bg, var(--inbox-surface, #ffffff));
+  border-bottom: 1px solid var(--inbox-border, #e2e8f0);
+  flex-wrap: wrap;
+}
+
+.toolbarLeft {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.toolbarRight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.selectSplit {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 2px 0 6px;
+  gap: 1px;
+  border: 1px solid var(--inbox-btn-border, #cbd5e1);
+  border-radius: 8px;
+  background-color: var(--inbox-btn-bg, #ffffff);
+  box-sizing: border-box;
+}
+
+.selectChevronBtn {
+  width: 22px !important;
+  min-width: 22px !important;
+  height: 26px !important;
+  padding: 0 !important;
+  border-radius: 5px !important;
+  color: var(--inbox-muted, #64748b) !important;
+}
+
+.toolbarActionBtn {
+  height: 32px !important;
+  padding: 0 11px !important;
+  border-radius: 8px !important;
+  font-size: 0.8125rem !important;
+  font-weight: 500 !important;
+  text-transform: none !important;
+  background-color: var(--inbox-btn-bg, #ffffff) !important;
+  border-color: var(--inbox-btn-border, #cbd5e1) !important;
+  color: var(--inbox-btn-text, #1e293b) !important;
+  box-shadow: none !important;
+}
+
+.toolbarActionBtn:hover:not(:disabled) {
+  background-color: var(--inbox-hover, #f1f5f9) !important;
+  border-color: var(--inbox-btn-border, #cbd5e1) !important;
+}
+
+.toolbarActionDanger {
+  color: var(--inbox-danger, #dc2626) !important;
+}
+
+.overflowTriggerBtn {
+  width: 32px !important;
+  min-width: 32px !important;
+  height: 32px !important;
+  padding: 0 !important;
+  border-radius: 8px !important;
+  background-color: var(--inbox-btn-bg, #ffffff) !important;
+  border-color: var(--inbox-btn-border, #cbd5e1) !important;
+  color: var(--inbox-btn-text, #334155) !important;
+  box-shadow: none !important;
+}
+
+.overflowTriggerBtn:hover:not(:disabled) {
+  background-color: var(--inbox-hover, #f1f5f9) !important;
+}
+
+.overflowTriggerBtnOpen {
+  background-color: var(--inbox-accent-soft, #eff6ff) !important;
+  border-color: var(--inbox-accent-border, #bfdbfe) !important;
+  color: var(--inbox-accent, #2563eb) !important;
+}
+
+.paginationLabel {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--inbox-muted, #64748b);
+  font-variant-numeric: tabular-nums;
+}
+
+.paginationControls {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--inbox-btn-border, #cbd5e1);
+  border-radius: 8px;
+  overflow: hidden;
+  background-color: var(--inbox-btn-bg, #ffffff);
+}
+
+.paginationBtn {
+  width: 28px !important;
+  min-width: 28px !important;
+  height: 28px !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  border: none !important;
+  color: var(--inbox-btn-text, #334155) !important;
+}
+
+.paginationBtn + .paginationBtn {
+  border-left: 1px solid var(--inbox-border, #e2e8f0) !important;
+}
+
+.paginationBtn:hover:not(:disabled) {
+  background-color: var(--inbox-hover, #f1f5f9) !important;
+}
+
+.menuList {
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  gap: 2px;
+  box-sizing: border-box;
+}
+
+.menuDivider {
+  height: 1px;
+  width: 100%;
+  background-color: var(--inbox-border, #e2e8f0);
+  margin: 4px 0;
+}

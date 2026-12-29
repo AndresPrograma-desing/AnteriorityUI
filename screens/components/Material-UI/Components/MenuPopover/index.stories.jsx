@@ -1,6 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Settings } from 'lucide-react';
 import MenuPopover from './index';
+import Button from '../../../Button/index';
+import SegmentedControl from '../../../SegmentedControl/index';
+import Text from '../../../Text/index';
 import JsonSchemaPreview from '../../../../../.storybook/components/JsonSchemaPreview/index';
 
 export default {
@@ -103,6 +106,73 @@ export const SidePopoverWithArrow = {
         <div style={{ fontSize: 12, color: '#94a3b8' }}>
           Activos: {selected.join(', ') || 'ninguno'} {lastAction ? `· ${lastAction}` : ''}
         </div>
+      </div>
+    );
+  },
+};
+
+export const LoadingVariantes = {
+  render: () => {
+    const [variant, setVariant] = useState('default');
+    const [stateMode, setStateMode] = useState('loading');
+
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'flex-start', padding: 16 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+          <SegmentedControl
+            size="small"
+            value={stateMode}
+            onChange={setStateMode}
+            options={[
+              { value: 'loading', label: 'Cargando' },
+              { value: 'error', label: 'Error' },
+              { value: 'empty', label: 'Vacío' },
+              { value: 'ready', label: 'Listo' },
+            ]}
+          />
+          {stateMode === 'loading' && (
+            <SegmentedControl
+              size="small"
+              value={variant}
+              onChange={setVariant}
+              options={[
+                { value: 'default', label: 'Redondo (default)' },
+                { value: 'bars', label: 'Bars' },
+                { value: 'bounce', label: 'Bounce' },
+                { value: 'liquid-pulse', label: 'Liquid Pulse' },
+                { value: 'orbit-3d', label: 'Orbit 3D' },
+                { value: 'skeleton', label: 'Skeleton' },
+              ]}
+            />
+          )}
+        </div>
+
+        <MenuPopover
+          item={item}
+          loading={stateMode === 'loading'}
+          loadingVariant={variant}
+          error={stateMode === 'error'}
+          errorIcon="WifiOff"
+          errorIconColor="#dc2626"
+          errorText="No se pudieron cargar las opciones"
+          onRetry={() => setStateMode('loading')}
+          empty={stateMode === 'empty'}
+          emptyIcon="Inbox"
+          emptyIconColor="#64748b"
+          emptyText="No hay acciones disponibles"
+          accentColor="#2563eb"
+          borderRadius={10}
+          showArrow
+          trigger={({ handleClick }) => (
+            <Button variant="outline" size="small" icon={Settings} onClick={handleClick}>
+              Abrir popover ({stateMode})
+            </Button>
+          )}
+        />
+
+        <Text variant="caption">
+          Por defecto `loadingSize="medium"` y `loadingVariant="default"` (redondo, sin texto). Si falla la carga o no hay ítems, soporta `error` y `empty` con ícono, color, texto y `onRetry`.
+        </Text>
       </div>
     );
   },

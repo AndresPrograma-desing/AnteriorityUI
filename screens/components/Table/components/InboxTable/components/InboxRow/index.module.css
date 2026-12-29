@@ -1,0 +1,271 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--inbox-row-border, #e2e8f0);
+  box-sizing: border-box;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+  outline: none;
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+.row:focus-visible {
+  box-shadow: inset 2px 0 0 var(--inbox-accent, #2563eb);
+}
+
+.rowUnread {
+  background-color: var(--inbox-unread-bg, #ffffff);
+}
+
+.rowRead {
+  background-color: var(--inbox-read-bg, #f8fafc);
+}
+
+.row:hover {
+  background-color: var(--inbox-hover, #f1f5f9);
+}
+
+.rowSelected {
+  background-color: var(--inbox-selected, #eff6ff);
+}
+
+.rowSelected:hover {
+  background-color: color-mix(in srgb, var(--inbox-accent, #2563eb) 12%, var(--inbox-surface, #ffffff));
+}
+
+.rowContextActive {
+  outline: 1.5px dashed var(--inbox-accent, #2563eb);
+  outline-offset: -1.5px;
+  background-color: var(--inbox-accent-soft, #eff6ff);
+  position: relative;
+  z-index: 1;
+}
+
+.rowLeading {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.rowLeadingStar {
+  min-width: 56px;
+}
+
+.rowLeadingBoth {
+  min-width: 82px;
+}
+
+.rowLeadingOnlyCheck {
+  min-width: 26px;
+}
+
+.rowIconBtn {
+  width: 26px !important;
+  min-width: 26px !important;
+  height: 26px !important;
+  padding: 0 !important;
+  color: var(--inbox-muted, #94a3b8) !important;
+}
+
+.rowIconBtn:hover:not(:disabled) {
+  background-color: color-mix(in srgb, currentColor 10%, transparent) !important;
+}
+
+.starActive {
+  color: var(--inbox-star, #eab308) !important;
+}
+
+.importantActive {
+  color: var(--inbox-important, #64748b) !important;
+}
+
+.rowSender {
+  width: 176px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.senderUnread {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--inbox-text, #0f172a);
+}
+
+.senderRead {
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--inbox-text-secondary, #334155);
+}
+
+.threadCount {
+  flex-shrink: 0;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--inbox-muted, #64748b);
+  font-variant-numeric: tabular-nums;
+}
+
+.rowContent {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.tagsWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.subjectLine {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  overflow: hidden;
+}
+
+.subjectUnread {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--inbox-text, #0f172a);
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.subjectRead {
+  font-size: 0.84rem;
+  font-weight: 400;
+  color: var(--inbox-text-secondary, #334155);
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.subjectWithSnippet {
+  max-width: 65%;
+}
+
+.snippetSep {
+  flex-shrink: 0;
+  font-size: 0.82rem;
+  color: var(--inbox-muted, #94a3b8);
+}
+
+.snippet {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: var(--inbox-muted, #64748b);
+}
+
+.rowTimestamp {
+  width: 78px;
+  flex-shrink: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.rowTagsCol {
+  width: 168px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.rowAttachmentsCol {
+  width: 86px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rowActionsCol {
+  width: 64px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.mutedDash {
+  font-size: 0.78rem;
+  color: var(--inbox-muted, #94a3b8);
+}
+
+.timestampUnread {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--inbox-text, #0f172a);
+  font-variant-numeric: tabular-nums;
+}
+
+.timestampRead {
+  font-size: 0.76rem;
+  font-weight: 400;
+  color: var(--inbox-muted, #64748b);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+  .rowTagsCol,
+  .rowAttachmentsCol {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .row {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    padding: 10px 12px;
+  }
+
+  .rowLeadingStar,
+  .rowLeadingBoth,
+  .rowLeadingOnlyCheck {
+    min-width: auto;
+  }
+
+  .rowSender {
+    width: auto;
+    flex: 1;
+  }
+
+  .rowTimestamp {
+    width: auto;
+    padding-left: 6px;
+  }
+
+  .rowActionsCol {
+    width: auto;
+  }
+
+  .rowContent {
+    flex-basis: 100%;
+    padding-left: 30px;
+  }
+
+  .subjectWithSnippet {
+    max-width: 100%;
+  }
+}

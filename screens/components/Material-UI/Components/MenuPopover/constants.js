@@ -38,6 +38,15 @@ export const DEFAULT_VERTICAL_ARROW_OFFSET_PX = 10;
 export const DEFAULT_HORIZONTAL_OFFSET_PX = 6;
 export const DEFAULT_HORIZONTAL_ARROW_OFFSET_PX = 12;
 
+export const LOADING_SKELETON_VARIANT = 'skeleton';
+export const DEFAULT_LOADING_VARIANT = 'default';
+export const DEFAULT_LOADING_SIZE = 'medium';
+export const DEFAULT_LOADING_SKELETON_ROWS = 4;
+export const DEFAULT_FEEDBACK_ICON_SIZE = 22;
+export const DEFAULT_ERROR_TEXT = 'No se pudo cargar';
+export const DEFAULT_EMPTY_TEXT = 'Sin opciones disponibles';
+export const DEFAULT_RETRY_LABEL = 'Reintentar';
+
 export {
   SCHEMA_OPTION_SELECTION_MODES,
   SCHEMA_OPTION_LAYOUTS,

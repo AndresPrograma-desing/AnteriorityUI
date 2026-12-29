@@ -7,14 +7,20 @@ import ModalTooltip from '../ModalTooltip/ModalTooltip';
 
 export default function PermissionCheckboxItem({
   label,
-  checked,
+  checked = false,
+  indeterminate = false,
   onChange,
-  disabled,
+  disabled = false,
   required = false,
   requiredColor = 'red',
   checkedBgColor,
+  checkColor,
+  uncheckedColor,
   labelColor,
   checkedLabelColor,
+  size = 'medium',
+  ariaLabel,
+  stopPropagation = false,
   iconOnly = false,
   className = '',
   style: styleProp,
@@ -34,16 +40,39 @@ export default function PermissionCheckboxItem({
     .filter(Boolean)
     .join(' ');
 
-  const checkboxClasses = checked ? styles.animatedCheck : '';
+  const checkboxClasses = checked || indeterminate ? styles.animatedCheck : '';
+
+  const checkboxSx = {
+    ...(iconOnly ? { p: 0 } : {}),
+    ...(uncheckedColor ? { color: uncheckedColor } : {}),
+    ...(checkColor
+      ? {
+          '&.Mui-checked': { color: checkColor },
+          '&.MuiCheckbox-indeterminate': { color: checkColor },
+        }
+      : {}),
+  };
+
+  const handleClick = (event) => {
+    if (stopPropagation) {
+      event.stopPropagation();
+    }
+    if (!disabled && typeof onChange === 'function') {
+      onChange(event);
+    }
+  };
 
   const checkboxElement = (
     <Checkbox
-      checked={checked}
+      checked={Boolean(checked)}
+      indeterminate={Boolean(indeterminate)}
       disabled={disabled}
+      size={size}
       disableRipple
       tabIndex={-1}
       className={checkboxClasses}
-      sx={iconOnly ? { p: 0 } : undefined}
+      inputProps={ariaLabel ? { 'aria-label': ariaLabel } : undefined}
+      sx={Object.keys(checkboxSx).length > 0 ? checkboxSx : undefined}
     />
   );
 
@@ -51,7 +80,7 @@ export default function PermissionCheckboxItem({
     <ButtonBase
       component="div"
       className={containerClasses}
-      onClick={!disabled ? onChange : undefined}
+      onClick={handleClick}
       disabled={disabled}
       focusRipple={!iconOnly}
       style={{ ...style, ...styleProp }}

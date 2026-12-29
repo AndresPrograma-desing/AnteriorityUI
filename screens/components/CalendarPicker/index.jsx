@@ -6,6 +6,10 @@ import styles from './index.module.css';
 import TextField from '../Material-UI/Components/TextField/index';
 import { UNDERLINE_VARIANT, underlineSx } from '../../../common/utils/underlineSx';
 import {
+  CALENDAR_VARIANTS,
+  COMPACT_POPOVER_WIDTH,
+  DEFAULT_CALENDAR_VARIANT,
+  DEFAULT_COMPACT_SHOW_FOOTER,
   DEFAULT_NAV_MODE,
   DEFAULT_INPUT_VARIANT,
   DEFAULT_SELECTED_VARIANT,
@@ -28,9 +32,14 @@ import {
   canNavigateNextYear,
   stepCalendarDate,
   resolveMonths,
+  resolveMonthsShort,
   resolveWeekdays,
   resolveWeekdaysAbbr,
   resolveLabels,
+  isCompactCalendarVariant,
+  isInlineCalendarVariant,
+  resolveCalendarThemeColors,
+  extractCalendarUiConfig,
   getDaysForMonth,
   computeCalendarPopoverPosition,
 } from './utils';
@@ -71,16 +80,20 @@ const CalendarPicker = ({
   requiredColor,
   disabled = false,
   readOnly = false,
-  range = false,
+  range,
   minDate,
   maxDate,
   months,
+  monthsShort,
   weekdays,
   weekdaysAbbr,
   weekStartsOn = DEFAULT_WEEK_STARTS_ON,
   labels,
   moonPhaseLabels,
   dateFormat = DEFAULT_DATE_FORMAT,
+  theme,
+  uiConfig,
+  config,
   inputVariant = DEFAULT_INPUT_VARIANT,
   lineColor,
   lineFocusColor,
@@ -142,8 +155,8 @@ const CalendarPicker = ({
   selectorsPopperZIndex,
   popoverZIndex = DEFAULT_POPOVER_Z_INDEX,
   usePortal = true,
-  variant = 'popover',
-  showFooter = DEFAULT_SHOW_FOOTER,
+  variant,
+  showFooter,
   open,
   defaultOpen = false,
   onOpenChange,
@@ -228,17 +241,73 @@ const CalendarPicker = ({
   className = '',
   style
 }) => {
-  const isInline = variant === 'inline';
+  const uiCfg = useMemo(
+    () => extractCalendarUiConfig(uiConfig ?? config, daysSchema),
+    [uiConfig, config, daysSchema]
+  );
+
+  const resolvedVariant = variant ?? uiCfg.variant ?? DEFAULT_CALENDAR_VARIANT;
+  const isCompact = isCompactCalendarVariant(resolvedVariant);
+  const isCompactInline = resolvedVariant === CALENDAR_VARIANTS.COMPACT_INLINE;
+  const isAgendaInline = resolvedVariant === CALENDAR_VARIANTS.INLINE;
+  const isInline = isInlineCalendarVariant(resolvedVariant);
+
+  const resolvedTheme = theme ?? uiCfg.theme;
+  const resolvedRange = range ?? uiCfg.range ?? false;
+  const resolvedShowFooter =
+    showFooter ?? uiCfg.showFooter ?? (isCompact ? DEFAULT_COMPACT_SHOW_FOOTER : DEFAULT_SHOW_FOOTER);
+  const resolvedLabel = label ?? uiCfg.label;
+
+  const themeColors = useMemo(
+    () => resolveCalendarThemeColors({ theme: resolvedTheme, isCompact }),
+    [resolvedTheme, isCompact]
+  );
+
+  const pickColor = (propVal, key) => propVal ?? uiCfg.colors?.[key] ?? themeColors[key];
+
+  const resolvedBgColor = pickColor(bgColor, 'bgColor');
+  const resolvedBorderColor = pickColor(borderColor, 'borderColor');
+  const resolvedTextColor = pickColor(textColor, 'textColor');
+  const resolvedHeaderTextColor = pickColor(headerTextColor, 'headerTextColor');
+  const resolvedMutedColor = pickColor(mutedColor, 'mutedColor');
+  const resolvedMutedBgColor = pickColor(mutedBgColor, 'mutedBgColor');
+  const resolvedHoverColor = pickColor(hoverColor, 'hoverColor');
+  const resolvedSelectedColor = pickColor(selectedColor, 'selectedColor');
+  const resolvedSelectedTextColor = pickColor(selectedTextColor, 'selectedTextColor');
+  const resolvedRangeBgColor = pickColor(rangeBgColor, 'rangeBgColor');
+  const resolvedRangeTextColor = pickColor(rangeTextColor, 'rangeTextColor');
+  const resolvedAccentColor = pickColor(accentColor, 'accentColor');
+  const resolvedTodayColor = pickColor(todayColor, 'todayColor');
+  const resolvedTodayBgColor = pickColor(todayBgColor, 'todayBgColor');
+  const resolvedWeekdayColor = pickColor(weekdayColor, 'weekdayColor');
+  const resolvedWeekdayBgColor = pickColor(weekdayBgColor, 'weekdayBgColor');
+  const resolvedDayTextColor = pickColor(dayTextColor, 'dayTextColor');
+  const resolvedDayHoverTextColor = pickColor(dayHoverTextColor, 'dayHoverTextColor');
+  const resolvedOtherMonthColor = pickColor(otherMonthColor, 'otherMonthColor');
+  const resolvedDisabledDayColor = pickColor(disabledDayColor, 'disabledDayColor');
+  const resolvedFooterBorderColor = pickColor(footerBorderColor, 'footerBorderColor');
+  const resolvedNavButtonColor = pickColor(navButtonColor, 'navButtonColor');
+  const resolvedNavButtonBgColor = pickColor(navButtonBgColor, 'navButtonBgColor');
+  const resolvedNavButtonHoverBgColor = pickColor(navButtonHoverBgColor, 'navButtonHoverBgColor');
+  const resolvedClearButtonColor = pickColor(clearButtonColor, 'clearButtonColor');
+  const resolvedTodayButtonColor = pickColor(todayButtonColor, 'todayButtonColor');
+  const resolvedConfirmButtonColor = pickColor(confirmButtonColor, 'confirmButtonColor');
+  const resolvedConfirmButtonTextColor = pickColor(confirmButtonTextColor, 'confirmButtonTextColor');
+  const resolvedIconColor = pickColor(iconColor, 'iconColor');
+  const resolvedInputBgColor = pickColor(inputBgColor, 'inputBgColor');
+  const resolvedInputTextColor = pickColor(inputTextColor, 'inputTextColor');
+  const resolvedInputBorderColor = pickColor(inputBorderColor, 'inputBorderColor');
+  const resolvedInputLabelColor = pickColor(inputLabelColor, 'inputLabelColor');
 
   const parsedMinDate = parseBoundDate(minDate);
   const parsedMaxDate = parseBoundDate(maxDate);
   const minTime = parsedMinDate ? parsedMinDate.getTime() : null;
   const maxTime = parsedMaxDate ? parsedMaxDate.getTime() : null;
 
-  const rangeValue = range && value && typeof value === 'object' ? value : { start: '', end: '' };
-  const rangeStart = range ? parseValueToDate(rangeValue.start) : null;
-  const rangeEnd = range ? parseValueToDate(rangeValue.end) : null;
-  const selectedDate = !range ? parseValueToDate(value) : null;
+  const rangeValue = resolvedRange && value && typeof value === 'object' ? value : { start: '', end: '' };
+  const rangeStart = resolvedRange ? parseValueToDate(rangeValue.start) : null;
+  const rangeEnd = resolvedRange ? parseValueToDate(rangeValue.end) : null;
+  const selectedDate = !resolvedRange ? parseValueToDate(value) : null;
 
   const monthCacheRef = useRef(new Map());
   const loadRequestIdRef = useRef(0);
@@ -257,7 +326,7 @@ const CalendarPicker = ({
   );
 
   const resolveAnchorDate = () => {
-    const picked = range ? (rangeStart || rangeEnd) : selectedDate;
+    const picked = resolvedRange ? (rangeStart || rangeEnd) : selectedDate;
     return snapDateToAvailableMonth(
       picked || new Date(),
       parsedMinDate,
@@ -268,6 +337,7 @@ const CalendarPicker = ({
 
   const [currentDate, setCurrentDate] = useState(resolveAnchorDate);
   const [navMode, setNavMode] = useState(DEFAULT_NAV_MODE);
+  const effectiveNavMode = isCompact ? NAV_MODES.MONTH : navMode;
 
   const normalizedTopOptions = useMemo(
     () => normalizeTopOptionsSchema(topOptions, {
@@ -361,8 +431,8 @@ const CalendarPicker = ({
     const anchorRect = wrapperRef.current.getBoundingClientRect();
     const vw = document.documentElement.clientWidth || window.innerWidth;
     const vh = document.documentElement.clientHeight || window.innerHeight;
-    const popoverWidth = popoverRef.current.offsetWidth || 320;
-    const popoverHeight = popoverRef.current.offsetHeight || 360;
+    const popoverWidth = popoverRef.current.offsetWidth || (isCompact ? COMPACT_POPOVER_WIDTH : 320);
+    const popoverHeight = popoverRef.current.offsetHeight || (isCompact ? 290 : 360);
 
     const next = computeCalendarPopoverPosition(
       anchorRect,
@@ -407,11 +477,12 @@ const CalendarPicker = ({
     };
   }, [
     isInline,
+    isCompact,
     isOpen,
     usePortal,
     showSelectors,
-    showFooter,
-    range,
+    resolvedShowFooter,
+    resolvedRange,
     hasTopOptions,
     normalizedTopOptions?.options.length,
     repositionPopover,
@@ -483,10 +554,13 @@ const CalendarPicker = ({
     wasOpenRef.current = isOpen;
   }, [isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const resolvedMonths = resolveMonths(months);
-  const resolvedWeekdays = resolveWeekdays(weekdays);
-  const resolvedWeekdaysAbbr = resolveWeekdaysAbbr(weekdaysAbbr, weekdays);
-  const resolvedLabels = resolveLabels(labels);
+  const resolvedMonths = resolveMonths(months ?? uiCfg.months);
+  const resolvedMonthsShort = resolveMonthsShort(monthsShort ?? uiCfg.monthsShort, months ?? uiCfg.months);
+  const resolvedWeekdays = resolveWeekdays(weekdays ?? uiCfg.weekdays);
+  const resolvedWeekdaysAbbr = resolveWeekdaysAbbr(weekdaysAbbr, weekdays ?? uiCfg.weekdays);
+  const resolvedLabels = resolveLabels(
+    uiCfg.labels ? { ...uiCfg.labels, ...(labels || {}) } : labels
+  );
 
   const safeDate = currentDate instanceof Date && !isNaN(currentDate.getTime())
     ? currentDate
@@ -633,13 +707,13 @@ const CalendarPicker = ({
   };
 
   const canStepPrev = availability.hasRestriction
-    ? Boolean(findAdjacentAvailableDate(safeDate, navMode, -1, parsedMinDate, parsedMaxDate, availability))
-    : navMode === NAV_MODES.YEAR
+    ? Boolean(findAdjacentAvailableDate(safeDate, effectiveNavMode, -1, parsedMinDate, parsedMaxDate, availability))
+    : effectiveNavMode === NAV_MODES.YEAR
       ? canNavigatePrevYear(safeDate, parsedMinDate)
       : canNavigatePrevMonth(safeDate, parsedMinDate);
   const canStepNext = availability.hasRestriction
-    ? Boolean(findAdjacentAvailableDate(safeDate, navMode, 1, parsedMinDate, parsedMaxDate, availability))
-    : navMode === NAV_MODES.YEAR
+    ? Boolean(findAdjacentAvailableDate(safeDate, effectiveNavMode, 1, parsedMinDate, parsedMaxDate, availability))
+    : effectiveNavMode === NAV_MODES.YEAR
       ? canNavigateNextYear(safeDate, parsedMaxDate)
       : canNavigateNextMonth(safeDate, parsedMaxDate);
   const isTodayDisabled = isDayBlockedByAllRules(new Date());
@@ -647,17 +721,17 @@ const CalendarPicker = ({
   const handleStepNext = () => {
     setCurrentDate((prev) => {
       if (availability.hasRestriction) {
-        return findAdjacentAvailableDate(prev, navMode, 1, parsedMinDate, parsedMaxDate, availability) || prev;
+        return findAdjacentAvailableDate(prev, effectiveNavMode, 1, parsedMinDate, parsedMaxDate, availability) || prev;
       }
-      return stepCalendarDate(prev, navMode, 1, parsedMinDate, parsedMaxDate);
+      return stepCalendarDate(prev, effectiveNavMode, 1, parsedMinDate, parsedMaxDate);
     });
   };
   const handleStepPrev = () => {
     setCurrentDate((prev) => {
       if (availability.hasRestriction) {
-        return findAdjacentAvailableDate(prev, navMode, -1, parsedMinDate, parsedMaxDate, availability) || prev;
+        return findAdjacentAvailableDate(prev, effectiveNavMode, -1, parsedMinDate, parsedMaxDate, availability) || prev;
       }
-      return stepCalendarDate(prev, navMode, -1, parsedMinDate, parsedMaxDate);
+      return stepCalendarDate(prev, effectiveNavMode, -1, parsedMinDate, parsedMaxDate);
     });
   };
 
@@ -667,7 +741,7 @@ const CalendarPicker = ({
       target: {
         name,
         value: nextValue,
-        type: range ? 'date-range' : 'date',
+        type: resolvedRange ? 'date-range' : 'date',
       },
     });
   };
@@ -686,7 +760,7 @@ const CalendarPicker = ({
     if (dayConfig) {
       onDaySchemaClick?.(day, dayConfig, { dateKey: iso, action: dayConfig.action, meta: dayConfig.meta });
     }
-    if (!range) {
+    if (!resolvedRange) {
       setInputText(format(day, dateFormat));
       emitChange(iso);
       if (!isInline) setIsOpen(false);
@@ -718,13 +792,13 @@ const CalendarPicker = ({
   // no se confirma acá — queda el onClick de siempre, que arranca/confirma de a
   // un día por vez y permite cambiar de mes en el medio sin perder el progreso.
   const handleDayMouseDown = (day) => {
-    if (!range || isDayBlockedByAllRules(day)) return;
+    if (!resolvedRange || isDayBlockedByAllRules(day)) return;
     dragStateRef.current = { didDrag: false, hoveredDay: day };
     setDragStartDay(day);
   };
 
   const handleDayMouseEnter = (day) => {
-    if (!range || isDayBlockedByAllRules(day)) return;
+    if (!resolvedRange || isDayBlockedByAllRules(day)) return;
     setHoveredDay(day);
     dragStateRef.current.hoveredDay = day;
     if (dragStartDay && !isSameDay(day, dragStartDay)) {
@@ -736,7 +810,7 @@ const CalendarPicker = ({
   // dragStartDay) y lee hoveredDay/didDrag desde una ref actualizada en cada
   // mouseenter, en vez de depender de ese estado y re-suscribirse en cada hover.
   useEffect(() => {
-    if (!range || !dragStartDay) return undefined;
+    if (!resolvedRange || !dragStartDay) return undefined;
     const handleMouseUp = () => {
       const { didDrag: dragged, hoveredDay: endDay } = dragStateRef.current;
       if (dragged && endDay) {
@@ -753,7 +827,7 @@ const CalendarPicker = ({
     window.addEventListener('mouseup', handleMouseUp);
     return () => window.removeEventListener('mouseup', handleMouseUp);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [range, dragStartDay, isInline]);
+  }, [resolvedRange, dragStartDay, isInline]);
 
   const handleSetToday = () => {
     const today = new Date();
@@ -767,7 +841,7 @@ const CalendarPicker = ({
   const handleClear = () => {
     isEditingInputRef.current = false;
     setInputText('');
-    emitChange(range ? { start: '', end: '' } : '');
+    emitChange(resolvedRange ? { start: '', end: '' } : '');
     if (!isInline) setIsOpen(false);
   };
 
@@ -775,7 +849,7 @@ const CalendarPicker = ({
     isEditingInputRef.current = false;
     if (nextPreset === '' || nextPreset === null) {
       setInputText('');
-      emitChange(range ? { start: '', end: '' } : '');
+      emitChange(resolvedRange ? { start: '', end: '' } : '');
       return;
     }
 
@@ -784,7 +858,7 @@ const CalendarPicker = ({
       if (isDayDisabled(today, parsedMinDate, parsedMaxDate)) return;
       setCurrentDate(today);
       const iso = toIsoDate(today);
-      if (range) {
+      if (resolvedRange) {
         setInputText(`${format(today, dateFormat)} – ${format(today, dateFormat)}`);
         emitChange({ start: iso, end: iso });
       } else {
@@ -794,7 +868,7 @@ const CalendarPicker = ({
       return;
     }
 
-    if (range && nextPreset && typeof nextPreset === 'object' && !(nextPreset instanceof Date)) {
+    if (resolvedRange && nextPreset && typeof nextPreset === 'object' && !(nextPreset instanceof Date)) {
       const parsedStart = parseValueToDate(nextPreset.start);
       const parsedEnd = parseValueToDate(nextPreset.end);
       if (parsedStart && isDayDisabled(parsedStart, parsedMinDate, parsedMaxDate)) return;
@@ -819,7 +893,7 @@ const CalendarPicker = ({
     if (!parsed || isDayDisabled(parsed, parsedMinDate, parsedMaxDate)) return;
     setCurrentDate(parsed);
     const iso = toIsoDate(parsed);
-    if (range) {
+    if (resolvedRange) {
       setInputText(format(parsed, dateFormat));
       emitChange({ start: iso, end: '' });
     } else {
@@ -960,9 +1034,11 @@ const CalendarPicker = ({
     }
   };
 
-  const { monthStart, days } = getDaysForMonth(safeDate, weekStartsOn);
+  const { monthStart, days } = getDaysForMonth(safeDate, weekStartsOn, {
+    trimTrailingWeek: isCompact,
+  });
 
-  const displayText = range
+  const displayText = resolvedRange
     ? [rangeStart && format(rangeStart, dateFormat), rangeEnd && format(rangeEnd, dateFormat)].filter(Boolean).join(' – ')
     : (selectedDate ? format(selectedDate, dateFormat) : '');
 
@@ -978,12 +1054,12 @@ const CalendarPicker = ({
   const commitManualInput = (rawText, shouldNormalize = false) => {
     const trimmed = rawText.trim();
     if (!trimmed) {
-      emitChange(range ? { start: '', end: '' } : '');
+      emitChange(resolvedRange ? { start: '', end: '' } : '');
       if (shouldNormalize) setInputText('');
       return true;
     }
 
-    if (range) {
+    if (resolvedRange) {
       const parsedRange = parseManualRangeInput(trimmed, dateFormat);
       if (
         parsedRange &&
@@ -1056,30 +1132,31 @@ const CalendarPicker = ({
     }
   };
 
-  const rangeHint = range && rangeStart && !rangeEnd ? resolvedLabels.rangeEnd : resolvedLabels.rangeStart;
+  const rangeHint = resolvedRange && rangeStart && !rangeEnd ? resolvedLabels.rangeEnd : resolvedLabels.rangeStart;
 
   const colorVars = {
-    ...(bgColor ? { '--cp-bg': bgColor } : {}),
-    ...(borderColor ? { '--cp-border': borderColor } : {}),
-    ...(textColor ? { '--cp-text': textColor } : {}),
-    ...(headerTextColor ? { '--cp-header-text': headerTextColor } : {}),
-    ...(mutedColor ? { '--cp-muted': mutedColor } : {}),
-    ...(mutedBgColor ? { '--cp-muted-bg': mutedBgColor } : {}),
-    ...(hoverColor ? { '--cp-hover-bg': hoverColor } : {}),
-    ...(selectedColor ? { '--cp-selected': selectedColor } : {}),
-    ...(selectedTextColor ? { '--cp-selected-text': selectedTextColor } : {}),
-    ...(rangeBgColor ? { '--cp-range-bg': rangeBgColor } : {}),
-    ...(rangeTextColor ? { '--cp-range-text': rangeTextColor } : {}),
-    ...(accentColor ? { '--cp-accent': accentColor } : {}),
-    ...(todayColor ? { '--cp-today-color': todayColor } : {}),
-    ...(todayBgColor ? { '--cp-today-bg': todayBgColor } : {}),
-    ...(weekdayColor ? { '--cp-weekday-color': weekdayColor } : {}),
-    ...(weekdayBgColor ? { '--cp-weekday-bg': weekdayBgColor } : {}),
-    ...(dayTextColor ? { '--cp-day-color': dayTextColor } : {}),
-    ...(dayHoverTextColor ? { '--cp-day-hover-color': dayHoverTextColor } : {}),
-    ...(otherMonthColor ? { '--cp-other-month-color': otherMonthColor } : {}),
-    ...(disabledDayColor ? { '--cp-disabled-day-color': disabledDayColor } : {}),
-    ...(footerBorderColor ? { '--cp-footer-border': footerBorderColor } : {}),
+    ...(resolvedBgColor ? { '--cp-bg': resolvedBgColor } : {}),
+    ...(resolvedBorderColor ? { '--cp-border': resolvedBorderColor } : {}),
+    ...(resolvedTextColor ? { '--cp-text': resolvedTextColor } : {}),
+    ...(resolvedHeaderTextColor ? { '--cp-header-text': resolvedHeaderTextColor } : {}),
+    ...(resolvedMutedColor ? { '--cp-muted': resolvedMutedColor } : {}),
+    ...(resolvedMutedBgColor ? { '--cp-muted-bg': resolvedMutedBgColor } : {}),
+    ...(resolvedHoverColor ? { '--cp-hover-bg': resolvedHoverColor } : {}),
+    ...(resolvedSelectedColor ? { '--cp-selected': resolvedSelectedColor } : {}),
+    ...(resolvedSelectedTextColor ? { '--cp-selected-text': resolvedSelectedTextColor } : {}),
+    ...(resolvedRangeBgColor ? { '--cp-range-bg': resolvedRangeBgColor } : {}),
+    ...(resolvedRangeTextColor ? { '--cp-range-text': resolvedRangeTextColor } : {}),
+    ...(resolvedAccentColor ? { '--cp-accent': resolvedAccentColor } : {}),
+    ...(resolvedTodayColor ? { '--cp-today-color': resolvedTodayColor } : {}),
+    ...(resolvedTodayBgColor ? { '--cp-today-bg': resolvedTodayBgColor } : {}),
+    ...(resolvedWeekdayColor ? { '--cp-weekday-color': resolvedWeekdayColor } : {}),
+    ...(resolvedWeekdayBgColor ? { '--cp-weekday-bg': resolvedWeekdayBgColor } : {}),
+    ...(resolvedDayTextColor ? { '--cp-day-color': resolvedDayTextColor } : {}),
+    ...(resolvedDayHoverTextColor ? { '--cp-day-hover-color': resolvedDayHoverTextColor } : {}),
+    ...(resolvedOtherMonthColor ? { '--cp-other-month-color': resolvedOtherMonthColor } : {}),
+    ...(resolvedDisabledDayColor ? { '--cp-disabled-day-color': resolvedDisabledDayColor } : {}),
+    ...(resolvedFooterBorderColor ? { '--cp-footer-border': resolvedFooterBorderColor } : {}),
+    ...(themeColors.shadow ? { '--cp-shadow': themeColors.shadow } : {}),
     ...(holidayBorderColor ? { '--cp-holiday-border': holidayBorderColor } : {}),
     ...(moonPhaseColor ? { '--cp-moon-dot': moonPhaseColor } : {}),
     ...(topOptionsTitleColor ? { '--cp-top-opt-title': topOptionsTitleColor } : {}),
@@ -1121,14 +1198,14 @@ const CalendarPicker = ({
       popoverWidth={topOptionsPopoverWidth}
       popoverMaxHeight={topOptionsPopoverMaxHeight}
       popoverZIndex={popoverZIndex}
-      bgColor={bgColor}
-      textColor={textColor}
-      borderColor={borderColor}
-      mutedColor={mutedColor}
-      mutedBgColor={mutedBgColor}
-      hoverColor={hoverColor}
-      accentColor={accentColor}
-      selectedColor={selectedColor}
+      bgColor={resolvedBgColor}
+      textColor={resolvedTextColor}
+      borderColor={resolvedBorderColor}
+      mutedColor={resolvedMutedColor}
+      mutedBgColor={resolvedMutedBgColor}
+      hoverColor={resolvedHoverColor}
+      accentColor={resolvedAccentColor}
+      selectedColor={resolvedSelectedColor}
       topOptionsTitleColor={topOptionsTitleColor}
       topOptionsBgColor={topOptionsBgColor}
       topOptionsDividerColor={topOptionsDividerColor}
@@ -1165,16 +1242,16 @@ const CalendarPicker = ({
 
   const isUnderlineInput = inputVariant === UNDERLINE_VARIANT;
   const inputColorSx = {
-    ...(inputBgColor ? { '& .MuiInputBase-root': { backgroundColor: inputBgColor } } : {}),
-    ...(inputTextColor ? { '& .MuiInputBase-input': { color: inputTextColor } } : {}),
-    ...(inputLabelColor ? {
-      '& .MuiInputLabel-root': { color: inputLabelColor },
-      '& .MuiInputLabel-root.Mui-focused': { color: accentColor || inputLabelColor },
+    ...(resolvedInputBgColor ? { '& .MuiInputBase-root': { backgroundColor: resolvedInputBgColor } } : {}),
+    ...(resolvedInputTextColor ? { '& .MuiInputBase-input': { color: resolvedInputTextColor } } : {}),
+    ...(resolvedInputLabelColor ? {
+      '& .MuiInputLabel-root': { color: resolvedInputLabelColor },
+      '& .MuiInputLabel-root.Mui-focused': { color: resolvedAccentColor || resolvedInputLabelColor },
     } : {}),
-    ...(inputBorderColor && !isUnderlineInput ? {
-      '& .MuiOutlinedInput-notchedOutline': { borderColor: inputBorderColor },
-      '& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline': { borderColor: inputBorderColor },
-      '& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: accentColor || inputBorderColor },
+    ...(resolvedInputBorderColor && !isUnderlineInput ? {
+      '& .MuiOutlinedInput-notchedOutline': { borderColor: resolvedInputBorderColor },
+      '& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline': { borderColor: resolvedInputBorderColor },
+      '& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: resolvedAccentColor || resolvedInputBorderColor },
     } : {}),
     ...(isUnderlineInput ? underlineSx(lineColor, lineFocusColor) : {}),
   };
@@ -1183,7 +1260,7 @@ const CalendarPicker = ({
       ? { ...inputColorSx, ...(inputSx || {}), ...(textFieldProps?.sx || {}) }
       : undefined;
 
-  if (isInline) {
+  if (isAgendaInline) {
     return (
       <div className={`${styles.inlineWrapper} ${className}`.trim()} style={{ ...colorVars, ...style }}>
         {isTopOptionsInlineMode ? topOptionsNode : null}
@@ -1206,7 +1283,7 @@ const CalendarPicker = ({
           todayLabel={resolvedLabels.today}
           minDate={parsedMinDate}
           maxDate={parsedMaxDate}
-          range={range}
+          range={resolvedRange}
           selectedDate={selectedDate}
           rangeStart={rangeStart}
           rangeEnd={rangeEnd}
@@ -1227,18 +1304,18 @@ const CalendarPicker = ({
           showMoonPhases={showMoonPhases}
           moonPhaseColor={moonPhaseColor}
           moonPhaseLabels={moonPhaseLabels}
-          bgColor={bgColor}
-          textColor={textColor}
-          mutedColor={mutedColor}
-          mutedBgColor={mutedBgColor}
-          borderColor={borderColor}
-          hoverColor={hoverColor}
-          accentColor={accentColor}
-          navButtonColor={navButtonColor}
-          navButtonBgColor={navButtonBgColor}
-          navButtonHoverBgColor={navButtonHoverBgColor}
+          bgColor={resolvedBgColor}
+          textColor={resolvedTextColor}
+          mutedColor={resolvedMutedColor}
+          mutedBgColor={resolvedMutedBgColor}
+          borderColor={resolvedBorderColor}
+          hoverColor={resolvedHoverColor}
+          accentColor={resolvedAccentColor}
+          navButtonColor={resolvedNavButtonColor}
+          navButtonBgColor={resolvedNavButtonBgColor}
+          navButtonHoverBgColor={resolvedNavButtonHoverBgColor}
           navButtonProps={navButtonProps}
-          todayButtonColor={todayButtonColor}
+          todayButtonColor={resolvedTodayButtonColor}
           todayButtonProps={todayButtonProps}
           segmentedBgColor={segmentedBgColor}
           segmentedBorderColor={segmentedBorderColor}
@@ -1261,13 +1338,15 @@ const CalendarPicker = ({
 
   const grid = (
     <CalendarGrid
+      compact={isCompact}
       currentDate={safeDate}
       monthStart={monthStart}
       days={days}
       months={resolvedMonths}
+      monthsShort={resolvedMonthsShort}
       weekdays={resolvedWeekdays}
       labels={resolvedLabels}
-      navMode={navMode}
+      navMode={effectiveNavMode}
       onNavModeChange={setNavMode}
       showSelectors={showSelectors}
       onToggleSelectors={() => setShowSelectors(!showSelectors)}
@@ -1280,7 +1359,7 @@ const CalendarPicker = ({
       onConfirmSelectors={() => setShowSelectors(false)}
       minDate={parsedMinDate}
       maxDate={parsedMaxDate}
-      range={range}
+      range={resolvedRange}
       rangeHint={rangeHint}
       selectedDate={selectedDate}
       rangeStart={rangeStart}
@@ -1294,20 +1373,20 @@ const CalendarPicker = ({
       onClear={handleClear}
       onSetToday={handleSetToday}
       disableToday={isTodayDisabled}
-      showFooter={showFooter}
-      bgColor={bgColor}
-      textColor={textColor}
-      mutedColor={mutedColor}
-      mutedBgColor={mutedBgColor}
-      borderColor={borderColor}
-      hoverColor={hoverColor}
-      accentColor={accentColor}
-      selectedColor={selectedColor}
-      selectedTextColor={selectedTextColor}
+      showFooter={resolvedShowFooter}
+      bgColor={resolvedBgColor}
+      textColor={resolvedTextColor}
+      mutedColor={resolvedMutedColor}
+      mutedBgColor={resolvedMutedBgColor}
+      borderColor={resolvedBorderColor}
+      hoverColor={resolvedHoverColor}
+      accentColor={resolvedAccentColor}
+      selectedColor={resolvedSelectedColor}
+      selectedTextColor={resolvedSelectedTextColor}
       selectedVariant={selectedVariant}
-      navButtonColor={navButtonColor}
-      navButtonBgColor={navButtonBgColor}
-      navButtonHoverBgColor={navButtonHoverBgColor}
+      navButtonColor={resolvedNavButtonColor}
+      navButtonBgColor={resolvedNavButtonBgColor}
+      navButtonHoverBgColor={resolvedNavButtonHoverBgColor}
       navButtonProps={navButtonProps}
       segmentedBgColor={segmentedBgColor}
       segmentedBorderColor={segmentedBorderColor}
@@ -1318,12 +1397,12 @@ const CalendarPicker = ({
       segmentedActiveTextColor={segmentedActiveTextColor}
       segmentedRippleColor={segmentedRippleColor}
       segmentedControlProps={segmentedControlProps}
-      clearButtonColor={clearButtonColor}
+      clearButtonColor={resolvedClearButtonColor}
       clearButtonProps={clearButtonProps}
-      todayButtonColor={todayButtonColor}
+      todayButtonColor={resolvedTodayButtonColor}
       todayButtonProps={todayButtonProps}
-      confirmButtonColor={confirmButtonColor}
-      confirmButtonTextColor={confirmButtonTextColor}
+      confirmButtonColor={resolvedConfirmButtonColor}
+      confirmButtonTextColor={resolvedConfirmButtonTextColor}
       confirmButtonProps={confirmButtonProps}
       selectorProps={selectorProps}
       country={country}
@@ -1343,6 +1422,18 @@ const CalendarPicker = ({
       skeletonProps={skeletonProps}
     />
   );
+
+  if (isCompactInline) {
+    return (
+      <div
+        className={`${styles.compactInlineWrapper} ${className}`.trim()}
+        style={{ ...colorVars, ...style }}
+      >
+        {isTopOptionsInlineMode ? topOptionsNode : null}
+        {grid}
+      </div>
+    );
+  }
 
   const customTrigger = trigger !== undefined ? trigger : children;
   const hasCustomTrigger = customTrigger !== undefined && customTrigger !== null;
@@ -1377,17 +1468,17 @@ const CalendarPicker = ({
         isTriggerRenderFn ? customTrigger(triggerContext) : customTrigger
       ) : (
         <TextField
-          label={label}
+          label={resolvedLabel}
           variant={inputVariant}
           lineColor={lineColor}
           lineFocusColor={lineFocusColor}
           autoComplete="off"
           autoCorrect={false}
-          placeholder={range ? resolvedLabels.rangePlaceholder : resolvedLabels.placeholder}
+          placeholder={resolvedRange ? resolvedLabels.rangePlaceholder : resolvedLabels.placeholder}
           required={required}
           {...(requiredColor ? { requiredColor } : {})}
-          {...(inputBgColor ? { bgColor: inputBgColor } : {})}
-          {...(inputTextColor ? { textColor: inputTextColor } : {})}
+          {...(resolvedInputBgColor ? { bgColor: resolvedInputBgColor } : {})}
+          {...(resolvedInputTextColor ? { textColor: resolvedInputTextColor } : {})}
           {...textFieldProps}
           value={inputText}
           onChange={handleInputChange}
@@ -1411,7 +1502,7 @@ const CalendarPicker = ({
               endAdornment: (
                 <CalendarDays
                   size={16}
-                  style={{ cursor: disabled ? 'default' : 'pointer', color: iconColor || '#64748b' }}
+                  style={{ cursor: disabled ? 'default' : 'pointer', color: resolvedIconColor || '#64748b' }}
                   onClick={(e) => {
                     e.stopPropagation();
                     if (!disabled) setIsOpen((prev) => !prev);
@@ -1430,6 +1521,8 @@ const CalendarPicker = ({
                 ref={popoverRef}
                 data-placement={popoverCoords.placement}
                 className={`${styles.calendarPopover} ${
+                  isCompact ? styles.calendarPopoverCompact : ''
+                } ${
                   isTopOptionsPopoverMode ? styles.calendarPopoverWithFilters : ''
                 } ${styles.calendarPopoverPortal} ${
                   popoverCoords.ready ? styles.calendarPopoverReady : styles.calendarPopoverMeasuring
@@ -1451,6 +1544,8 @@ const CalendarPicker = ({
               <div
                 ref={popoverRef}
                 className={`${styles.calendarPopover} ${
+                  isCompact ? styles.calendarPopoverCompact : ''
+                } ${
                   isTopOptionsPopoverMode ? styles.calendarPopoverWithFilters : ''
                 }`.trim()}
                 style={colorVars}
@@ -1465,5 +1560,5 @@ const CalendarPicker = ({
   );
 };
 
-export { resolveDayConfig };
+export { resolveDayConfig, CALENDAR_VARIANTS };
 export default CalendarPicker;

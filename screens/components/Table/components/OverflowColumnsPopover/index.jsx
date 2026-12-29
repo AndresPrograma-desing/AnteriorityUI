@@ -28,6 +28,14 @@ export default function OverflowColumnsPopover({
   buttonProps = {},
   popoverProps = {},
   scrollBarProps = {},
+  loading = false,
+  loadingVariant,
+  loadingSize,
+  loadingText,
+  loadingColor,
+  loadingSkeletonRows,
+  loadingProps,
+  skeletonProps,
 }) {
   if (!columns.length) return null;
   const viewportSafeMaxHeight = `min(${typeof maxHeight === 'number' ? `${maxHeight}px` : maxHeight}, calc(100vh - 32px))`;
@@ -37,6 +45,14 @@ export default function OverflowColumnsPopover({
       bgColor={popoverBgColor}
       borderColor={popoverBorderColor}
       textColor={popoverTextColor}
+      loading={loading}
+      loadingVariant={loadingVariant}
+      loadingSize={loadingSize}
+      loadingText={loadingText}
+      loadingColor={loadingColor}
+      loadingSkeletonRows={loadingSkeletonRows}
+      loadingProps={loadingProps}
+      skeletonProps={skeletonProps}
       {...popoverProps}
       menuProps={{
         ...popoverProps.menuProps,

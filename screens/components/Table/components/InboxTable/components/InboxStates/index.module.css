@@ -1,0 +1,38 @@
+.skeletonList {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.skeletonRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--inbox-row-border, #e2e8f0);
+  box-sizing: border-box;
+}
+
+.skeletonRow:last-child {
+  border-bottom: none;
+}
+
+.skeletonTime {
+  margin-left: auto;
+}
+
+.stateBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 48px 20px;
+  text-align: center;
+  color: var(--inbox-muted, #64748b);
+}
+
+.errorWrap {
+  padding: 16px;
+}

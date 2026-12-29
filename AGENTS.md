@@ -29,12 +29,16 @@ como inexistente.
   manteniendo `index.jsx` enfocado en estado y render.
 - Los colores visibles deben seguir la convención `bgColor`, `textColor`,
   `iconColor`, `borderColor`, `accentColor` o un nombre específico del rol.
-- **Paletas centralizadas de tema (`common/theme/colors.js`)**: a partir de
-  ahora, todo componente o modal nuevo que maneje tema claro/oscuro debe tomar
-  sus colores base desde `common/theme/colors` (`LIGHT_COLORS`, `DARK_COLORS`,
-  `THEME_MODES`, `getThemeColors`) en lugar de duplicar literales hex; los
-  componentes ya existentes antes de esta regla se mantienen como están (no
-  refactorizarlos masivamente).
+- **Paletas centralizadas de tema (`common/theme/colors.js`) — regla estricta:**
+  a partir de ahora, **no escribir colores/literales hex en el `constants.js` de
+  cada componente ni duplicarlos sueltos en `utils.js`/`index.jsx`**. Todo
+  componente o modal nuevo o modificado debe tomar sus colores base desde
+  `common/theme/colors` (`LIGHT_COLORS`, `DARK_COLORS`, `THEME_MODES`,
+  `getThemeColors`). Si se necesita un color nuevo que todavía no existe en
+  `common/theme/colors.js`, agregar el token correspondiente ahí (en
+  `LIGHT_COLORS` y `DARK_COLORS`) y consumirlo desde ese archivo; los
+  componentes ya existentes antes de esta regla que no se estén tocando se
+  mantienen como están (no refactorizarlos masivamente).
 - **Configuración declarativa de UI por JSON desde DB/API (`common/ui-config/`) — regla obligatoria de ahora en adelante**:
   **todo componente nuevo y todo componente existente que se modifique a partir de
   ahora debe aceptar configuración declarativa de UI por JSON** (`uiConfig` /
@@ -61,6 +65,23 @@ como inexistente.
 - Los imports internos relativos no llevan extensión.
 - Si se agrega un componente público, actualizar `index.js`, su story y la
   documentación correspondiente.
+- **Stories con datos 100% ficticios — regla estricta (prohibido copiar datos de capturas):**
+  **nunca** copiar nombres reales, correos, remitentes, asuntos, marcas,
+  números de trámite, facturas, montos ni fechas literales que aparezcan en
+  capturas de pantalla o imágenes de referencia del usuario dentro de
+  `.stories.jsx`, fixtures o documentación. Los datos de ejemplo siempre deben
+  inventarse por completo (ficticios), replicando únicamente la estructura,
+  densidad y diseño visual.
+- **Playground sincronizado reutilizando stories (sin duplicar código):**
+  cada vez que se agreguen o modifiquen variantes, diseños o props relevantes en
+  un componente que se muestra en `playground/` (o un componente nuevo destacado
+  que convenga sumar al Playground), reflejar esos ejemplos en
+  `playground/demos.jsx` **reutilizando directamente las stories reales del
+  componente** (`screens/components/<Nombre>/index.stories.jsx`) mediante
+  `createStoryDemo` o `createStoriesShowcase` de `playground/storyAdapter.jsx`
+  (o extrayendo un demo compartido en `screens/components/<Nombre>/stories/`
+  importado por ambos). Nunca duplicar código de ejemplo entre la story y el
+  Playground, ni re-exportar stories desde `Playground.stories.jsx`.
 - **Stories con JSON Schema (`JsonSchemaPreview`)**: siempre que un componente
   soporte JSON Schema, sus stories deben incluir un botón para ver y copiar el
   JSON de ejemplo usando el helper interno exclusivo de Storybook

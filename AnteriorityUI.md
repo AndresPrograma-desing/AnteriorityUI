@@ -808,12 +808,14 @@ Acepta y reenvía todas las props de [`CalendarPicker`](#calendarpicker), manten
 
 ### CalendarPicker
 
-Selector de fecha con dos variantes (`variant`):
+Selector de fecha con cuatro variantes (`variant`):
 
 - `'popover'` (default): un `TextField` que al clickearse abre un calendario chico (círculos) flotando debajo, anclado al input, con selectores rápidos de mes/año.
 - `'inline'`: sin `TextField` — se renderiza directo un calendario grande tipo "hoja de agenda" (celdas rectangulares, pensado para ocupar el ancho de un container, ej. una vista de citas/turnos).
+- `'compact'`: variante minimalista y reducida (`248px` de ancho) en modo popover con encabezado en una sola fila (`< Sep 2025 ▾ >`), selector rápido compacto de meses/años en grilla, banda de días de la semana (`L M X J V S D`), celdas de `30×30px` (omitiendo la 6.ª fila cuando es íntegramente del mes siguiente), paleta claro/oscuro desde `common/theme/colors.js` y footer `Borrar` / `Hoy` visible por defecto.
+- `'compact-inline'`: la misma tarjeta compacta de `248px` renderizada directamente inline sin `TextField` ni portal.
 
-Internamente delega el grid de cada variante a un subcomponente propio (`components/CalendarGrid` para popover, `components/AgendaGrid` para inline) controlado por `CalendarPicker`, que mantiene todo el estado (mes visible, selección, rango, drag).
+Internamente delega el grid de cada variante a un subcomponente propio (`components/CalendarGrid` para `popover`, `compact` y `compact-inline`; `components/AgendaGrid` para `inline`) controlado por `CalendarPicker`, que mantiene todo el estado (mes visible, selección, rango, drag). También acepta configuración declarativa por JSON (`uiConfig` / `config` o `x-ui`/`ui` dentro de `daysSchema`) vía `common/ui-config`.
 
 **Import:**
 ```jsx
@@ -842,7 +844,10 @@ import CalendarPicker from '../CalendarPicker/index'; // export default
 
 | Prop | Tipo | Default | Descripción |
 |---|---|---|---|
-| `variant` | `'popover'` \| `'inline'` | `'popover'` | `'popover'`: `TextField` + calendario flotante chico. `'inline'`: calendario grande tipo agenda, sin `TextField`, ocupa el ancho del container (`max-width: 880px`). |
+| `variant` | `'popover'` \| `'inline'` \| `'compact'` \| `'compact-inline'` | `'popover'` | `'popover'`: `TextField` + calendario flotante estándar (`320px`). `'inline'`: calendario grande tipo agenda (`max-width: 880px`). `'compact'`: `TextField`/trigger + popover compacto (`248px`, encabezado `< Mes Año ▾ >`, footer `Borrar`/`Hoy` visible por defecto). `'compact-inline'`: tarjeta compacta (`248px`) renderizada inline sin `TextField`. |
+| `theme` | `'light'` \| `'dark'` | `'light'` | Paleta base tomada desde `common/theme/colors.js` (`LIGHT_COLORS` / `DARK_COLORS`). Las variantes compactas usan esta paleta por defecto en ambos modos; cualquier prop de color individual sobrescribe el token correspondiente. |
+| `uiConfig` / `config` | object | — | Configuración declarativa por JSON (compatible con `common/ui-config` y bloque `x-ui`/`ui` dentro de `daysSchema`) para definir `variant`, `theme`, `label`/`header.title`, `range`, `footer` (`show`, `clearText`, `todayText`), `labels`, `months`, `monthsShort`, `weekdays` y `colors` sanitizados. Las props directas tienen prioridad. |
+| `monthsShort` | `string[]` (12) | `MONTHS_SHORT` (`['Ene'..'Dic']`) | Abreviaturas de los 12 meses usadas en el encabezado y selector rápido de las variantes `compact` / `compact-inline` (si se pasa `months` sin `monthsShort`, deriva las primeras 3 letras de cada mes). |
 | `label` | string | — | Label del `TextField` (solo aplica en `variant="popover"`) |
 | `name` | string | — | Nombre usado en el evento sintético `onChange` |
 | `value` | string (`YYYY-MM-DD`) \| Date | — | Fecha seleccionada (modo simple). Ignorado si `range` es `true`. |
@@ -864,7 +869,7 @@ import CalendarPicker from '../CalendarPicker/index'; // export default
 | `labels` | `object` | `DEFAULT_LABELS` (es) | Textos configurables para i18n: `{ month, year, clear, today, confirm, rangeStart, rangeEnd, placeholder, rangePlaceholder, prevMonth, nextMonth, prevYear, nextYear }`. |
 | `moonPhaseLabels` | `object \| string[]` | `MOON_PHASES` (es) | Textos alternativos para las 8 fases lunares (por clave `new`, `full`, etc. o array de 8 strings). |
 | `dateFormat` | `string` | `'dd/MM/yyyy'` | Formato de visualización (`date-fns`) de la fecha en el input y tooltips de fase lunar. |
-| `showFooter` | boolean | `false` | Solo `variant="popover"`. Muestra el footer con los botones "Borrar" (limpia el valor) y "Hoy" (selecciona la fecha actual) debajo del grid de días. Por defecto es `false`. |
+| `showFooter` | boolean | `false` (`true` en `compact` / `compact-inline`) | Muestra el footer con los botones "Borrar" (limpia el valor) y "Hoy" (selecciona la fecha actual) debajo del grid de días. Por defecto es `false` en `popover` y `true` en `compact` / `compact-inline`. |
 | `open` | boolean | — | Solo `variant="popover"`. Controla el estado abierto/cerrado desde afuera (modo controlado, combinar con `onOpenChange`). |
 | `defaultOpen` | boolean | `false` | Solo `variant="popover"`. El calendario nace abierto en modo no controlado (útil cuando el picker se monta justo para elegir una fecha, ej. al editar una celda). |
 | `onOpenChange` | `function(nextOpen: boolean)` | — | Solo `variant="popover"`. Se dispara cuando el calendario se abre o se cierra. |
@@ -1512,10 +1517,16 @@ import PermissionCheckboxItem from '../Checks/index'; // export default
 | Prop | Tipo | Default | Descripción |
 |---|---|---|---|
 | `label` | string | — | Texto de la opción (también usado como texto del tooltip sobre el checkbox) |
-| `checked` | boolean | — | Estado marcado/desmarcado |
+| `checked` | boolean | `false` | Estado marcado/desmarcado |
+| `indeterminate` | boolean | `false` | Estado indeterminado (ej. selección parcial en checkbox maestro de `Table variant="inbox"`) |
 | `onChange` | function | — | Handler al hacer click en toda la fila (no solo en el checkbox) |
-| `disabled` | boolean | — | Deshabilita la fila y el checkbox |
+| `disabled` | boolean | `false` | Deshabilita la fila y el checkbox |
+| `size` | `'small'` \| `'medium'` | `'medium'` | Tamaño del `Checkbox` de MUI |
+| `iconOnly` | boolean | `false` | Renderiza únicamente el checkbox compacto sin padding ni etiqueta |
+| `stopPropagation` | boolean | `false` | Detiene la propagación del click al contenedor padre (útil dentro de filas clicables) |
+| `ariaLabel` | string | — | Etiqueta accesible del input checkbox (útil cuando `iconOnly` es `true`) |
 | `checkedBgColor` | string | — | Color de fondo cuando está marcado (`--checks-checked-bg`) |
+| `checkColor` / `uncheckedColor` | string | tema | Colores del ícono del checkbox marcado/indeterminado y sin marcar |
 
 **Ejemplos:**
 ```jsx
@@ -4122,6 +4133,9 @@ import MenuPopover from '../Material-UI/Components/MenuPopover/index'; // export
 | anchorOrigin / transformOrigin | object | `{ vertical: 'bottom', horizontal: 'right' }` / `{ vertical: 'top', horizontal: 'right' }` | Puntos de anclaje del `Menu` de MUI. |
 | menuProps | object | `{}` | Props passthrough reenviadas al `Menu` interno de MUI (`sx`, `slotProps`, etc.). |
 | onClose | function | — | Callback al cerrar el menú. |
+| `loading` / `loadingVariant` / `loadingSize` / `loadingText` / `loadingColor` / `loadingSkeletonRows` / `loadingProps` / `skeletonProps` | `boolean` / `'default' \| LoadingVariant \| 'skeleton'` / `'small'\|'medium'\|'large'` / `string` / `string` / `number` / `object` | `false` / `'default'` (redondo) / `'medium'` / `''` (sin texto) / `accentColor` / `4` | Muestra el estado de carga dentro del popover. Por defecto usa el spinner redondo mediano (`variant="default"`, `size="medium"`) sin texto, y acepta cualquiera de las variantes de `Loading` (`'bars'`, `'bounce'`, `'liquid-pulse'`, `'orbit-3d'`, `'dna-helix'`, etc.) o `'skeleton'`. |
+| `error` / `errorIcon` / `errorIconSize` / `errorIconColor` / `errorText` / `errorTextColor` / `onRetry` / `retryLabel` / `retryButtonProps` | `boolean \| string \| ReactNode` / `string \| Component \| ReactNode` / `number` / `string` / `string \| ReactNode` / `string` / `function` / `string` / `object` | `false` / `AlertCircle` / `22` / `dangerColor` / `'No se pudo cargar'` / `textColor` / — / `'Reintentar'` | Estado de error cuando falla la carga de opciones del popover, con ícono (`UiIcon`), color, texto y botón opcional de reintento totalmente configurables por props. |
+| `empty` / `emptyIcon` / `emptyIconSize` / `emptyIconColor` / `emptyText` / `emptyTextColor` | `boolean` / `string \| Component \| ReactNode` / `number` / `string` / `string \| ReactNode` / `string` | `false` / `Inbox` / `22` / `textMuted` / `'Sin opciones disponibles'` / `textMuted` | Estado vacío cuando la carga termina sin elementos disponibles, con ícono, color y texto personalizables por props. |
 | bgColor | string | `'#ffffffff'` | Color de fondo del panel del menú. |
 | textColor | string | `'#000000ff'` | Color de texto de las opciones. |
 | borderColor | string | `'rgba(0, 0, 0, 0.08)'` | Color del borde del panel del menú. |
@@ -6051,7 +6065,7 @@ const [value, setValue] = useState(false);
 
 ### Table
 
-Tabla unificada: `variant` elige `'A'` compacta, `'B'` cómoda, `'responsive'` para conservar columnas principales y agrupar las secundarias en un popover de tres puntos por fila, o `'results'` para resultados organizados en columnas con cabecera acentuada, resumen destacado y valores comparables por fila. (`TableA` y `TableB` fueron deprecados y archivados fuera de uso en `deprecated/components/`.)
+Tabla unificada: `variant` elige `'A'` compacta, `'B'` cómoda, `'responsive'` para conservar columnas principales y agrupar las secundarias en un popover de tres puntos por fila, `'results'` para resultados organizados en columnas con cabecera acentuada y resumen destacado, o `'inbox'` (alias `'mail'`) para una bandeja de entrada densa estilo correo con toolbar de selección/acciones masivas, menú overflow (`MenuPopover`), banner de selección (`Callout`), pestañas con badges (`Chip`), filas leídas/no leídas y scroll con `ScrollBar`. (`TableA` y `TableB` fueron deprecados y archivados fuera de uso en `deprecated/components/`.)
 
 **Import:**
 ```jsx
@@ -6067,8 +6081,25 @@ import { Table } from 'anteriority-ui'; // o import Table from 'screens/componen
 
 | Prop | Tipo | Default | Descripción |
 |---|---|---|---|
-| `variant` | `'A'` \| `'B'` \| `'responsive'` \| `'results'` | `'A'` | `'responsive'` usa la apariencia compacta de A y evita ensanchar la tabla: deja columnas principales visibles y muestra las restantes en un popover por fila. `'results'` muestra columnas visuales amplias, resumen por columna y acciones contextuales. |
-| `columns` | `Array<{ header\|label, accessor\|key, align?, width?, type?, render?(row, rowIndex), badgeType?(row), badgeClass?(row), actions?: Array<{ label, onClick(row), disabled?(row), icon?, invertIcon?, size? }>, filter?: { options, value, onChange, tooltip? } }>` | `[]` | Definición de columnas (acepta forma `header`/`accessor` o `label`/`key`). `type: 'badge'` renderiza con `Barnner`; `type: 'actions'` renderiza botones; `filter` agrega un ícono de embudo que cicla opciones. |
+| `variant` | `'A'` \| `'B'` \| `'responsive'` \| `'results'` \| `'inbox'` \| `'mail'` | `'A'` | `'responsive'` usa la apariencia compacta de A y agrupa columnas excedentes en un popover por fila. `'results'` muestra columnas visuales amplias con resumen. `'inbox'` (alias `'mail'`) renderiza la bandeja densa de conversaciones reutilizando `Checks`, `Button`, `Chip`, `Callout`, `MenuPopover`, `OptionButton`, `ScrollBar`, `Skeleton` y `Text`. |
+| `rows` | `Array<{ id, sender, threadCount?, subject, snippet?, timestamp?, unread?, starred?, important?, tags?, raw? }>` | `data` | Solo `variant="inbox"` / `"mail"`. Ítems de conversación (también acepta `data` como fallback). |
+| `selectedIds` / `defaultSelectedIds` / `onSelectionChange` | `Array<string\|number>` / `Array` / `function(nextIds, { rows, source })` | — / `[]` / — | Solo `variant="inbox"`. Selección controlada o no controlada de filas (incluye checkbox maestro con estado `indeterminate` y menú de selección rápida). |
+| `inboxTabs` / `activeTabId` / `defaultActiveTabId` / `onTabChange` | `Array<{ id, label, icon?, badge?, badgeColor?, badgeBgColor?, badgeTextColor?, disabled?, pinned? }>` / `string` / `string` / `function(tabId, tab)` | `[]` | Solo `variant="inbox"`. Pestañas superiores renderizadas con `SegmentedControl` (con ícono vía `UiIcon`, `Chip` contador opcional ej. `18 nuevas`, indicador deslizante y overflow automático). |
+| `bulkActions` / `overflowActions` / `showBulkActionsWhenEmpty` | `Array<{ id, label?, icon?, tooltip?, iconOnly?, placement?: 'toolbar'\|'overflow', overflowOnly?, alwaysVisible?, variant?: 'default'\|'danger', hasSubmenu?, endIcon?, dividerBefore?, type?: 'action'\|'divider', disabled?, onClick?(selectedIds, selectedRows, action) }>` / `Array` / `boolean` | `[]` / — / `false` | Solo `variant="inbox"`. Acciones masivas contextuales para la toolbar y para el menú `MenuPopover` de tres puntos (`⋮`). |
+| `overflowOpen` / `defaultOverflowOpen` / `onOverflowOpenChange` / `quickSelectOptions` | `boolean` / `boolean` / `function(bool)` / `Array<{ id, label, icon?, tooltip? }>` | — / `false` / — / presets | Solo `variant="inbox"`. Control opcional del menú overflow `⋮` y opciones del desplegable de selección rápida junto al checkbox maestro. |
+| `selectionBanner` | `{ visible?, text, actionLabel?, onAction?, onDismiss?, clearOnDismiss? }` | — | Solo `variant="inbox"`. Franja opcional (`Callout` suave `#eff6ff` / `#bfdbfe`) para seleccionar el total de conversaciones. Al pulsar `×` limpia la selección automáticamente (`clearOnDismiss = true` por defecto). |
+| `showInboxColumnHeader` / `inboxColumnLabels` / `inboxColumnFilters` | `boolean` / `{ sender, subject, tags, attachments, timestamp, actions }` / `{ [colKey]: filterConfig }` | `true` / ES / — | Solo `variant="inbox"`. Cabecera de columnas con checkbox maestro, `ColumnFilterPopover` por columna y `ActiveFiltersBar` con chips activos y «Limpiar filtros». |
+| `showInboxTagsColumn` / `showInboxAttachments` / `showInboxRowActions` / `inboxFooter` | `boolean` / `boolean` / `boolean` / `string \| ReactNode` | auto / — | Solo `variant="inbox"`. Columnas alineadas de `ETIQUETAS` (`Chip`), `ADJUNTOS` (`Chip` con `Paperclip` o `—`), `ACCIONES` (`⋮`) y franja inferior opcional de estado. |
+| `pagination` | `{ label, hasPrev?, hasNext?, onPrev?, onNext? }` | — | Solo `variant="inbox"`. Paginación compacta a la derecha de la toolbar (ej. `1–25 de 420` con `tabular-nums` y botones `<` / `>`). |
+| `onStarToggle` / `onImportantToggle` / `showStar` / `showImportant` | `function(row, nextVal, idx)` / `boolean` | auto según datos/handlers | Solo `variant="inbox"`. Indicadores interactivos de favorito (estrella) e importancia por fila sin propagar el click a `onRowClick`. |
+| `starIcon` / `starActiveIcon` / `starIconSize` / `importantIcon` / `importantActiveIcon` / `importantIconSize` | `string \| Component \| ReactNode \| function({ active, row, size })` / `number` | `Star` / `ImportantMarker` / `15` | Solo `variant="inbox"`. Permite reemplazar completamente los íconos de favorito e importancia (en estado inactivo y activo) por nombres de `UiIcon`, componentes Lucide, JSX o render-prop. |
+| `quickSelectIcon` / `overflowIcon` / `prevPageIcon` / `nextPageIcon` / `submenuIcon` | `string \| Component \| ReactNode` | `ChevronDown` / `MoreVertical` / `ChevronLeft` / `ChevronRight` | Solo `variant="inbox"`. Íconos configurables de la toolbar, paginación y submenús de overflow (también configurables vía `uiConfig.icons`). |
+| `showTooltips` / `inboxTooltips` / `starTooltip` / `starActiveTooltip` / `importantTooltip` / `importantActiveTooltip` | `boolean` / `object` / `string \| function(row)` | `true` / `DEFAULT_INBOX_LABELS` | Solo `variant="inbox"`. Tooltips (`ModalTooltip`) activos al hover sobre checkboxes, estrella, importancia, selección rápida, overflow, paginación y acciones (`action.tooltip`). Cada entrada admite string, función `(row) => string` o `false` para ocultarlo puntualmente. |
+| `tooltipPosition` / `tooltipDelay` / `tooltipBgColor` / `tooltipTextColor` / `tooltipBorderColor` | `'top'\|'bottom'\|'left'\|'right'\|'auto'` / `number` / `string` | `'top'` / tema | Solo `variant="inbox"`. Posición, retardo y colores de los `ModalTooltip` internos. |
+| `theme` / `uiConfig` / `config` / `onAction` | `'light'\|'dark'` / `object` / `object` / `function(actionId, ctx)` | `'light'` / — | Solo `variant="inbox"`. Paletas centralizadas desde `common/theme/colors.js` y configuración declarativa JSON vía `common/ui-config` (`icons`, `tooltips`, `showTooltips`, `inboxTabs`, `bulkActions`, `colors`). |
+| `selectedBgColor`, `unreadBgColor`, `readBgColor`, `bannerBgColor`, `bannerBorderColor`, `bannerTextColor`, `starColor`, `importantColor`, `dangerColor` | `string` | tema | Solo `variant="inbox"`. Overrides de color específicos para filas seleccionadas, leídas/no leídas, banner e indicadores. |
+| `inboxScrollBarProps` / `inboxMenuPopoverProps` / `inboxSegmentedControlProps` / `inboxBannerProps` / `inboxSkeletonProps` / `inboxCheckProps` / `inboxTooltipProps` | `object` | — | Solo `variant="inbox"`. Props passthrough reenviadas a los hijos `ScrollBar`, `MenuPopover`, `SegmentedControl`, `Callout`, `Skeleton`, `Checks` y `ModalTooltip`. |
+| `columns` | `Array<{ header\|label, accessor\|key, align?, width?, type?, render?(row, rowIndex), badgeType?(row), badgeClass?(row), actions?: Array<{ label, onClick(row), disabled?(row), icon?, invertIcon?, size? }>, filter?: { options, value, onChange, tooltip? } }>` | `[]` | Definición de columnas (acepta forma `header`/`accessor` o `label`/`key`). Soporta `type`: `'badge'` (`Barnner`), `'actions'`, `'link'`, `'button'`, `'switch'`, `'checkbox'` (`Checks` con `size`, `checkColor`, `uncheckedColor`, `ariaLabel`, `checkProps`), `'input'`, `'select'` (`Selector`), `'popover-select'` (`MenuPopover` + `Chip` trigger con `showArrow`, `chipProps`, `popoverProps`, `popoverTitle`), `'datepicker'` (`AnchoredCalendar` con `calendarVariant="compact"` por defecto y `calendarProps`), `'date'` y `'number'`. |
 | `data` | `Array<object>` | `[]` | Filas a renderizar; cada fila es un objeto plano accedido por `accessor`/`key` o `render`. |
 | `keyExtractor` / `rowKey` | `function(row) => key` / `string` | `'id'` | Clave única de cada fila. |
 | `rowClassName` | `function(row, rowIndex) => string` | — | Clase CSS adicional por fila. |
@@ -6076,6 +6107,9 @@ import { Table } from 'anteriority-ui'; // o import Table from 'screens/componen
 | `error` / `onRetry` | `string\|node` / `function` | `null` / — | Estado de error (y botón "Reintentar" en variante `A`). |
 | `emptyIcon` / `emptyMessage` | `component` / `string` | `Inbox` / `"No hay datos disponibles"` | Estado vacío cuando `data` no tiene elementos. |
 | `onRowClick` | `function(row)` | — | Hace las filas clicables (`cursor: pointer`). |
+| `rowContextMenu` / `onRowContextAction` / `rowContextMenuProps` / `rowContextMenuLoading` / `rowContextMenuLoadingVariant` / `rowContextMenuLoadingSize` / `rowContextMenuLoadingText` / `rowContextMenuLoadingProps` | `Array \| (row, rowIndex) => Array \| { items, loading?, loadingVariant?, loadingText?, minWidth?, maxHeight?, onAction? }` / `function` / `object` / `boolean \| (row) => boolean` | — / `'default'` (redondo) | **Disponible en todas las variantes (`A`, `B`, `responsive`, `results`, `inbox`/`mail`).** Abre un `MenuPopover` (con `ScrollBar` + `OptionButton`) en la posición del cursor al hacer clic derecho sobre cualquier fila y resalta la fila activa con un borde punteado de acento. Soporta estado `loading` con todas las variantes de `Loading` (redondo por defecto) o `'skeleton'`. En `variant="inbox"` también agrega automáticamente la columna `ACCIONES` (`⋮`) que abre el mismo menú. |
+| `overflowLoading` / `overflowError` / `quickSelectLoading` / `quickSelectError` / `rowContextMenuError` / `rowContextMenuEmpty` / `popoverLoadingVariant` / `popoverLoadingSize` / `popoverLoadingText` / `popoverLoadingProps` / `popoverSkeletonProps` | `boolean` / `'default' \| LoadingVariant \| 'skeleton'` / `'small'\|'medium'\|'large'` / `string` / `object` | `false` / `'default'` (redondo) / `'medium'` (sin texto) | Estados de carga, error y vacío para los popovers de `Table` (`InboxToolbar`, `RowContextMenu`, `ColumnFilterPopover` vía `col.filter.loading`/`error`/`empty`, y `PopoverSelectCell` vía `col.loading`/`error`/`empty`). |
+| `popoverErrorIcon` / `popoverErrorIconColor` / `popoverErrorText` / `popoverErrorTextColor` / `onPopoverRetry` / `popoverRetryLabel` / `popoverEmptyIcon` / `popoverEmptyIconColor` / `popoverEmptyText` / `popoverEmptyTextColor` | `string \| Component \| ReactNode` / `string` / `function` | `AlertCircle` / `danger` / `'No se pudo cargar'` / `Inbox` / `muted` / `'Sin opciones disponibles'` | Personalización de ícono, color, texto y botón de reintento cuando un popover de `Table` falla al cargar o queda sin opciones. |
 | `expandable` | `{ rowExpandable?(row) => boolean, expandedRowRender(row, rowIndex) => node }` | — | Agrega una columna para expandir contenido detalle por fila. |
 | `stickyFirstColumn` / `stickyHeader` / `maxHeight` / `width` | `boolean` / `boolean` / `string\|number` / `string\|number` | `false` / `true` / `'70vh'` / — | Primera columna fija horizontal, encabezado fijo vertical dentro de `maxHeight`, y ancho total opcional de la tabla. |
 | `scrollFooter` / `scrollFooterBgColor` / `scrollFooterBorderColor` / `scrollControlsColor` / `scrollLeftLabel` / `scrollRightLabel` / `scrollSliderLabel` | `boolean` / `string` | `false` / tema | Pie `position: sticky` con botones ◀ ▶ y `Slider` para desplazar tablas anchas horizontalmente. |
