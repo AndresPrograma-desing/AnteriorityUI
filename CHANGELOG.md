@@ -6,6 +6,8 @@ Al hacer un cambio visible para quien consume la librería, se agrega una línea
 
 ## [Sin publicar]
 
+## [1.28.0] - 2026-12-29
+
 ### Agregado
 
 - `MenuPopover` y popovers de `Table` (`ColumnFilterPopover`, `RowContextMenu`, `PopoverSelectCell`, `OverflowColumnsPopover` e `InboxToolbar`): agregado soporte nativo de estados **`loading`** (`loadingSize="medium"` y spinner redondo `loadingVariant="default"` sin texto por defecto, aceptando todas las variantes de `Loading` y `'skeleton'`), **`error`** (`error`, `errorIcon`, `errorIconSize`, `errorIconColor`, `errorText`, `errorTextColor`, `onRetry`, `retryLabel`) y **`empty`** (`empty`, `emptyIcon`, `emptyIconSize`, `emptyIconColor`, `emptyText`, `emptyTextColor`).
