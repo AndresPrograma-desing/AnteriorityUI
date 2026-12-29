@@ -102,3 +102,8 @@
   cursor: pointer;
 }
 .message button:hover, .message button:focus-visible { background: var(--results-hover); outline: 2px solid var(--results-accent); }
+
+.rowContextActive td {
+  background-color: color-mix(in srgb, var(--results-accent, #2563eb) 10%, var(--results-surface, #ffffff)) !important;
+  box-shadow: inset 0 1.5px 0 0 var(--results-accent, #2563eb), inset 0 -1.5px 0 0 var(--results-accent, #2563eb);
+}

@@ -372,3 +372,9 @@
   white-space: nowrap;
   border: 0;
 }
+
+.rowContextActive {
+  outline: 1.5px dashed var(--tableB-accent, #2563eb);
+  outline-offset: -1.5px;
+  background-color: color-mix(in srgb, var(--tableB-accent, #2563eb) 8%, var(--tableB-surface, #ffffff)) !important;
+}

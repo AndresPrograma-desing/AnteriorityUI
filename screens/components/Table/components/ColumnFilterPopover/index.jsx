@@ -254,10 +254,33 @@ const ColumnFilterPopover = ({
       bgColor={popoverBgColor || '#ffffff'}
       textColor={popoverTextColor || '#1e293b'}
       borderColor={popoverBorderColor || '#e2e8f0'}
+      accentColor={filterActiveColor}
       anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
       transformOrigin={{ vertical: 'top', horizontal: 'left' }}
       onClose={() => setSearchQuery('')}
       trigger={renderTrigger}
+      loading={Boolean(filter?.loading)}
+      loadingVariant={filter?.loadingVariant}
+      loadingSize={filter?.loadingSize}
+      loadingText={filter?.loadingText}
+      loadingColor={filter?.loadingColor ?? filterActiveColor}
+      loadingSkeletonRows={filter?.loadingSkeletonRows}
+      loadingProps={filter?.loadingProps}
+      skeletonProps={filter?.skeletonProps}
+      error={filter?.error}
+      errorIcon={filter?.errorIcon}
+      errorIconSize={filter?.errorIconSize}
+      errorIconColor={filter?.errorIconColor}
+      errorText={filter?.errorText}
+      errorTextColor={filter?.errorTextColor}
+      onRetry={filter?.onRetry}
+      retryLabel={filter?.retryLabel}
+      empty={Boolean(filter?.empty)}
+      emptyIcon={filter?.emptyIcon}
+      emptyIconSize={filter?.emptyIconSize}
+      emptyIconColor={filter?.emptyIconColor}
+      emptyText={filter?.emptyText}
+      emptyTextColor={filter?.emptyTextColor}
       {...mergedPopoverProps}
       menuProps={{
         ...(mergedPopoverProps.menuProps || {}),

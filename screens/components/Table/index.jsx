@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import stylesA from './tableA.module.css';
 import stylesB from './tableB.module.css';
-import { ResultsTable, ColumnFilterPopover, ActiveFiltersBar, OverflowColumnsPopover } from './components';
+import { ResultsTable, InboxTable, RowContextMenu, useRowContextMenu, ColumnFilterPopover, ActiveFiltersBar, OverflowColumnsPopover } from './components';
+import { isInboxVariant } from './components/InboxTable/utils';
 import { AlertCircle, Inbox, ChevronDown, ChevronUp } from 'lucide-react';
 import Barnner from '../Barnner';
 import Button from '../Button';
@@ -17,7 +18,7 @@ import {
   clearColumnFilterValue,
   resolveFilterBehavior,
 } from './utils';
-import { LinkCell, ButtonCell, SwitchCell, CheckCell, DateCell, NumberCell, InputCell, SelectCell, DatePickerCell } from './cells';
+import { LinkCell, ButtonCell, SwitchCell, CheckCell, DateCell, NumberCell, InputCell, SelectCell, PopoverSelectCell, DatePickerCell } from './cells';
 import {
   DEFAULT_VARIANT,
   DEFAULT_FILTER_MODE,
@@ -52,10 +53,31 @@ import {
   VARIANT_CONFIG,
 } from './constants';
 
-// Tabla unificada. `variant="A"` reproduce TableA (compacta) y `variant="B"` reproduce TableB
-// (cómoda); TableA y TableB son wrappers finos de este componente. Todas las funciones están
-// disponibles en ambas variantes: columnas con `header`/`accessor` (A) o `label`/`key` (B),
-// `type: 'badge' | 'actions'`, `expandable`, filtro por columna, `onRowClick`, sticky y scrollFooter.
+// Tabla unificada. `variant="A"` reproduce TableA (compacta), `variant="B"` reproduce TableB
+// (cómoda), `variant="responsive"` colapsa columnas excedentes, `variant="results"` muestra
+// grillas de resultados, y `variant="inbox"` (alias `"mail"`) renderiza una bandeja densa de
+// conversaciones con toolbar de acciones masivas, banner de selección, pestañas y paginación.
+/**
+ * @param {Object} props
+ * @param {'A'|'B'|'responsive'|'results'|'inbox'|'mail'} [props.variant='A']
+ * @param {Array} [props.rows] Filas para `variant="inbox"` / `"mail"` (también acepta `data`).
+ * @param {Array<string|number>} [props.selectedIds] IDs seleccionados en modo `inbox`.
+ * @param {Array<string|number>} [props.defaultSelectedIds] Selección inicial no controlada en modo `inbox`.
+ * @param {function} [props.onSelectionChange] Callback `(nextIds, meta)` al cambiar selección en `inbox`.
+ * @param {Array} [props.inboxTabs] Pestañas superiores opcionales en `inbox`.
+ * @param {string} [props.activeTabId] Pestaña activa controlada en `inbox`.
+ * @param {string} [props.defaultActiveTabId] Pestaña inicial en `inbox`.
+ * @param {function} [props.onTabChange] Callback `(tabId, tab)` al cambiar de pestaña en `inbox`.
+ * @param {Array} [props.bulkActions] Acciones masivas para toolbar y overflow en `inbox`.
+ * @param {Array} [props.overflowActions] Acciones adicionales exclusivas del menú overflow en `inbox`.
+ * @param {Object} [props.selectionBanner] Banner opcional `{ visible, text, actionLabel, onAction, onDismiss }`.
+ * @param {Object} [props.pagination] Paginación compacta `{ label, hasPrev, hasNext, onPrev, onNext }`.
+ * @param {function} [props.onStarToggle] Callback `(row, nextStarred, rowIndex)` en `inbox`.
+ * @param {function} [props.onImportantToggle] Callback `(row, nextImportant, rowIndex)` en `inbox`.
+ * @param {'light'|'dark'} [props.theme] Paleta base (`common/theme/colors.js`) para `variant="inbox"`.
+ * @param {Object} [props.uiConfig] Configuración declarativa JSON (`common/ui-config`).
+ * @param {Object} [props.config] Alias de `uiConfig`.
+ */
 const Table = ({
   variant = DEFAULT_VARIANT,
   columns: columnsProp,
@@ -73,6 +95,106 @@ const Table = ({
   resultsSkeletonProps,
   linkColor,
   data = [],
+  rows,
+  selectedIds,
+  defaultSelectedIds,
+  onSelectionChange,
+  inboxTabs,
+  activeTabId,
+  defaultActiveTabId,
+  onTabChange,
+  bulkActions,
+  overflowActions,
+  showBulkActionsWhenEmpty,
+  overflowOpen,
+  defaultOverflowOpen,
+  onOverflowOpenChange,
+  overflowLoading,
+  overflowError,
+  quickSelectLoading,
+  quickSelectError,
+  popoverLoadingVariant,
+  popoverLoadingSize,
+  popoverLoadingText,
+  popoverLoadingProps,
+  popoverSkeletonProps,
+  popoverErrorIcon,
+  popoverErrorIconColor,
+  popoverErrorText,
+  popoverErrorTextColor,
+  onPopoverRetry,
+  popoverRetryLabel,
+  popoverEmptyIcon,
+  popoverEmptyIconColor,
+  popoverEmptyText,
+  popoverEmptyTextColor,
+  quickSelectOptions,
+  selectionBanner,
+  pagination,
+  onStarToggle,
+  onImportantToggle,
+  onAction,
+  rowContextMenu,
+  rowContextMenuLoading,
+  rowContextMenuLoadingVariant,
+  rowContextMenuLoadingSize,
+  rowContextMenuLoadingText,
+  rowContextMenuLoadingProps,
+  rowContextMenuError,
+  rowContextMenuEmpty,
+  onRowContextAction,
+  rowContextMenuProps,
+  showInboxColumnHeader,
+  inboxColumnLabels,
+  inboxColumnFilters,
+  showInboxTagsColumn,
+  showInboxAttachments,
+  showInboxRowActions,
+  inboxFooter,
+  showStar,
+  showImportant,
+  starIcon,
+  starActiveIcon,
+  starIconSize,
+  importantIcon,
+  importantActiveIcon,
+  importantIconSize,
+  quickSelectIcon,
+  overflowIcon,
+  prevPageIcon,
+  nextPageIcon,
+  submenuIcon,
+  showTooltips,
+  inboxTooltips,
+  starTooltip,
+  starActiveTooltip,
+  importantTooltip,
+  importantActiveTooltip,
+  tooltipPosition,
+  tooltipDelay,
+  tooltipBgColor,
+  tooltipTextColor,
+  tooltipBorderColor,
+  theme,
+  uiConfig,
+  config: configProp,
+  inboxLabels,
+  selectedBgColor,
+  unreadBgColor,
+  readBgColor,
+  bannerBgColor,
+  bannerBorderColor,
+  bannerTextColor,
+  starColor,
+  importantColor,
+  dangerColor,
+  inboxScrollBarProps,
+  inboxMenuPopoverProps,
+  inboxSegmentedControlProps,
+  inboxBannerProps,
+  inboxSkeletonProps,
+  inboxCheckProps,
+  inboxTooltipProps,
   keyExtractor,
   rowKey = 'id',
   rowClassName,
@@ -188,6 +310,12 @@ const Table = ({
   const scrollAreaRef = useRef(null);
   const tableRef = useRef(null);
   const isResponsive = variant === 'responsive';
+  const rowMenu = useRowContextMenu(
+    rowContextMenu,
+    rowContextMenuLoading,
+    rowContextMenuError,
+    rowContextMenuEmpty
+  );
 
   useEffect(() => {
     if (!isResponsive || typeof window === 'undefined' || !window.matchMedia) return undefined;
@@ -197,6 +325,201 @@ const Table = ({
     query.addEventListener?.('change', sync);
     return () => query.removeEventListener?.('change', sync);
   }, [isResponsive, responsiveBreakpoint]);
+  if (isInboxVariant(variant)) {
+    return (
+      <InboxTable
+        rows={rows}
+        data={data}
+        rowKey={rowKey}
+        keyExtractor={keyExtractor}
+        rowClassName={rowClassName}
+        selectedIds={selectedIds}
+        defaultSelectedIds={defaultSelectedIds}
+        onSelectionChange={onSelectionChange}
+        inboxTabs={inboxTabs}
+        activeTabId={activeTabId}
+        defaultActiveTabId={defaultActiveTabId}
+        onTabChange={onTabChange}
+        bulkActions={bulkActions}
+        overflowActions={overflowActions}
+        showBulkActionsWhenEmpty={showBulkActionsWhenEmpty}
+        overflowOpen={overflowOpen}
+        defaultOverflowOpen={defaultOverflowOpen}
+        onOverflowOpenChange={onOverflowOpenChange}
+        overflowLoading={overflowLoading}
+        overflowError={overflowError}
+        quickSelectLoading={quickSelectLoading}
+        quickSelectError={quickSelectError}
+        popoverLoadingVariant={popoverLoadingVariant}
+        popoverLoadingSize={popoverLoadingSize}
+        popoverLoadingText={popoverLoadingText}
+        popoverLoadingProps={popoverLoadingProps}
+        popoverSkeletonProps={popoverSkeletonProps}
+        popoverErrorIcon={popoverErrorIcon}
+        popoverErrorIconColor={popoverErrorIconColor}
+        popoverErrorText={popoverErrorText}
+        popoverErrorTextColor={popoverErrorTextColor}
+        onPopoverRetry={onPopoverRetry}
+        popoverRetryLabel={popoverRetryLabel}
+        popoverEmptyIcon={popoverEmptyIcon}
+        popoverEmptyIconColor={popoverEmptyIconColor}
+        popoverEmptyText={popoverEmptyText}
+        popoverEmptyTextColor={popoverEmptyTextColor}
+        quickSelectOptions={quickSelectOptions}
+        selectionBanner={selectionBanner}
+        pagination={pagination}
+        onRowClick={onRowClick}
+        onStarToggle={onStarToggle}
+        onImportantToggle={onImportantToggle}
+        onAction={onAction}
+        rowContextMenu={rowContextMenu}
+        rowContextMenuLoading={rowContextMenuLoading}
+        rowContextMenuLoadingVariant={rowContextMenuLoadingVariant}
+        rowContextMenuLoadingSize={rowContextMenuLoadingSize}
+        rowContextMenuLoadingText={rowContextMenuLoadingText}
+        rowContextMenuLoadingProps={rowContextMenuLoadingProps}
+        rowContextMenuError={rowContextMenuError}
+        rowContextMenuEmpty={rowContextMenuEmpty}
+        onRowContextAction={onRowContextAction}
+        rowContextMenuProps={rowContextMenuProps}
+        showColumnHeader={showInboxColumnHeader}
+        columnLabels={inboxColumnLabels}
+        columnFilters={inboxColumnFilters}
+        columns={columns}
+        showFilterChips={showFilterChips}
+        filterDefaults={{
+          filterMode,
+          filterSelectionMode,
+          filterShowChecks,
+          filterIcon,
+          filterChipIcon,
+          showFilterChipIcon,
+        }}
+        filterProps={{
+          filterIcon,
+          filterIconColor,
+          filterActiveColor,
+          showFilterCount,
+          showFilterSelectAll,
+          filterCountBgColor,
+          filterCountTextColor,
+          filterSearchable,
+          filterCloseOnSelect,
+          showFilterChipIcon,
+          filterChipIcon,
+          filterChipSize,
+          filterChipVariant,
+          clearFiltersLabel,
+          clearFiltersIcon,
+          clearColumnFilterLabel,
+          selectAllFilterLabel,
+          filterSearchPlaceholder,
+          filterEmptyOptionsLabel,
+          filterPopoverMaxHeight,
+          filterPopoverZIndex,
+          filterPopoverBgColor,
+          filterPopoverBorderColor,
+          filterPopoverTextColor,
+          filterPopoverMutedColor,
+          filterPopoverFooterBgColor,
+          filterPopoverFooterBorderColor,
+          filterOptionHoverBgColor,
+          filterOptionSelectedBgColor,
+          filterOptionSelectedTextColor,
+          filterCheckBgColor,
+          filterSelectAllColor,
+          filterClearColumnColor,
+          filterChipBgColor,
+          filterChipTextColor,
+          filterChipIconColor,
+          filterChipBorderColor,
+          filterChipDeleteIcon,
+          filterChipDeleteIconColor,
+          clearFiltersColor,
+          filterButtonProps,
+          filterPopoverProps,
+          filterScrollBarProps,
+          filterCheckProps,
+          filterOptionButtonProps,
+          filterSearchInputProps,
+          filterSelectAllButtonProps,
+          filterClearColumnButtonProps,
+          filterChipProps,
+          clearFiltersButtonProps,
+        }}
+        onClearAllFilters={onClearAllFilters}
+        formatFilterChipLabel={formatFilterChipLabel}
+        showTagsColumn={showInboxTagsColumn}
+        showAttachments={showInboxAttachments}
+        showRowActions={showInboxRowActions}
+        footer={inboxFooter}
+        showStar={showStar}
+        showImportant={showImportant}
+        starIcon={starIcon}
+        starActiveIcon={starActiveIcon}
+        starIconSize={starIconSize}
+        importantIcon={importantIcon}
+        importantActiveIcon={importantActiveIcon}
+        importantIconSize={importantIconSize}
+        quickSelectIcon={quickSelectIcon}
+        overflowIcon={overflowIcon}
+        prevPageIcon={prevPageIcon}
+        nextPageIcon={nextPageIcon}
+        submenuIcon={submenuIcon}
+        showTooltips={showTooltips}
+        tooltips={inboxTooltips}
+        starTooltip={starTooltip}
+        starActiveTooltip={starActiveTooltip}
+        importantTooltip={importantTooltip}
+        importantActiveTooltip={importantActiveTooltip}
+        tooltipPosition={tooltipPosition}
+        tooltipDelay={tooltipDelay}
+        tooltipBgColor={tooltipBgColor}
+        tooltipTextColor={tooltipTextColor}
+        tooltipBorderColor={tooltipBorderColor}
+        theme={theme}
+        uiConfig={uiConfig}
+        config={configProp}
+        schema={schema}
+        loading={loading}
+        skeletonRows={skeletonRows}
+        error={error}
+        onRetry={onRetry}
+        emptyIcon={EmptyIcon}
+        emptyMessage={emptyMessage}
+        maxHeight={maxHeight}
+        width={width}
+        labels={inboxLabels}
+        surfaceColor={surfaceColor}
+        headerColor={headerColor}
+        textColor={textColor}
+        headingColor={headingColor}
+        mutedTextColor={mutedTextColor}
+        borderColor={borderColor}
+        rowBorderColor={rowBorderColor}
+        hoverColor={hoverColor}
+        accentColor={accentColor}
+        selectedBgColor={selectedBgColor}
+        unreadBgColor={unreadBgColor}
+        readBgColor={readBgColor}
+        bannerBgColor={bannerBgColor}
+        bannerBorderColor={bannerBorderColor}
+        bannerTextColor={bannerTextColor}
+        starColor={starColor}
+        importantColor={importantColor}
+        dangerColor={dangerColor}
+        scrollBarProps={inboxScrollBarProps}
+        menuPopoverProps={inboxMenuPopoverProps}
+        segmentedControlProps={inboxSegmentedControlProps}
+        bannerProps={inboxBannerProps}
+        skeletonProps={inboxSkeletonProps}
+        checkProps={inboxCheckProps}
+        tooltipProps={inboxTooltipProps}
+        className={className}
+        style={style}
+      />
+    );
+  }
   if (variant === 'results') {
     return <ResultsTable
       columns={columns} data={data} summary={summary} summaryLabel={summaryLabel}
@@ -209,7 +532,28 @@ const Table = ({
       emptyIcon={EmptyIcon} emptyMessage={emptyMessage} skeletonRows={skeletonRows}
       skeletonProps={resultsSkeletonProps} scrollBarProps={resultsScrollBarProps}
       keyExtractor={keyExtractor} rowClassName={rowClassName}
-      rowKey={rowKey} onRowClick={onRowClick} stickyHeader={stickyHeader}
+      rowKey={rowKey} onRowClick={onRowClick}
+      rowContextMenu={rowContextMenu}
+      rowContextMenuLoading={rowContextMenuLoading}
+      rowContextMenuLoadingVariant={rowContextMenuLoadingVariant ?? popoverLoadingVariant}
+      rowContextMenuLoadingSize={rowContextMenuLoadingSize ?? popoverLoadingSize}
+      rowContextMenuLoadingText={rowContextMenuLoadingText ?? popoverLoadingText}
+      rowContextMenuLoadingProps={rowContextMenuLoadingProps ?? popoverLoadingProps}
+      rowContextMenuError={rowContextMenuError}
+      rowContextMenuEmpty={rowContextMenuEmpty}
+      popoverErrorIcon={popoverErrorIcon}
+      popoverErrorIconColor={popoverErrorIconColor}
+      popoverErrorText={popoverErrorText}
+      popoverErrorTextColor={popoverErrorTextColor}
+      onPopoverRetry={onPopoverRetry}
+      popoverRetryLabel={popoverRetryLabel}
+      popoverEmptyIcon={popoverEmptyIcon}
+      popoverEmptyIconColor={popoverEmptyIconColor}
+      popoverEmptyText={popoverEmptyText}
+      popoverEmptyTextColor={popoverEmptyTextColor}
+      onRowContextAction={onRowContextAction}
+      rowContextMenuProps={rowContextMenuProps} theme={theme} onAction={onAction}
+      stickyHeader={stickyHeader}
       maxHeight={maxHeight} width={width} className={className} style={style}
     />;
   }
@@ -380,6 +724,7 @@ const Table = ({
       case 'checkbox': return <CheckCell col={col} row={row} value={value} />;
       case 'input': return <InputCell col={col} row={row} value={value} />;
       case 'select': return <SelectCell col={col} row={row} value={value} />;
+      case 'popover-select': return <PopoverSelectCell col={col} row={row} value={value} />;
       case 'datepicker': return <DatePickerCell col={col} row={row} value={value} />;
       case 'date': return <DateCell col={col} value={value} />;
       case 'number': return <NumberCell col={col} value={value} />;
@@ -436,11 +781,12 @@ const Table = ({
       return (
         <React.Fragment key={key}>
           <tr
-            className={`${styles[config.row]} ${isExpanded ? styles.rowExpanded : ''} ${rowClassName ? rowClassName(row, rowIndex) : ''}`}
+            className={`${styles[config.row]} ${isExpanded ? styles.rowExpanded : ''} ${rowMenu.contextState?.rowKeyId === key ? styles.rowContextActive : ''} ${rowClassName ? rowClassName(row, rowIndex) : ''}`}
             onClick={() => {
               onRowClick?.(row, rowIndex);
               if ((expandable || isB) && canExpand) toggleExpand(key);
             }}
+            onContextMenu={(e) => rowMenu.openAtPosition(e, row, rowIndex, key)}
             style={{ cursor: pointer ? 'pointer' : isB ? 'default' : undefined }}
           >
             {visibleColumns.map((col, colIndex) => (
@@ -604,7 +950,51 @@ const Table = ({
     </ScrollBar>
   );
 
-  if (!needsRootWrapper) return table;
+  const contextMenuNode = (
+    <RowContextMenu
+      contextState={rowMenu.contextState}
+      rowContextMenu={rowContextMenu}
+      loading={rowContextMenuLoading}
+      loadingVariant={rowContextMenuLoadingVariant ?? popoverLoadingVariant}
+      loadingSize={rowContextMenuLoadingSize ?? popoverLoadingSize}
+      loadingText={rowContextMenuLoadingText ?? popoverLoadingText}
+      loadingProps={rowContextMenuLoadingProps ?? popoverLoadingProps}
+      skeletonProps={popoverSkeletonProps}
+      error={rowContextMenuError}
+      errorIcon={popoverErrorIcon}
+      errorIconColor={popoverErrorIconColor}
+      errorText={popoverErrorText}
+      errorTextColor={popoverErrorTextColor}
+      onRetry={onPopoverRetry}
+      retryLabel={popoverRetryLabel}
+      empty={rowContextMenuEmpty}
+      emptyIcon={popoverEmptyIcon}
+      emptyIconColor={popoverEmptyIconColor}
+      emptyText={popoverEmptyText}
+      emptyTextColor={popoverEmptyTextColor}
+      onClose={rowMenu.closeContextMenu}
+      onRowContextAction={onRowContextAction}
+      onAction={onAction}
+      theme={theme}
+      bgColor={surfaceColor}
+      textColor={textColor}
+      mutedColor={mutedTextColor}
+      borderColor={borderColor}
+      hoverBgColor={hoverColor}
+      dangerColor={dangerColor}
+      accentColor={accentColor}
+      menuPopoverProps={rowContextMenuProps}
+    />
+  );
+
+  if (!needsRootWrapper) {
+    return (
+      <>
+        {table}
+        {contextMenuNode}
+      </>
+    );
+  }
 
   return (
     <div className={`${styles.root} ${className}`.trim()} style={themeVars}>
@@ -649,11 +1039,12 @@ const Table = ({
           sliderLabel={scrollSliderLabel}
         />
       )}
+      {contextMenuNode}
     </div>
   );
 };
 
-Table.VARIANTS = { A: 'A', B: 'B', RESULTS: 'results', RESPONSIVE: 'responsive' };
+Table.VARIANTS = { A: 'A', B: 'B', RESULTS: 'results', RESPONSIVE: 'responsive', INBOX: 'inbox', MAIL: 'mail' };
 Table.FILTER_MODES = FILTER_MODES;
 Table.FILTER_SELECTION_MODES = FILTER_SELECTION_MODES;
 

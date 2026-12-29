@@ -3,6 +3,18 @@ export const MONTHS = [
   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
 ];
 
+export const MONTHS_SHORT = [
+  'Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun',
+  'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic',
+];
+
+export const CALENDAR_VARIANTS = {
+  POPOVER: 'popover',
+  INLINE: 'inline',
+  COMPACT: 'compact',
+  COMPACT_INLINE: 'compact-inline',
+};
+
 export const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
 export const WEEKDAYS_ABBR = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
@@ -35,12 +47,17 @@ export const SELECTED_VARIANTS = {
   OUTLINE: 'outline',
 };
 
+export const DEFAULT_CALENDAR_VARIANT = CALENDAR_VARIANTS.POPOVER;
 export const DEFAULT_NAV_MODE = NAV_MODES.MONTH;
 export const DEFAULT_INPUT_VARIANT = INPUT_VARIANTS.OUTLINED;
 export const DEFAULT_SELECTED_VARIANT = SELECTED_VARIANTS.FILLED;
 export const DEFAULT_SHOW_FOOTER = false;
+export const DEFAULT_COMPACT_SHOW_FOOTER = true;
 export const DEFAULT_WEEK_STARTS_ON = 1;
 export const DEFAULT_DATE_FORMAT = 'dd/MM/yyyy';
+
+export const COMPACT_POPOVER_WIDTH = 248;
+export const COMPACT_SKELETON_CELL_COUNT = 35;
 
 export const HOLD_INITIAL_DELAY_MS = 350;
 export const HOLD_REPEAT_INTERVAL_MS = 110;

@@ -1,16 +1,18 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { format, isSameDay, isSameMonth } from 'date-fns';
 import { ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
 import styles from './index.module.css';
 import Button from '../../../Button/index';
 import Selector from '../../../Material-UI/Components/Selector/index';
 import ModalTooltip from '../../../ModalTooltip/ModalTooltip';
+import ScrollBar from '../../../ScrollBar/index';
 import SegmentedControl from '../../../SegmentedControl/index';
 import Skeleton from '../../../Skeleton/index';
 import Text from '../../../Text/index';
 import { UiIcon } from '../../../../../common/ui-config/index';
 import {
   MONTHS,
+  MONTHS_SHORT,
   WEEKDAYS,
   DEFAULT_LABELS,
   DEFAULT_SHOW_FOOTER,
@@ -18,6 +20,7 @@ import {
   SELECTED_VARIANTS,
   NAV_MODES,
   SKELETON_CELL_COUNT,
+  COMPACT_SKELETON_CELL_COUNT,
 } from '../../Constants';
 import {
   isDayInRange,
@@ -41,8 +44,10 @@ const CalendarGrid = ({
   monthStart,
   days,
   months = MONTHS,
+  monthsShort = MONTHS_SHORT,
   weekdays = WEEKDAYS,
   labels = DEFAULT_LABELS,
+  compact = false,
   navMode = NAV_MODES.MONTH,
   onNavModeChange,
   showSelectors,
@@ -123,6 +128,26 @@ const CalendarGrid = ({
   const currentMonthIndex = currentDate.getMonth();
   const years = getFilteredYears(currentYear, minDate, maxDate, availability);
   const monthOptions = getFilteredMonths(currentYear, minDate, maxDate, months, availability);
+  const allowedMonthIndices = useMemo(
+    () => new Set(monthOptions.map((opt) => opt.value)),
+    [monthOptions]
+  );
+  const [compactSelectorView, setCompactSelectorView] = useState('months');
+
+  useEffect(() => {
+    if (!showSelectors) {
+      setCompactSelectorView('months');
+    }
+  }, [showSelectors]);
+
+  const currentYearIdx = years.indexOf(currentYear);
+  // `years` viene ordenado de mayor a menor (ej. [2031, ..., 2025, ...])
+  const prevAvailableYear = currentYearIdx >= 0 && currentYearIdx < years.length - 1
+    ? years[currentYearIdx + 1]
+    : null;
+  const nextAvailableYear = currentYearIdx > 0
+    ? years[currentYearIdx - 1]
+    : null;
 
   const isPrevDisabled = showSelectors || disablePrevStep;
   const isNextDisabled = showSelectors || disableNextStep;
@@ -130,13 +155,14 @@ const CalendarGrid = ({
   const prevHoldProps = useHoldRepeat(onPrevStep, isPrevDisabled);
   const nextHoldProps = useHoldRepeat(onNextStep, isNextDisabled);
 
-  const prevAriaLabel = navMode === NAV_MODES.YEAR ? labels.prevYear : labels.prevMonth;
-  const nextAriaLabel = navMode === NAV_MODES.YEAR ? labels.nextYear : labels.nextMonth;
+  const prevAriaLabel = !compact && navMode === NAV_MODES.YEAR ? labels.prevYear : labels.prevMonth;
+  const nextAriaLabel = !compact && navMode === NAV_MODES.YEAR ? labels.nextYear : labels.nextMonth;
 
   const navBtnStyle = {
     ...(navButtonColor ? { color: navButtonColor } : {}),
     ...(navButtonBgColor ? { backgroundColor: navButtonBgColor } : {}),
     visibility: showSelectors ? 'hidden' : 'visible',
+    ...(compact ? { width: 28, height: 28, minWidth: 28, padding: 0 } : {}),
     ...(navButtonProps?.style || {}),
   };
   const resolvedConfirmTextColor = confirmButtonTextColor || selectedTextColor;
@@ -164,12 +190,122 @@ const CalendarGrid = ({
   );
 
   return (
-    <div className={`${styles.calendarGrid} ${className}`.trim()}>
-      <div className={styles.headerBlock}>
-        <div className={`${styles.header} ${headerAction ? styles.headerWithAction : ''}`.trim()}>
+    <div className={`${styles.calendarGrid} ${compact ? styles.calendarGridCompact : ''} ${className}`.trim()}>
+      {compact ? (
+        <div className={styles.compactHeaderWrapper}>
+          <div className={styles.compactHeader}>
+            <Button
+              variant="ghost"
+              size="small"
+              circle
+              icon={(iconProps) => <ChevronLeft {...iconProps} size={16} strokeWidth={2} />}
+              color="inherit"
+              hoverColor={navButtonHoverBgColor || hoverColor}
+              aria-label={prevAriaLabel}
+              disabled={isPrevDisabled}
+              {...prevHoldProps}
+              {...navButtonProps}
+              style={navBtnStyle}
+            />
+
+            <button
+              type="button"
+              className={styles.compactTitleTrigger}
+              onClick={onToggleSelectors}
+              aria-expanded={showSelectors}
+            >
+              <Text variant="inherit" noWrap className={styles.compactMonthName}>
+                {monthsShort[currentMonthIndex]} {currentYear}
+              </Text>
+              <svg
+                width="10"
+                height="10"
+                viewBox="0 0 10 10"
+                aria-hidden="true"
+                className={`${styles.compactCaret} ${showSelectors ? styles.compactCaretOpen : ''}`}
+              >
+                <path d="M2 3.5L5 7L8 3.5H2Z" fill="currentColor" />
+              </svg>
+            </button>
+
+            <Button
+              variant="ghost"
+              size="small"
+              circle
+              icon={(iconProps) => <ChevronRight {...iconProps} size={16} strokeWidth={2} />}
+              color="inherit"
+              hoverColor={navButtonHoverBgColor || hoverColor}
+              aria-label={nextAriaLabel}
+              disabled={isNextDisabled}
+              {...nextHoldProps}
+              {...navButtonProps}
+              style={navBtnStyle}
+            />
+          </div>
+
           {headerAction ? (
-            <>
-              <div className={styles.navCluster}>
+            <div className={styles.compactHeaderActionRow}>{headerAction}</div>
+          ) : null}
+        </div>
+      ) : (
+        <div className={styles.headerBlock}>
+          <div className={`${styles.header} ${headerAction ? styles.headerWithAction : ''}`.trim()}>
+            {headerAction ? (
+              <>
+                <div className={styles.navCluster}>
+                  <Button
+                    variant="ghost"
+                    size="small"
+                    circle
+                    icon={ChevronLeft}
+                    color="inherit"
+                    hoverColor={navButtonHoverBgColor || hoverColor}
+                    aria-label={prevAriaLabel}
+                    disabled={isPrevDisabled}
+                    {...prevHoldProps}
+                    {...navButtonProps}
+                    style={navBtnStyle}
+                  />
+
+                  <SegmentedControl
+                    size="small"
+                    ariaLabel={`${labels.month} / ${labels.year}`}
+                    value={navMode}
+                    onChange={(nextMode) => onNavModeChange?.(nextMode)}
+                    bgColor={segmentedBgColor ?? mutedBgColor}
+                    borderColor={segmentedBorderColor}
+                    activeBgColor={segmentedActiveBgColor ?? bgColor}
+                    activeBorderColor={segmentedActiveBorderColor ?? borderColor}
+                    textColor={segmentedTextColor ?? mutedColor}
+                    hoverTextColor={segmentedHoverTextColor ?? textColor}
+                    activeTextColor={segmentedActiveTextColor ?? accentColor ?? 'var(--cp-accent, #6366f1)'}
+                    rippleColor={segmentedRippleColor}
+                    options={[
+                      { value: NAV_MODES.MONTH, label: labels.month },
+                      { value: NAV_MODES.YEAR, label: labels.year },
+                    ]}
+                    {...segmentedControlProps}
+                  />
+
+                  <Button
+                    variant="ghost"
+                    size="small"
+                    circle
+                    icon={ChevronRight}
+                    color="inherit"
+                    hoverColor={navButtonHoverBgColor || hoverColor}
+                    aria-label={nextAriaLabel}
+                    disabled={isNextDisabled}
+                    {...nextHoldProps}
+                    {...navButtonProps}
+                    style={navBtnStyle}
+                  />
+                </div>
+
+                <div className={styles.headerActionSlot}>{headerAction}</div>
+              </>
+            ) : (
+              <>
                 <Button
                   variant="ghost"
                   size="small"
@@ -217,127 +353,174 @@ const CalendarGrid = ({
                   {...navButtonProps}
                   style={navBtnStyle}
                 />
-              </div>
+              </>
+            )}
+          </div>
 
-              <div className={styles.headerActionSlot}>{headerAction}</div>
-            </>
-          ) : (
-            <>
-              <Button
-                variant="ghost"
-                size="small"
-                circle
-                icon={ChevronLeft}
-                color="inherit"
-                hoverColor={navButtonHoverBgColor || hoverColor}
-                aria-label={prevAriaLabel}
-                disabled={isPrevDisabled}
-                {...prevHoldProps}
-                {...navButtonProps}
-                style={navBtnStyle}
-              />
-
-              <SegmentedControl
-                size="small"
-                ariaLabel={`${labels.month} / ${labels.year}`}
-                value={navMode}
-                onChange={(nextMode) => onNavModeChange?.(nextMode)}
-                bgColor={segmentedBgColor ?? mutedBgColor}
-                borderColor={segmentedBorderColor}
-                activeBgColor={segmentedActiveBgColor ?? bgColor}
-                activeBorderColor={segmentedActiveBorderColor ?? borderColor}
-                textColor={segmentedTextColor ?? mutedColor}
-                hoverTextColor={segmentedHoverTextColor ?? textColor}
-                activeTextColor={segmentedActiveTextColor ?? accentColor ?? 'var(--cp-accent, #6366f1)'}
-                rippleColor={segmentedRippleColor}
-                options={[
-                  { value: NAV_MODES.MONTH, label: labels.month },
-                  { value: NAV_MODES.YEAR, label: labels.year },
-                ]}
-                {...segmentedControlProps}
-              />
-
-              <Button
-                variant="ghost"
-                size="small"
-                circle
-                icon={ChevronRight}
-                color="inherit"
-                hoverColor={navButtonHoverBgColor || hoverColor}
-                aria-label={nextAriaLabel}
-                disabled={isNextDisabled}
-                {...nextHoldProps}
-                {...navButtonProps}
-                style={navBtnStyle}
-              />
-            </>
-          )}
+          <button type="button" className={styles.headerTitleContainer} onClick={onToggleSelectors}>
+            <Text variant="inherit" noWrap className={styles.monthName}>
+              {months[currentMonthIndex]} {currentYear}
+            </Text>
+            <ChevronDown size={14} className={`${styles.dropdownChevron} ${showSelectors ? styles.chevronChevronOpen : ''}`} />
+          </button>
         </div>
-
-        <button type="button" className={styles.headerTitleContainer} onClick={onToggleSelectors}>
-          <span className={styles.monthName}>
-            {months[currentMonthIndex]} {currentYear}
-          </span>
-          <ChevronDown size={14} className={`${styles.dropdownChevron} ${showSelectors ? styles.chevronChevronOpen : ''}`} />
-        </button>
-      </div>
+      )}
 
       {showSelectors ? (
-        <div className={styles.selectorsPanel}>
-          <div className={styles.selectorGroup}>
-            <Selector
-              label={labels.month}
-              value={currentMonthIndex}
-              onChange={onMonthChange}
-              options={monthOptions}
-              disableClearable
-              {...sharedSelectorColors}
-              {...(selectorsPopperZIndex !== undefined ? { popperZIndex: selectorsPopperZIndex } : {})}
-              {...selectorProps}
-            />
+        compact ? (
+          <div className={styles.compactSelectorsPanel}>
+            <div className={styles.compactYearBar}>
+              <Button
+                variant="ghost"
+                size="small"
+                circle
+                icon={(iconProps) => <ChevronLeft {...iconProps} size={15} />}
+                color="inherit"
+                hoverColor={navButtonHoverBgColor || hoverColor}
+                aria-label={labels.prevYear}
+                disabled={prevAvailableYear === null}
+                onClick={() => prevAvailableYear !== null && onYearChange?.({ target: { value: String(prevAvailableYear) } })}
+                style={{ width: 26, height: 26, minWidth: 26, padding: 0, ...(navButtonColor ? { color: navButtonColor } : {}) }}
+              />
+
+              <button
+                type="button"
+                className={styles.compactYearToggle}
+                onClick={() => setCompactSelectorView((prev) => (prev === 'years' ? 'months' : 'years'))}
+              >
+                <Text variant="inherit" noWrap>{currentYear}</Text>
+                <ChevronDown
+                  size={12}
+                  className={`${styles.dropdownChevron} ${compactSelectorView === 'years' ? styles.chevronChevronOpen : ''}`}
+                />
+              </button>
+
+              <Button
+                variant="ghost"
+                size="small"
+                circle
+                icon={(iconProps) => <ChevronRight {...iconProps} size={15} />}
+                color="inherit"
+                hoverColor={navButtonHoverBgColor || hoverColor}
+                aria-label={labels.nextYear}
+                disabled={nextAvailableYear === null}
+                onClick={() => nextAvailableYear !== null && onYearChange?.({ target: { value: String(nextAvailableYear) } })}
+                style={{ width: 26, height: 26, minWidth: 26, padding: 0, ...(navButtonColor ? { color: navButtonColor } : {}) }}
+              />
+            </div>
+
+            {compactSelectorView === 'years' ? (
+              <ScrollBar vertical maxHeight={164}>
+                <div className={styles.compactOptionGrid}>
+                  {years.map((yr) => {
+                    const isActiveYear = yr === currentYear;
+                    return (
+                      <button
+                        key={yr}
+                        type="button"
+                        className={`${styles.compactOptionPill} ${isActiveYear ? styles.compactOptionPillActive : ''}`}
+                        onClick={() => {
+                          onYearChange?.({ target: { value: String(yr) } });
+                          setCompactSelectorView('months');
+                        }}
+                      >
+                        <Text variant="inherit" noWrap>{yr}</Text>
+                      </button>
+                    );
+                  })}
+                </div>
+              </ScrollBar>
+            ) : (
+              <div className={styles.compactOptionGrid}>
+                {monthsShort.map((shortLabel, idx) => {
+                  const isAllowed = allowedMonthIndices.has(idx);
+                  const isActiveMonth = idx === currentMonthIndex;
+                  return (
+                    <button
+                      key={`${shortLabel}-${idx}`}
+                      type="button"
+                      disabled={!isAllowed}
+                      className={`${styles.compactOptionPill} ${isActiveMonth ? styles.compactOptionPillActive : ''} ${!isAllowed ? styles.compactOptionPillDisabled : ''}`}
+                      onClick={() => {
+                        if (!isAllowed) return;
+                        onMonthChange?.({ target: { value: String(idx) } });
+                        onConfirmSelectors?.();
+                      }}
+                    >
+                      <Text variant="inherit" noWrap>{shortLabel}</Text>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
-          <div className={styles.selectorGroup}>
-            <Selector
-              label={labels.year}
-              value={currentYear}
-              onChange={onYearChange}
-              options={years.map(y => ({ value: y, label: String(y) }))}
-              disableClearable
-              {...sharedSelectorColors}
-              {...(selectorsPopperZIndex !== undefined ? { popperZIndex: selectorsPopperZIndex } : {})}
-              {...selectorProps}
-            />
+        ) : (
+          <div className={styles.selectorsPanel}>
+            <div className={styles.selectorGroup}>
+              <Selector
+                label={labels.month}
+                value={currentMonthIndex}
+                onChange={onMonthChange}
+                options={monthOptions}
+                disableClearable
+                {...sharedSelectorColors}
+                {...(selectorsPopperZIndex !== undefined ? { popperZIndex: selectorsPopperZIndex } : {})}
+                {...selectorProps}
+              />
+            </div>
+            <div className={styles.selectorGroup}>
+              <Selector
+                label={labels.year}
+                value={currentYear}
+                onChange={onYearChange}
+                options={years.map(y => ({ value: y, label: String(y) }))}
+                disableClearable
+                {...sharedSelectorColors}
+                {...(selectorsPopperZIndex !== undefined ? { popperZIndex: selectorsPopperZIndex } : {})}
+                {...selectorProps}
+              />
+            </div>
+            <Button
+              variant="primary"
+              fullWidth
+              onClick={onConfirmSelectors}
+              color={confirmButtonColor || selectedColor || 'var(--cp-selected, #6366f1)'}
+              {...confirmButtonProps}
+              style={{
+                marginTop: '0.5rem',
+                ...(resolvedConfirmTextColor ? { color: resolvedConfirmTextColor } : {}),
+                ...(confirmButtonProps?.style || {}),
+              }}
+            >
+              {labels.confirm}
+            </Button>
           </div>
-          <Button
-            variant="primary"
-            fullWidth
-            onClick={onConfirmSelectors}
-            color={confirmButtonColor || selectedColor || 'var(--cp-selected, #6366f1)'}
-            {...confirmButtonProps}
-            style={{
-              marginTop: '0.5rem',
-              ...(resolvedConfirmTextColor ? { color: resolvedConfirmTextColor } : {}),
-              ...(confirmButtonProps?.style || {}),
-            }}
-          >
-            {labels.confirm}
-          </Button>
-        </div>
+        )
       ) : (
         <>
-          {range && <div className={styles.rangeHint}>{rangeHint}</div>}
+          {range && (
+            <div className={`${styles.rangeHint} ${compact ? styles.compactRangeHint : ''}`}>
+              <Text variant="inherit">{rangeHint}</Text>
+            </div>
+          )}
 
-          <div className={styles.weekDaysGrid}>
+          <div className={`${styles.weekDaysGrid} ${compact ? styles.compactWeekDaysGrid : ''}`}>
             {weekdays.map((day, idx) => (
-              <div key={`${day}-${idx}`} className={styles.weekDayName}>{day}</div>
+              <div key={`${day}-${idx}`} className={`${styles.weekDayName} ${compact ? styles.compactWeekDayName : ''}`}>
+                <Text variant="inherit" noWrap>{day}</Text>
+              </div>
             ))}
           </div>
 
-          <div className={styles.daysGrid} onMouseLeave={onDayMouseLeave} aria-busy={loading || undefined}>
+          <div
+            className={`${styles.daysGrid} ${compact ? styles.compactDaysGrid : ''}`}
+            onMouseLeave={onDayMouseLeave}
+            aria-busy={loading || undefined}
+          >
             {loading ? (
-              Array.from({ length: SKELETON_CELL_COUNT }, (_, idx) => (
-                <div key={`sk-${idx}`} className={styles.skeletonCell} aria-hidden="true">
-                  <Skeleton width={28} height={28} circle {...skeletonProps} />
+              Array.from({ length: compact ? COMPACT_SKELETON_CELL_COUNT : SKELETON_CELL_COUNT }, (_, idx) => (
+                <div key={`sk-${idx}`} className={`${styles.skeletonCell} ${compact ? styles.compactSkeletonCell : ''}`} aria-hidden="true">
+                  <Skeleton width={compact ? 24 : 28} height={compact ? 24 : 28} circle {...skeletonProps} />
                 </div>
               ))
             ) : (
@@ -353,13 +536,13 @@ const CalendarGrid = ({
                 });
 
                 if (cellState.isHidden) {
-                  return <div key={index} className={styles.hiddenDayCell} aria-hidden="true" />;
+                  return <div key={index} className={`${styles.hiddenDayCell} ${compact ? styles.compactHiddenDayCell : ''}`} aria-hidden="true" />;
                 }
 
                 const { dayConfig, isOutOfRange, isBlocked: isDayBlocked } = cellState;
                 const isToday = isSameDay(day, new Date());
 
-                let dayClassName = styles.dayCell;
+                let dayClassName = compact ? `${styles.dayCell} ${styles.compactDayCell}` : styles.dayCell;
                 let isSelected = false;
 
                 if (range) {
@@ -423,7 +606,7 @@ const CalendarGrid = ({
                     </Text>
                     {dayConfig?.icon && (
                       <span className={styles.customDayIcon}>
-                        <UiIcon icon={dayConfig.icon} size={10} color={dayConfig.dotColor || dayConfig.textColor} />
+                        <UiIcon icon={dayConfig.icon} size={compact ? 8 : 10} color={dayConfig.dotColor || dayConfig.textColor} />
                       </span>
                     )}
                     {dayConfig?.dotColor && !isSelected && (
@@ -470,7 +653,7 @@ const CalendarGrid = ({
       )}
 
       {showFooter && (
-        <div className={styles.footer}>
+        <div className={`${styles.footer} ${compact ? styles.compactFooter : ''}`}>
           <Button
             variant="ghost"
             size="small"
@@ -479,11 +662,21 @@ const CalendarGrid = ({
             hoverColor={hoverColor}
             {...clearButtonProps}
             style={{
-              ...(clearButtonColor ? { color: clearButtonColor } : {}),
+              ...(compact
+                ? {
+                    padding: '4px 6px',
+                    minWidth: 'auto',
+                    fontSize: '0.8125rem',
+                    fontWeight: 500,
+                    color: clearButtonColor || 'var(--cp-muted, #64748b)',
+                  }
+                : clearButtonColor
+                  ? { color: clearButtonColor }
+                  : {}),
               ...(clearButtonProps?.style || {}),
             }}
           >
-            {labels.clear}
+            <Text variant="inherit" noWrap>{labels.clear}</Text>
           </Button>
           <Button
             variant="ghost"
@@ -494,11 +687,21 @@ const CalendarGrid = ({
             hoverColor={hoverColor}
             {...todayButtonProps}
             style={{
-              color: todayButtonColor || accentColor || 'var(--cp-accent, #6366f1)',
+              ...(compact
+                ? {
+                    padding: '4px 6px',
+                    minWidth: 'auto',
+                    fontSize: '0.8125rem',
+                    fontWeight: 600,
+                    color: todayButtonColor || 'var(--cp-today-color, var(--cp-accent, #1d4ed8))',
+                  }
+                : {
+                    color: todayButtonColor || accentColor || 'var(--cp-accent, #6366f1)',
+                  }),
               ...(todayButtonProps?.style || {}),
             }}
           >
-            {labels.today}
+            <Text variant="inherit" noWrap>{labels.today}</Text>
           </Button>
         </div>
       )}

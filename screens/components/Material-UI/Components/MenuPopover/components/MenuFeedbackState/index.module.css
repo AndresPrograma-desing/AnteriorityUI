@@ -1,0 +1,24 @@
+.feedbackContainer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px 16px;
+  min-height: 92px;
+  min-width: 184px;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.iconWrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.feedbackText {
+  max-width: 240px;
+  line-height: 1.4;
+}

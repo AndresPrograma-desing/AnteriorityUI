@@ -1,0 +1,14 @@
+.menuList {
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  gap: 2px;
+  box-sizing: border-box;
+}
+
+.menuDivider {
+  height: 1px;
+  width: 100%;
+  background-color: var(--rcm-border, #e2e8f0);
+  margin: 4px 0;
+}

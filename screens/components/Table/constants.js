@@ -1,4 +1,11 @@
-export const VARIANTS = { A: 'A', B: 'B', RESULTS: 'results', RESPONSIVE: 'responsive' };
+export const VARIANTS = {
+  A: 'A',
+  B: 'B',
+  RESULTS: 'results',
+  RESPONSIVE: 'responsive',
+  INBOX: 'inbox',
+  MAIL: 'mail',
+};
 export const DEFAULT_VARIANT = 'A';
 
 export const FILTER_MODES = {

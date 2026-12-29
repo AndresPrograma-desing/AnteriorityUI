@@ -1,0 +1,28 @@
+.inboxRoot {
+  width: 100%;
+  background-color: var(--inbox-surface, #ffffff);
+  color: var(--inbox-text, #0f172a);
+  border: 1px solid var(--inbox-border, #e2e8f0);
+  border-radius: 12px;
+  overflow: hidden;
+  box-sizing: border-box;
+  font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif);
+}
+
+.rowsList {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.footerBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 14px;
+  border-top: 1px solid var(--inbox-border, #e2e8f0);
+  background-color: var(--inbox-subtle, #f8fafc);
+  color: var(--inbox-muted, #64748b);
+  font-size: 0.76rem;
+}

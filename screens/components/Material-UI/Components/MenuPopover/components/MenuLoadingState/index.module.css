@@ -1,0 +1,31 @@
+.loaderContainer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px;
+  min-height: 88px;
+  min-width: 168px;
+  box-sizing: border-box;
+}
+
+.skeletonList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  min-width: 180px;
+  box-sizing: border-box;
+}
+
+.skeletonRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+}
+
+.loadingCaption {
+  margin-top: 6px;
+  text-align: center;
+}

@@ -1,7 +1,10 @@
 // Paletas centralizadas de colores para temas claro y oscuro de AnteriorityUI.
-// Regla del proyecto: todo componente o modal nuevo que maneje tema claro/oscuro
-// debe tomar sus colores base desde este archivo (sin refactorizar masivamente los
-// componentes previos ya estabilizados).
+// Regla del proyecto: NO escribir literales hex en el `constants.js` de cada
+// componente — todo componente o modal nuevo o modificado debe tomar sus colores
+// base desde este archivo (`LIGHT_COLORS`, `DARK_COLORS`, `THEME_MODES`,
+// `getThemeColors`). Si hace falta un color que todavía no existe, agregarlo acá
+// en ambas paletas (sin refactorizar masivamente los componentes previos ya
+// estabilizados).
 
 export const THEME_MODES = {
   LIGHT: 'light',
@@ -50,6 +53,10 @@ export const LIGHT_COLORS = {
   infoBg: '#f0f9ff',
   infoBorder: '#bae6fd',
 
+  // Indicadores / marcadores
+  star: '#eab308',
+  important: '#64748b',
+
   // Controles
   inputBg: '#ffffff',
   inputBorder: '#cbd5e1',
@@ -76,6 +83,7 @@ export const LIGHT_COLORS = {
 
   // Sombras
   shadowModal: '0 24px 48px rgba(15, 23, 42, 0.18)',
+  shadowPopover: '0 10px 25px -5px rgba(15, 23, 42, 0.1), 0 4px 10px -4px rgba(15, 23, 42, 0.05)',
   shadowCard: '0 1px 3px rgba(15, 23, 42, 0.08)',
 };
 
@@ -121,6 +129,10 @@ export const DARK_COLORS = {
   infoBg: 'rgba(56, 189, 248, 0.16)',
   infoBorder: 'rgba(56, 189, 248, 0.4)',
 
+  // Indicadores / marcadores
+  star: '#facc15',
+  important: '#94a3b8',
+
   // Controles
   inputBg: '#111827',
   inputBorder: '#334155',
@@ -147,6 +159,7 @@ export const DARK_COLORS = {
 
   // Sombras
   shadowModal: '0 24px 48px rgba(2, 6, 23, 0.55)',
+  shadowPopover: '0 14px 32px rgba(2, 6, 23, 0.55)',
   shadowCard: '0 1px 3px rgba(2, 6, 23, 0.35)',
 };
 

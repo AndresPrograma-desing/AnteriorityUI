@@ -1,6 +1,7 @@
 import React from 'react';
 import ScrollBar from '../../../ScrollBar';
 import Skeleton from '../../../Skeleton/index';
+import RowContextMenu, { useRowContextMenu } from '../RowContextMenu/index';
 import styles from './index.module.css';
 
 const resolve = (option, row, rowIndex, column) =>
@@ -23,8 +24,36 @@ const ResultsTable = ({
   headingColor, mutedTextColor, borderColor, hoverColor, loading, error,
   onRetry, emptyIcon: EmptyIcon, emptyMessage, skeletonRows, skeletonProps,
   scrollBarProps, keyExtractor, rowClassName, rowKey, onRowClick,
+  rowContextMenu,
+  rowContextMenuLoading,
+  rowContextMenuLoadingVariant,
+  rowContextMenuLoadingSize,
+  rowContextMenuLoadingText,
+  rowContextMenuLoadingProps,
+  rowContextMenuError,
+  rowContextMenuEmpty,
+  popoverErrorIcon,
+  popoverErrorIconColor,
+  popoverErrorText,
+  popoverErrorTextColor,
+  onPopoverRetry,
+  popoverRetryLabel,
+  popoverEmptyIcon,
+  popoverEmptyIconColor,
+  popoverEmptyText,
+  popoverEmptyTextColor,
+  onRowContextAction,
+  rowContextMenuProps,
+  theme,
+  onAction,
   stickyHeader, maxHeight, width, className, style,
 }) => {
+  const rowMenu = useRowContextMenu(
+    rowContextMenu,
+    rowContextMenuLoading,
+    rowContextMenuError,
+    rowContextMenuEmpty
+  );
   const { className: scrollBarClassName = '', style: scrollBarStyle, ...otherScrollBarProps } = scrollBarProps ?? {};
   const vars = {
     ...(surfaceColor && { '--results-surface': surfaceColor }),
@@ -74,34 +103,100 @@ const ResultsTable = ({
     );
   };
 
-  return <ScrollBar horizontal vertical={stickyHeader} maxHeight={stickyHeader ? maxHeight : undefined}
-    className={`${styles.wrapper} ${className} ${scrollBarClassName}`.trim()}
-    style={{ ...vars, ...scrollBarStyle }} {...otherScrollBarProps}>
-    <table className={styles.table} style={width ? { width } : undefined}>
-      <thead className={stickyHeader ? styles.sticky : undefined}><tr>
-        {columns.map((column, index) => <th key={column.key ?? column.accessor ?? index}
-          scope="col" style={{ width: column.width, minWidth: column.width }}>
-          <span>{column.header ?? column.label}</span>
-        </th>)}
-      </tr></thead>
-      <tbody>
-        {summary && <tr className={styles.summaryRow}>{columns.map((column) => cell(column, summary, -1, true))}</tr>}
-        {loading ? Array.from({ length: skeletonRows }, (_, index) => <tr key={index}>
-          {columns.map((column, columnIndex) => <td key={column.key ?? column.accessor ?? columnIndex}>
-            <div className={styles.cell}><Skeleton height="20px" width="75%" {...skeletonProps} /></div>
-          </td>)}
-        </tr>) : error ? <tr><td colSpan={columns.length} className={styles.message}>
-          {String(error)} {onRetry && <button type="button" onClick={onRetry}>Reintentar</button>}
-        </td></tr> : data.length ? data.map((row, index) => <tr key={keyExtractor?.(row) ?? row[rowKey] ?? index}
-          className={`${onRowClick ? styles.clickable : ''} ${rowClassName?.(row, index) ?? ''}`.trim()}
-          onClick={() => onRowClick?.(row, index)}>
-          {columns.map((column) => cell(column, row, index))}
-        </tr>) : <tr><td colSpan={columns.length} className={styles.message}>
-          <EmptyIcon size={28} aria-hidden="true" /> {emptyMessage ?? 'No hay resultados disponibles'}
-        </td></tr>}
-      </tbody>
-    </table>
-  </ScrollBar>;
+  return (
+    <ScrollBar
+      horizontal
+      vertical={stickyHeader}
+      maxHeight={stickyHeader ? maxHeight : undefined}
+      className={`${styles.wrapper} ${className} ${scrollBarClassName}`.trim()}
+      style={{ ...vars, ...scrollBarStyle }}
+      {...otherScrollBarProps}
+    >
+      <table className={styles.table} style={width ? { width } : undefined}>
+        <thead className={stickyHeader ? styles.sticky : undefined}>
+          <tr>
+            {columns.map((column, index) => (
+              <th key={column.key ?? column.accessor ?? index} scope="col" style={{ width: column.width, minWidth: column.width }}>
+                <span>{column.header ?? column.label}</span>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {summary && <tr className={styles.summaryRow}>{columns.map((column) => cell(column, summary, -1, true))}</tr>}
+          {loading ? (
+            Array.from({ length: skeletonRows }, (_, index) => (
+              <tr key={index}>
+                {columns.map((column, columnIndex) => (
+                  <td key={column.key ?? column.accessor ?? columnIndex}>
+                    <div className={styles.cell}><Skeleton height="20px" width="75%" {...skeletonProps} /></div>
+                  </td>
+                ))}
+              </tr>
+            ))
+          ) : error ? (
+            <tr>
+              <td colSpan={columns.length} className={styles.message}>
+                {String(error)} {onRetry && <button type="button" onClick={onRetry}>Reintentar</button>}
+              </td>
+            </tr>
+          ) : data.length ? (
+            data.map((row, index) => {
+              const rKey = keyExtractor?.(row) ?? row[rowKey] ?? index;
+              return (
+                <tr
+                  key={rKey}
+                  className={`${onRowClick ? styles.clickable : ''} ${rowMenu.contextState?.rowKeyId === rKey ? styles.rowContextActive : ''} ${rowClassName?.(row, index) ?? ''}`.trim()}
+                  onClick={() => onRowClick?.(row, index)}
+                  onContextMenu={(e) => rowMenu.openAtPosition(e, row, index, rKey)}
+                >
+                  {columns.map((column) => cell(column, row, index))}
+                </tr>
+              );
+            })
+          ) : (
+            <tr>
+              <td colSpan={columns.length} className={styles.message}>
+                <EmptyIcon size={28} aria-hidden="true" /> {emptyMessage ?? 'No hay resultados disponibles'}
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+      <RowContextMenu
+        contextState={rowMenu.contextState}
+        rowContextMenu={rowContextMenu}
+        loading={rowContextMenuLoading}
+        loadingVariant={rowContextMenuLoadingVariant}
+        loadingSize={rowContextMenuLoadingSize}
+        loadingText={rowContextMenuLoadingText}
+        loadingProps={rowContextMenuLoadingProps}
+        error={rowContextMenuError}
+        errorIcon={popoverErrorIcon}
+        errorIconColor={popoverErrorIconColor}
+        errorText={popoverErrorText}
+        errorTextColor={popoverErrorTextColor}
+        onRetry={onPopoverRetry}
+        retryLabel={popoverRetryLabel}
+        empty={rowContextMenuEmpty}
+        emptyIcon={popoverEmptyIcon}
+        emptyIconColor={popoverEmptyIconColor}
+        emptyText={popoverEmptyText}
+        emptyTextColor={popoverEmptyTextColor}
+        onClose={rowMenu.closeContextMenu}
+        onRowContextAction={onRowContextAction}
+        onAction={onAction}
+        theme={theme}
+        bgColor={surfaceColor}
+        textColor={textColor}
+        mutedColor={mutedTextColor}
+        borderColor={borderColor}
+        hoverBgColor={hoverColor}
+        accentColor={accentColor}
+        menuPopoverProps={rowContextMenuProps}
+      />
+    </ScrollBar>
+  );
 };
 
 export default ResultsTable;

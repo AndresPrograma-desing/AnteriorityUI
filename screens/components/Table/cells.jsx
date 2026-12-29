@@ -1,9 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays, ChevronDown } from 'lucide-react';
+import { LIGHT_COLORS } from '../../../common/theme/colors';
 import Button from '../Button';
+import Chip from '../Chip/index';
 import Swich from '../Swich/index';
 import Checks from '../Checks/index';
 import Input from '../Input/index';
+import Text from '../Text/index';
+import MenuPopover from '../Material-UI/Components/MenuPopover/index';
 import Selector from '../Material-UI/Components/Selector/index';
 import AnchoredCalendar from '../CalendarPicker/components/AnchoredCalendar/index';
 import { formatDateValue } from './utils';
@@ -65,13 +69,18 @@ export function SwitchCell({ col, row, value }) {
 
 export function CheckCell({ col, row, value }) {
   return (
-    <span onClick={stop} style={{ display: 'inline-flex' }}>
+    <span onClick={stop} style={{ display: 'inline-flex', alignItems: 'center' }}>
       <Checks
         iconOnly
+        size={col.size ?? 'small'}
         checked={!!value}
         disabled={resolve(col.disabled, row) ?? false}
         checkedBgColor={col.checkedBgColor}
+        checkColor={col.checkColor ?? LIGHT_COLORS.accent}
+        uncheckedColor={col.uncheckedColor ?? LIGHT_COLORS.textMuted}
+        ariaLabel={resolve(col.ariaLabel, row)}
         onChange={() => col.onChange?.(row, !value)}
+        {...col.checkProps}
       />
     </span>
   );
@@ -140,13 +149,100 @@ export function SelectCell({ col, row, value }) {
   );
 }
 
+// Selector desplegable en celda usando `MenuPopover` (trigger tipo Chip + opciones en popover).
+export function PopoverSelectCell({ col, row, value }) {
+  const options = col.options || [];
+  const disabled = resolve(col.disabled, row) ?? false;
+  const activeOpt = options.find((opt) => opt.value === value);
+  const chipStyleProps = resolve(col.chipProps, row) || {};
+  const popoverProps = resolve(col.popoverProps, row) || {};
+
+  return (
+    <span onClick={stop} style={{ display: 'inline-flex', alignItems: 'center' }}>
+      <MenuPopover
+        selectionMode="single"
+        selectedValues={value}
+        showArrow={col.showArrow ?? true}
+        showCheckIcon={col.showCheckIcon ?? true}
+        showActiveCount={false}
+        disabled={disabled}
+        loading={Boolean(resolve(col.loading, row))}
+        loadingVariant={col.loadingVariant}
+        loadingSize={col.loadingSize}
+        loadingText={col.loadingText}
+        loadingColor={col.loadingColor}
+        loadingSkeletonRows={col.loadingSkeletonRows}
+        loadingProps={col.loadingProps}
+        skeletonProps={col.skeletonProps}
+        error={resolve(col.error, row)}
+        errorIcon={col.errorIcon}
+        errorIconSize={col.errorIconSize}
+        errorIconColor={col.errorIconColor}
+        errorText={resolve(col.errorText, row)}
+        errorTextColor={col.errorTextColor}
+        onRetry={col.onRetry ? () => col.onRetry(row) : undefined}
+        retryLabel={col.retryLabel}
+        empty={Boolean(resolve(col.empty, row))}
+        emptyIcon={col.emptyIcon}
+        emptyIconSize={col.emptyIconSize}
+        emptyIconColor={col.emptyIconColor}
+        emptyText={resolve(col.emptyText, row)}
+        emptyTextColor={col.emptyTextColor}
+        minWidth={col.popoverMinWidth ?? 176}
+        accentColor={col.accentColor ?? LIGHT_COLORS.accent}
+        bgColor={LIGHT_COLORS.surface}
+        textColor={LIGHT_COLORS.text}
+        borderColor={LIGHT_COLORS.border}
+        schema={{
+          title: col.popoverTitle,
+          options: options.map((opt) => ({
+            value: opt.value,
+            label: opt.label,
+            icon: opt.icon,
+            color: opt.color,
+            bgColor: opt.bgColor,
+            textColor: opt.textColor,
+            borderColor: opt.borderColor,
+            disabled: opt.disabled,
+          })),
+        }}
+        onSelectionChange={(next) => {
+          if (next !== null && next !== undefined) {
+            col.onChange?.(row, next);
+          }
+        }}
+        trigger={({ open, handleClick }) => (
+          <Chip
+            label={activeOpt?.label ?? value ?? col.placeholder ?? 'Elegir'}
+            variant={chipStyleProps.variant ?? 'soft'}
+            size="small"
+            radius="999px"
+            disabled={disabled}
+            selected={open}
+            endIcon={ChevronDown}
+            bgColor={chipStyleProps.bgColor ?? activeOpt?.bgColor}
+            textColor={chipStyleProps.textColor ?? activeOpt?.textColor}
+            borderColor={chipStyleProps.borderColor ?? activeOpt?.borderColor}
+            accentColor={chipStyleProps.accentColor ?? activeOpt?.color ?? LIGHT_COLORS.accent}
+            onClick={handleClick}
+            {...chipStyleProps}
+          />
+        )}
+        {...popoverProps}
+      />
+    </span>
+  );
+}
+
 // Fecha editable con el CalendarPicker de la librería. La celda muestra la fecha formateada y, al hacer
-// click, abre el calendario en un portal anclado a la celda (así no lo recorta el overflow de la tabla).
-// `onChange(row, 'YYYY-MM-DD')` ('' si se usa "Borrar"). Props: format, locale, placeholder, disabled, accentColor.
+// click, abre el calendario compacto (`variant="compact"`, configurable vía `calendarVariant`/`calendarProps`)
+// en un portal anclado a la celda (así no lo recorta el overflow de la tabla).
+// `onChange(row, 'YYYY-MM-DD')` ('' si se usa "Borrar").
 export function DatePickerCell({ col, row, value }) {
   const [rect, setRect] = useState(null);
   const disabled = resolve(col.disabled, row) ?? false;
   const text = formatDateValue(value, col.format, col.locale);
+  const calendarProps = resolve(col.calendarProps, row) || {};
 
   return (
     <span onClick={stop} style={{ display: 'block', minWidth: col.minInputWidth ?? 120 }}>
@@ -156,18 +252,23 @@ export function DatePickerCell({ col, row, value }) {
         onClick={(e) => setRect(e.currentTarget.getBoundingClientRect())}
         style={{
           display: 'inline-flex', alignItems: 'center', gap: 8, padding: '6px 10px', font: 'inherit',
-          color: 'inherit', background: 'transparent', border: '1px solid #cbd5e1', borderRadius: 6,
+          color: 'inherit', background: 'transparent', border: `1px solid ${LIGHT_COLORS.borderStrong}`, borderRadius: 6,
           cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.6 : 1,
+          fontVariantNumeric: 'tabular-nums',
         }}
       >
-        <span style={{ opacity: text ? 1 : 0.5 }}>{text || col.placeholder || 'Elegir fecha'}</span>
-        <CalendarDays size={16} style={{ color: '#64748b' }} />
+        <Text variant="inherit" noWrap style={{ opacity: text ? 1 : 0.5 }}>
+          {text || col.placeholder || 'Elegir fecha'}
+        </Text>
+        <CalendarDays size={15} style={{ color: LIGHT_COLORS.textMuted, flexShrink: 0 }} />
       </button>
       {rect && (
         <AnchoredCalendar
           rect={rect}
+          variant={col.calendarVariant ?? 'compact'}
           value={value || undefined}
           accentColor={col.accentColor}
+          {...calendarProps}
           onPick={(next) => { setRect(null); col.onChange?.(row, next); }}
           onClose={() => setRect(null)}
         />

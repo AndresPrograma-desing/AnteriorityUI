@@ -1513,3 +1513,149 @@ export const PresetsReglasYExcepcionesPorJson = {
     );
   },
 };
+
+export const CompactInline = {
+  render: () => {
+    const [val, setVal] = useState('2026-04-16');
+
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', alignItems: 'flex-start', padding: '1rem' }}>
+        <CalendarPicker
+          variant="compact-inline"
+          name="compactInlineDate"
+          value={val}
+          onChange={(e) => setVal(e.target.value)}
+        />
+        <Text variant="caption">Fecha seleccionada: {val || 'ninguna'}</Text>
+      </div>
+    );
+  },
+};
+
+export const CompactPopover = {
+  render: () => {
+    const [val, setVal] = useState('2026-04-16');
+
+    return (
+      <div style={{ maxWidth: 280, minHeight: 380, padding: '1rem' }}>
+        <CalendarPicker
+          variant="compact"
+          label="Fecha de entrega"
+          name="compactPopoverDate"
+          value={val}
+          defaultOpen
+          onChange={(e) => setVal(e.target.value)}
+        />
+      </div>
+    );
+  },
+};
+
+export const CompactDark = {
+  render: () => {
+    const [val, setVal] = useState('2026-04-16');
+
+    return (
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: '1.5rem',
+          alignItems: 'flex-start',
+          padding: '1.5rem',
+          backgroundColor: '#0b1120',
+          borderRadius: 12,
+        }}
+      >
+        <CalendarPicker
+          variant="compact-inline"
+          theme="dark"
+          name="compactDarkInline"
+          value={val}
+          onChange={(e) => setVal(e.target.value)}
+        />
+        <div style={{ width: 248 }}>
+          <CalendarPicker
+            variant="compact"
+            theme="dark"
+            label="Fecha (Oscuro)"
+            name="compactDarkPopover"
+            value={val}
+            onChange={(e) => setVal(e.target.value)}
+          />
+        </div>
+      </div>
+    );
+  },
+};
+
+export const CompactRange = {
+  render: () => {
+    const [val, setVal] = useState({ start: '2026-04-08', end: '2026-04-15' });
+
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', alignItems: 'flex-start', padding: '1rem' }}>
+        <CalendarPicker
+          variant="compact-inline"
+          range
+          name="compactRangeDate"
+          value={val}
+          onChange={(e) => setVal(e.target.value)}
+        />
+        <Text variant="caption">
+          Rango: {val.start || '—'} → {val.end || '—'}
+        </Text>
+      </div>
+    );
+  },
+};
+
+const COMPACT_UI_CONFIG = {
+  variant: 'compact-inline',
+  theme: 'light',
+  footer: {
+    show: true,
+    clearText: 'Limpiar',
+    todayText: 'Hoy',
+  },
+  colors: {
+    accentColor: '#2563eb',
+    selectedColor: '#2563eb',
+  },
+};
+
+const COMPACT_DAYS_SCHEMA = {
+  presets: {
+    weekend: { disabled: true, tooltip: 'Sin atención los fines de semana' },
+    destacado: { dotColor: '#2563eb', tooltip: 'Día con alta disponibilidad' },
+  },
+  rules: [
+    { weekdays: [0, 6], preset: 'weekend' },
+    { dates: ['2026-04-09', '2026-04-16', '2026-04-23'], preset: 'destacado' },
+  ],
+};
+
+export const CompactUiConfigJson = {
+  render: () => {
+    const [val, setVal] = useState('2026-04-16');
+
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', alignItems: 'flex-start', padding: '1rem' }}>
+        <JsonSchemaPreview
+          schema={{ uiConfig: COMPACT_UI_CONFIG, daysSchema: COMPACT_DAYS_SCHEMA }}
+          data={{ selectedDate: val }}
+          title="CalendarPicker Compacto — uiConfig + daysSchema"
+          description="Configuración declarativa JSON para variante compacta y reglas de días"
+        />
+        <CalendarPicker
+          name="compactJsonDemo"
+          value={val}
+          uiConfig={COMPACT_UI_CONFIG}
+          daysSchema={COMPACT_DAYS_SCHEMA}
+          onChange={(e) => setVal(e.target.value)}
+        />
+        <Text variant="caption">Fecha seleccionada: {val || 'ninguna'}</Text>
+      </div>
+    );
+  },
+};

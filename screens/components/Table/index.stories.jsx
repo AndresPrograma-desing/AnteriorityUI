@@ -1,12 +1,41 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { SlidersHorizontal } from 'lucide-react';
+import {
+  AlertOctagon,
+  Archive,
+  Bell,
+  Bookmark,
+  BookmarkX,
+  Clock,
+  Filter as FilterIcon,
+  FolderInput,
+  Forward,
+  Inbox as InboxIcon,
+  Info,
+  Mail,
+  MailOpen,
+  RefreshCw,
+  Settings,
+  Share2,
+  SlidersHorizontal,
+  Star,
+  Tag,
+  Trash2,
+  VolumeX,
+} from 'lucide-react';
 import Table from './index';
-import { Info, RefreshCw } from 'lucide-react';
+import SegmentedControl from '../SegmentedControl/index';
+import Text from '../Text/index';
+import JsonSchemaPreview from '../../../.storybook/components/JsonSchemaPreview/index';
 
 export default {
   title: 'Components/Table',
   component: Table,
-  argTypes: { variant: { control: 'inline-radio', options: ['A', 'B', 'responsive', 'results'] } },
+  argTypes: {
+    variant: {
+      control: 'inline-radio',
+      options: ['A', 'B', 'responsive', 'results', 'inbox', 'mail'],
+    },
+  },
 };
 
 const data = [
@@ -611,4 +640,598 @@ export const FiltrosConCargaYTransicion = {
     );
   },
   args: { variant: 'B' },
+};
+
+const INITIAL_INBOX_ROWS = [
+  {
+    id: 'conv-101',
+    sender: 'NubePulse',
+    subject: 'Nuevo comentario en tu tablero de diseño',
+    snippet: 'Camila dejó una sugerencia sobre los estados hover de la barra superior...',
+    timestamp: '14:18',
+    unread: true,
+    starred: true,
+    important: false,
+    attachments: 2,
+    tags: [{ label: 'Diseño', accentColor: '#2563eb', bgColor: '#eff6ff', textColor: '#1d4ed8', borderColor: '#bfdbfe' }],
+  },
+  {
+    id: 'conv-102',
+    sender: 'Foro Frontend Latam',
+    subject: 'Buenas prácticas para tablas densas con selección masiva',
+    snippet: 'Resumen semanal con 12 aportes sobre accesibilidad, teclado y scroll personalizado...',
+    timestamp: '13:45',
+    unread: true,
+    starred: false,
+    important: false,
+    attachments: 0,
+    tags: [{ label: 'Comunidad', accentColor: '#9333ea', bgColor: '#faf5ff', textColor: '#7e22ce', borderColor: '#e9d5ff' }],
+  },
+  {
+    id: 'conv-103',
+    sender: 'MétricaCloud',
+    subject: 'Reporte diario de latencia y disponibilidad',
+    snippet: 'Todos los nodos respondieron debajo de 120 ms durante las últimas 24 horas...',
+    timestamp: '11:50',
+    unread: true,
+    starred: false,
+    important: false,
+    attachments: 1,
+    tags: [{ label: 'Infraestructura', accentColor: '#0369a1', bgColor: '#f0f9ff', textColor: '#0369a1', borderColor: '#bae6fd' }],
+  },
+  {
+    id: 'conv-104',
+    sender: 'Lucía Fernández',
+    subject: 'Revisión del sprint 18 y pendientes de UI',
+    snippet: 'Te comparto el listado actualizado de componentes para validar antes del viernes...',
+    timestamp: '09:30',
+    unread: true,
+    starred: false,
+    important: false,
+    attachments: 0,
+    tags: [{ label: 'Sprint 18', accentColor: '#4f46e5', bgColor: '#eef2ff', textColor: '#4338ca', borderColor: '#c7d2fe' }],
+  },
+  {
+    id: 'conv-105',
+    sender: 'AulaDev',
+    subject: 'Completaste el módulo de patrones declarativos',
+    snippet: 'Sumaste 8 sesiones consecutivas. Tu próximo desafío ya está disponible...',
+    timestamp: '08:12',
+    unread: true,
+    starred: false,
+    important: false,
+    attachments: 0,
+    tags: [{ label: 'Cursos', accentColor: '#15803d', bgColor: '#f0fdf4', textColor: '#15803d', borderColor: '#bbf7d0' }],
+  },
+  {
+    id: 'conv-106',
+    sender: 'Seguridad Interna',
+    threadCount: '[5]',
+    subject: 'Resumen de inicios de sesión recientes en tu espacio',
+    snippet: 'Se registró un nuevo dispositivo en el entorno de pruebas corporativo...',
+    timestamp: '14 abr',
+    unread: false,
+    starred: false,
+    important: false,
+    attachments: 0,
+    tags: [{ label: 'Seguridad', accentColor: '#dc2626', bgColor: '#fef2f2', textColor: '#b91c1c', borderColor: '#fecaca' }],
+  },
+  {
+    id: 'conv-107',
+    sender: 'Mesa de Operaciones',
+    subject: 'Solicitud aprobada (expediente #4821)',
+    snippet: 'LOGÍSTICA SUR — El legajo técnico quedó aprobado sin observaciones pendientes.',
+    timestamp: '14 abr',
+    unread: false,
+    starred: false,
+    important: true,
+    attachments: 4,
+    tags: [
+      { label: 'Aprobado', accentColor: '#15803d', bgColor: '#f0fdf4', textColor: '#15803d', borderColor: '#bbf7d0' },
+      { label: 'Operaciones', accentColor: '#475569', bgColor: '#f1f5f9', textColor: '#334155', borderColor: '#e2e8f0' },
+    ],
+  },
+  {
+    id: 'conv-108',
+    sender: 'Mesa de Operaciones',
+    threadCount: '[3]',
+    subject: 'Documentación reenviada (expediente #4821)',
+    snippet: 'LOGÍSTICA SUR — Recibimos la versión corregida para control de calidad.',
+    timestamp: '13 abr',
+    unread: false,
+    starred: false,
+    important: true,
+    attachments: 1,
+    tags: [{ label: 'Revisión', accentColor: '#b45309', bgColor: '#fffbeb', textColor: '#b45309', borderColor: '#fde68a' }],
+  },
+  {
+    id: 'conv-109',
+    sender: 'Mesa de Operaciones',
+    threadCount: '[2]',
+    subject: 'Revisión parcial completada (expediente #4821)',
+    snippet: 'LOGÍSTICA SUR — Falta adjuntar el anexo de horarios antes de la aprobación final.',
+    timestamp: '12 abr',
+    unread: false,
+    starred: false,
+    important: true,
+    attachments: 0,
+    tags: [{ label: 'En revisión', accentColor: '#b45309', bgColor: '#fffbeb', textColor: '#b45309', borderColor: '#fde68a' }],
+  },
+  {
+    id: 'conv-110',
+    sender: 'Vértice Hosting',
+    subject: 'Comprobante mensual disponible para descarga',
+    snippet: 'El comprobante #VH-2026-0419 ya se encuentra emitido en tu panel de cuenta.',
+    timestamp: '11 abr',
+    unread: false,
+    starred: false,
+    important: true,
+    attachments: 1,
+    tags: [{ label: 'Facturación', accentColor: '#0369a1', bgColor: '#f0f9ff', textColor: '#0369a1', borderColor: '#bae6fd' }],
+  },
+];
+
+const INBOX_TABS = [
+  { id: 'primary', label: 'Principal', icon: InboxIcon },
+  { id: 'labels', label: 'Etiquetas', icon: Tag },
+  { id: 'notifications', label: 'Notificaciones', icon: Bell, badge: '18 nuevas' },
+];
+
+const buildInboxBulkActions = (onLog) => [
+  { id: 'archive', label: 'Archivar', icon: Archive, onClick: (ids) => onLog(`Archivar (${ids.length})`) },
+  { id: 'spam', label: 'Spam', icon: AlertOctagon, onClick: (ids) => onLog(`Marcar como spam (${ids.length})`) },
+  { id: 'delete', label: 'Eliminar', icon: Trash2, variant: 'danger', onClick: (ids) => onLog(`Eliminar (${ids.length})`) },
+  { id: 'mark-read', label: 'Marcar leído', icon: MailOpen, onClick: (ids) => onLog(`Marcar leído (${ids.length})`) },
+  { id: 'move', label: 'Mover a', icon: FolderInput, onClick: (ids) => onLog(`Mover a (${ids.length})`) },
+  { id: 'label', label: 'Etiquetar', icon: Tag, onClick: (ids) => onLog(`Etiquetar (${ids.length})`) },
+  // Menú contextual de overflow (⋮)
+  { id: 'mark-unread', label: 'Marcar como no leída', icon: Mail, placement: 'overflow', onClick: (ids) => onLog(`Marcar como no leída (${ids.length})`) },
+  { id: 'snooze', label: 'Posponer', icon: Clock, placement: 'overflow', onClick: (ids) => onLog(`Posponer (${ids.length})`) },
+  { id: 'label-as', label: 'Etiquetar como', icon: Tag, placement: 'overflow', hasSubmenu: true, dividerBefore: true, onClick: (ids) => onLog(`Etiquetar como (${ids.length})`) },
+  { id: 'star-all', label: 'Destacar con estrella', icon: Star, placement: 'overflow', onClick: (ids) => onLog(`Destacar con estrella (${ids.length})`) },
+  { id: 'mark-important', label: 'Marcar como importante', icon: Bookmark, placement: 'overflow', onClick: (ids) => onLog(`Marcar como importante (${ids.length})`) },
+  { id: 'mark-not-important', label: 'Marcar como no importante', icon: BookmarkX, placement: 'overflow', onClick: (ids) => onLog(`Marcar como no importante (${ids.length})`) },
+  { id: 'forward-attachment', label: 'Reenviar como adjunto', icon: Forward, placement: 'overflow', onClick: (ids) => onLog(`Reenviar adjunto (${ids.length})`) },
+  { id: 'filter-like', label: 'Filtrar mensajes similares', icon: FilterIcon, placement: 'overflow', onClick: (ids) => onLog(`Filtrar similares (${ids.length})`) },
+  { id: 'mute', label: 'Silenciar hilo', icon: VolumeX, placement: 'overflow', onClick: (ids) => onLog(`Silenciar (${ids.length})`) },
+  { id: 'share', label: 'Compartir diagnóstico', icon: Share2, placement: 'overflow', onClick: (ids) => onLog(`Compartir (${ids.length})`) },
+  { id: 'advanced-toolbar', label: 'Preferencias de barra', icon: Settings, placement: 'overflow', dividerBefore: true, onClick: () => onLog('Preferencias abiertas') },
+];
+
+export const Inbox = {
+  render: () => {
+    const [rows, setRows] = useState(INITIAL_INBOX_ROWS);
+    const [selectedIds, setSelectedIds] = useState(() => INITIAL_INBOX_ROWS.map((r) => r.id));
+    const [activeTabId, setActiveTabId] = useState('primary');
+    const [page, setPage] = useState(1);
+    const [senderFilter, setSenderFilter] = useState([]);
+    const [readFilter, setReadFilter] = useState('');
+    const [tagFilter, setTagFilter] = useState([]);
+    const [attachmentsFilter, setAttachmentsFilter] = useState('');
+    const [selectedAllConversations, setSelectedAllConversations] = useState(false);
+    const [lastEvent, setLastEvent] = useState('Hacé clic derecho sobre cualquier fila (o en ⋮), filtrá columnas o usá la toolbar.');
+
+    const uniqueSenders = Array.from(new Set(rows.map((r) => r.sender)));
+    const uniqueTags = Array.from(
+      new Set(
+        rows.flatMap((r) =>
+          (r.tags || []).map((t) => (typeof t === 'string' ? t : t.label))
+        )
+      )
+    );
+
+    const filteredRows = rows.filter((row) => {
+      if (senderFilter.length > 0 && !senderFilter.includes(row.sender)) return false;
+      if (readFilter === 'unread' && !row.unread) return false;
+      if (readFilter === 'read' && row.unread) return false;
+      if (tagFilter.length > 0) {
+        const rowTagLabels = (row.tags || []).map((t) => (typeof t === 'string' ? t : t.label));
+        if (!tagFilter.some((t) => rowTagLabels.includes(t))) return false;
+      }
+      if (attachmentsFilter === 'with' && !(row.attachments > 0)) return false;
+      if (attachmentsFilter === 'without' && row.attachments > 0) return false;
+      return true;
+    });
+
+    const allPageSelected =
+      filteredRows.length > 0 &&
+      filteredRows.every((r) => selectedIds.includes(r.id));
+
+    const handleSelectionChange = (nextIds) => {
+      setSelectedIds(nextIds);
+      setSelectedAllConversations(false);
+    };
+
+    const bulkActions = buildInboxBulkActions((msg) => {
+      if (msg.startsWith('Marcar leído')) {
+        setRows((prev) => prev.map((r) => (selectedIds.includes(r.id) ? { ...r, unread: false } : r)));
+      } else if (msg.startsWith('Marcar como no leída')) {
+        setRows((prev) => prev.map((r) => (selectedIds.includes(r.id) ? { ...r, unread: true } : r)));
+      } else if (msg.startsWith('Eliminar')) {
+        setRows((prev) => prev.filter((r) => !selectedIds.includes(r.id)));
+        setSelectedIds([]);
+      }
+      setLastEvent(msg);
+    });
+
+    const buildRowContextMenu = (row) => [
+      {
+        id: 'toggle-unread',
+        label: row.unread ? 'Marcar como leída' : 'Marcar como no leída',
+        icon: row.unread ? MailOpen : Mail,
+        onClick: (r) => {
+          setRows((prev) => prev.map((it) => (it.id === r.id ? { ...it, unread: !it.unread } : it)));
+          setLastEvent(`${r.unread ? 'Marcada leída' : 'Marcada no leída'}: ${r.sender}`);
+        },
+      },
+      {
+        id: 'snooze-row',
+        label: 'Posponer',
+        icon: Clock,
+        onClick: (r) => setLastEvent(`Pospuesta: ${r.subject}`),
+      },
+      {
+        id: 'tag-row',
+        label: 'Etiquetar como',
+        icon: Tag,
+        hasSubmenu: true,
+        onClick: (r) => setLastEvent(`Etiquetar: ${r.subject}`),
+      },
+      {
+        id: 'star-row',
+        label: row.starred ? 'Quitar estrella' : 'Destacar con estrella',
+        icon: Star,
+        onClick: (r) => {
+          setRows((prev) => prev.map((it) => (it.id === r.id ? { ...it, starred: !it.starred } : it)));
+          setLastEvent(`${r.starred ? 'Quitada estrella' : 'Destacada'}: ${r.sender}`);
+        },
+      },
+      {
+        id: 'move-row',
+        label: 'Mover a carpeta',
+        icon: FolderInput,
+        hasSubmenu: true,
+        onClick: (r) => setLastEvent(`Mover a carpeta: ${r.subject}`),
+      },
+      {
+        id: 'delete-row',
+        label: 'Eliminar',
+        icon: Trash2,
+        variant: 'danger',
+        dividerBefore: true,
+        onClick: (r) => {
+          setRows((prev) => prev.filter((it) => it.id !== r.id));
+          setSelectedIds((prev) => prev.filter((id) => id !== r.id));
+          setLastEvent(`Eliminada: ${r.subject}`);
+        },
+      },
+    ];
+
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', backgroundColor: '#f8fafc', padding: '1rem', borderRadius: 12 }}>
+        <Table
+          variant="inbox"
+          rows={filteredRows}
+          selectedIds={selectedIds}
+          onSelectionChange={handleSelectionChange}
+          inboxTabs={INBOX_TABS}
+          activeTabId={activeTabId}
+          onTabChange={(id) => {
+            setActiveTabId(id);
+            setLastEvent(`Pestaña activa: ${id}`);
+          }}
+          bulkActions={bulkActions}
+          rowContextMenu={buildRowContextMenu}
+          filterActiveColor="#2563eb"
+          inboxColumnFilters={{
+            sender: {
+              selectionMode: 'multiple',
+              searchable: true,
+              value: senderFilter,
+              onChange: setSenderFilter,
+              options: uniqueSenders.map((s) => ({ value: s, label: s })),
+            },
+            subject: {
+              selectionMode: 'single',
+              value: readFilter,
+              onChange: setReadFilter,
+              options: [
+                { value: 'unread', label: 'Solo no leídas' },
+                { value: 'read', label: 'Solo leídas' },
+              ],
+            },
+            tags: {
+              selectionMode: 'multiple',
+              value: tagFilter,
+              onChange: setTagFilter,
+              options: uniqueTags.map((t) => ({ value: t, label: t })),
+            },
+            attachments: {
+              selectionMode: 'single',
+              value: attachmentsFilter,
+              onChange: setAttachmentsFilter,
+              options: [
+                { value: 'with', label: 'Con adjuntos' },
+                { value: 'without', label: 'Sin adjuntos' },
+              ],
+            },
+          }}
+          selectionBanner={{
+            visible: allPageSelected,
+            text: selectedAllConversations
+              ? 'Las 420 conversaciones de esta bandeja están seleccionadas.'
+              : `Todas las ${filteredRows.length} conversaciones de esta página están seleccionadas.`,
+            actionLabel: selectedAllConversations
+              ? 'Limpiar selección'
+              : 'Seleccionar las 420 conversaciones en Principal',
+            onAction: () => {
+              if (selectedAllConversations) {
+                setSelectedIds([]);
+                setSelectedAllConversations(false);
+              } else {
+                setSelectedAllConversations(true);
+                setLastEvent('Todas las 420 conversaciones seleccionadas');
+              }
+            },
+            onDismiss: () => setSelectedAllConversations(false),
+          }}
+          pagination={{
+            label: `${(page - 1) * 25 + 1}–${page * 25} de 420`,
+            hasPrev: page > 1,
+            hasNext: page < 17,
+            onPrev: () => setPage((p) => Math.max(1, p - 1)),
+            onNext: () => setPage((p) => p + 1),
+          }}
+          inboxFooter={`Mostrando 1–${filteredRows.length} de 420 conversaciones • Última sincronización hace 2 minutos`}
+          onRowClick={(row) => {
+            setRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, unread: false } : r)));
+            setLastEvent(`Abierta conversación: ${row.sender} — ${row.subject}`);
+          }}
+          onStarToggle={(row, nextStarred) => {
+            setRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, starred: nextStarred } : r)));
+            setLastEvent(`${nextStarred ? 'Destacada' : 'Sin estrella'}: ${row.sender}`);
+          }}
+          onImportantToggle={(row, nextImportant) => {
+            setRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, important: nextImportant } : r)));
+            setLastEvent(`${nextImportant ? 'Marcada importante' : 'Quitada importancia'}: ${row.sender}`);
+          }}
+        />
+        <Text variant="caption">{lastEvent}</Text>
+      </div>
+    );
+  },
+};
+
+export const InboxDark = {
+  render: () => {
+    const [rows, setRows] = useState(INITIAL_INBOX_ROWS.slice(0, 7));
+    const [selectedIds, setSelectedIds] = useState(['conv-101', 'conv-102']);
+    const [activeTabId, setActiveTabId] = useState('primary');
+
+    return (
+      <div style={{ backgroundColor: '#0b1120', padding: '1.25rem', borderRadius: 12 }}>
+        <Table
+          variant="inbox"
+          theme="dark"
+          rows={rows}
+          selectedIds={selectedIds}
+          onSelectionChange={setSelectedIds}
+          inboxTabs={INBOX_TABS}
+          activeTabId={activeTabId}
+          onTabChange={setActiveTabId}
+          bulkActions={buildInboxBulkActions(() => {})}
+          selectionBanner={{
+            visible: selectedIds.length === rows.length,
+            text: `Todas las ${rows.length} conversaciones de esta página están seleccionadas.`,
+            actionLabel: 'Seleccionar todas las conversaciones',
+          }}
+          pagination={{
+            label: '1–7 de 420',
+            hasPrev: false,
+            hasNext: true,
+          }}
+          onStarToggle={(row, next) =>
+            setRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, starred: next } : r)))
+          }
+          onImportantToggle={(row, next) =>
+            setRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, important: next } : r)))
+          }
+        />
+      </div>
+    );
+  },
+};
+
+const INBOX_UI_CONFIG = {
+  theme: 'light',
+  inboxTabs: [
+    { id: 'primary', label: 'Principal', icon: 'Inbox' },
+    { id: 'labels', label: 'Etiquetas', icon: 'Tag' },
+    { id: 'notifications', label: 'Notificaciones', icon: 'Bell', badge: '9 nuevas' },
+  ],
+  bulkActions: [
+    { id: 'archive', label: 'Archivar', icon: 'Archive' },
+    { id: 'delete', label: 'Eliminar', icon: 'Trash2', variant: 'danger' },
+    { id: 'mark-read', label: 'Marcar leído', icon: 'MailOpen' },
+    { id: 'snooze', label: 'Posponer', icon: 'Clock', placement: 'overflow' },
+    { id: 'mute', label: 'Silenciar hilo', icon: 'VolumeX', placement: 'overflow' },
+  ],
+  colors: {
+    accentColor: '#2563eb',
+  },
+};
+
+export const InboxUiConfigJson = {
+  render: () => {
+    const [selectedIds, setSelectedIds] = useState(['conv-101']);
+    const [lastAction, setLastAction] = useState('Probá seleccionar filas y ejecutar una acción declarada por JSON.');
+
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+        <JsonSchemaPreview
+          schema={{ variant: 'inbox', uiConfig: INBOX_UI_CONFIG }}
+          data={{ selectedIds }}
+          title="Table (variant='inbox') — Configuración declarativa uiConfig"
+          description="Tabs, acciones de toolbar, menú overflow y colores definidos por JSON"
+        />
+        <Table
+          variant="inbox"
+          uiConfig={INBOX_UI_CONFIG}
+          rows={INITIAL_INBOX_ROWS.slice(0, 6)}
+          selectedIds={selectedIds}
+          onSelectionChange={setSelectedIds}
+          pagination={{ label: '1–6 de 48', hasPrev: false, hasNext: true }}
+          onAction={(actionId, ctx) =>
+            setLastAction(`onAction("${actionId}") sobre ${ctx.selectedIds.length} fila(s)`)
+          }
+        />
+        <Text variant="caption">{lastAction}</Text>
+      </div>
+    );
+  },
+};
+
+export const InboxPersonalizadoIconosYTooltips = {
+  render: () => {
+    const [rows, setRows] = useState(INITIAL_INBOX_ROWS.slice(0, 6));
+    const [selectedIds, setSelectedIds] = useState(['conv-101']);
+    const [activeTabId, setActiveTabId] = useState('primary');
+
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+        <Table
+          variant="inbox"
+          rows={rows}
+          selectedIds={selectedIds}
+          onSelectionChange={setSelectedIds}
+          inboxTabs={INBOX_TABS}
+          activeTabId={activeTabId}
+          onTabChange={setActiveTabId}
+          bulkActions={buildInboxBulkActions(() => {}).map((a) => ({
+            ...a,
+            tooltip: a.placement === 'overflow' ? undefined : `Acción rápida: ${a.label}`,
+          }))}
+          starIcon="Heart"
+          starActiveIcon="Heart"
+          starColor="#e11d48"
+          starTooltip="Guardar en favoritos"
+          starActiveTooltip="Quitar de favoritos"
+          importantIcon="Flag"
+          importantActiveIcon="Flag"
+          importantColor="#d97706"
+          importantTooltip="Marcar prioridad alta"
+          importantActiveTooltip="Quitar prioridad alta"
+          tooltipPosition="top"
+          inboxTooltips={{
+            selectAll: 'Marcar todos los hilos visibles',
+            moreActions: 'Ver más opciones de bandeja',
+          }}
+          pagination={{ label: '1–6 de 90', hasPrev: false, hasNext: true }}
+          onStarToggle={(row, next) =>
+            setRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, starred: next } : r)))
+          }
+          onImportantToggle={(row, next) =>
+            setRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, important: next } : r)))
+          }
+        />
+        <Text variant="caption">
+          Pasá el cursor sobre los íconos de favorito (Heart), prioridad (Flag), checkbox, acciones o paginación para ver los tooltips personalizados.
+        </Text>
+      </div>
+    );
+  },
+};
+
+export const InboxPopoversCargando = {
+  render: () => {
+    const [popoverState, setPopoverState] = useState('loading');
+    const [loadingVariant, setLoadingVariant] = useState('default');
+    const [selectedIds, setSelectedIds] = useState(['conv-101']);
+
+    const isLoading = popoverState === 'loading';
+    const isError = popoverState === 'error';
+    const isEmpty = popoverState === 'empty';
+
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+          <SegmentedControl
+            size="small"
+            value={popoverState}
+            onChange={setPopoverState}
+            options={[
+              { value: 'loading', label: 'Cargando' },
+              { value: 'error', label: 'Error' },
+              { value: 'empty', label: 'Vacío' },
+            ]}
+          />
+          {isLoading && (
+            <SegmentedControl
+              size="small"
+              value={loadingVariant}
+              onChange={setLoadingVariant}
+              options={[
+                { value: 'default', label: 'Redondo (default)' },
+                { value: 'bars', label: 'Bars' },
+                { value: 'liquid-pulse', label: 'Liquid Pulse' },
+                { value: 'skeleton', label: 'Skeleton' },
+              ]}
+            />
+          )}
+        </div>
+
+        <Table
+          variant="inbox"
+          rows={INITIAL_INBOX_ROWS.slice(0, 5)}
+          selectedIds={selectedIds}
+          onSelectionChange={setSelectedIds}
+          inboxTabs={INBOX_TABS}
+          bulkActions={buildInboxBulkActions(() => {}).filter((a) => a.placement !== 'overflow')}
+          overflowLoading={isLoading}
+          overflowError={isError}
+          rowContextMenuLoading={isLoading}
+          rowContextMenuError={isError}
+          rowContextMenuEmpty={isEmpty}
+          popoverLoadingVariant={loadingVariant}
+          popoverErrorIcon="WifiOff"
+          popoverErrorIconColor="#dc2626"
+          popoverErrorText="No se pudieron cargar las acciones"
+          onPopoverRetry={() => setPopoverState('loading')}
+          popoverEmptyIcon="Inbox"
+          popoverEmptyText="Sin acciones disponibles"
+          inboxColumnFilters={{
+            sender: {
+              loading: isLoading,
+              loadingVariant,
+              error: isError,
+              errorIcon: 'WifiOff',
+              errorText: 'No se pudieron cargar los remitentes',
+              onRetry: () => setPopoverState('loading'),
+              empty: isEmpty,
+              emptyText: 'Sin remitentes',
+              options: [],
+              value: [],
+              onChange: () => {},
+            },
+            tags: {
+              loading: isLoading,
+              loadingVariant,
+              error: isError,
+              errorText: 'Error al cargar etiquetas',
+              onRetry: () => setPopoverState('loading'),
+              empty: isEmpty,
+              emptyText: 'Sin etiquetas',
+              options: [],
+              value: [],
+              onChange: () => {},
+            },
+          }}
+          pagination={{ label: '1–5 de 42', hasPrev: false, hasNext: true }}
+        />
+        <Text variant="caption">
+          Abrí el menú ⋮, un filtro de columna o hacé clic derecho sobre una fila para probar los estados Cargando, Error (con ícono/color/reintento) y Vacío.
+        </Text>
+      </div>
+    );
+  },
 };

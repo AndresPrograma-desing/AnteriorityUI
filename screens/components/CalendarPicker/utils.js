@@ -15,8 +15,16 @@ import {
   isValid,
 } from 'date-fns';
 import Holidays from 'date-holidays';
+import { THEME_MODES, getThemeColors } from '../../../common/theme/colors';
+import {
+  extractUiConfigEnvelope,
+  isPlainObject,
+  sanitizeColorMap,
+} from '../../../common/ui-config/index';
 import {
   MONTHS,
+  MONTHS_SHORT,
+  CALENDAR_VARIANTS,
   WEEKDAYS,
   WEEKDAYS_ABBR,
   DEFAULT_LABELS,
@@ -266,6 +274,145 @@ export const stepCalendarDate = (currentDate, navMode, direction, minDate, maxDa
 export const resolveMonths = (months) =>
   Array.isArray(months) && months.length === 12 ? months : MONTHS;
 
+export const resolveMonthsShort = (monthsShort, months) => {
+  if (Array.isArray(monthsShort) && monthsShort.length === 12) return monthsShort;
+  if (Array.isArray(months) && months.length === 12) {
+    return months.map((name) => String(name).slice(0, 3));
+  }
+  return MONTHS_SHORT;
+};
+
+export const isCompactCalendarVariant = (variant) =>
+  variant === CALENDAR_VARIANTS.COMPACT || variant === CALENDAR_VARIANTS.COMPACT_INLINE;
+
+export const isInlineCalendarVariant = (variant) =>
+  variant === CALENDAR_VARIANTS.INLINE || variant === CALENDAR_VARIANTS.COMPACT_INLINE;
+
+// Resuelve la paleta base desde `common/theme/colors.js` para las variantes compactas
+// (claro y oscuro) o cuando se solicita explícitamente `theme="dark"`.
+// Mantiene los defaults previos intactos en `popover`/`inline` con tema claro.
+export const resolveCalendarThemeColors = ({ theme, isCompact = false } = {}) => {
+  const isDark = theme === THEME_MODES.DARK;
+  if (!isDark && !isCompact) return {};
+
+  const palette = getThemeColors(isDark ? THEME_MODES.DARK : THEME_MODES.LIGHT);
+
+  return {
+    bgColor: palette.surface,
+    borderColor: palette.border,
+    textColor: palette.text,
+    headerTextColor: palette.text,
+    mutedColor: palette.textMuted,
+    mutedBgColor: palette.surfaceSubtle,
+    hoverColor: palette.surfaceHover,
+    weekdayBgColor: palette.surfaceSubtle,
+    weekdayColor: palette.textMuted,
+    dayTextColor: palette.text,
+    dayHoverTextColor: palette.text,
+    otherMonthColor: palette.borderStrong,
+    disabledDayColor: palette.borderStrong,
+    accentColor: palette.accent,
+    selectedColor: palette.accent,
+    selectedTextColor: isDark ? palette.text : palette.textInverse,
+    todayColor: palette.accentText,
+    todayBgColor: isDark ? palette.accentSoft : 'transparent',
+    footerBorderColor: palette.border,
+    clearButtonColor: palette.textMuted,
+    todayButtonColor: palette.accentText,
+    navButtonColor: palette.textSecondary,
+    inputBgColor: isDark ? palette.inputBg : undefined,
+    inputTextColor: isDark ? palette.inputText : undefined,
+    inputBorderColor: isDark ? palette.inputBorder : undefined,
+    inputLabelColor: isDark ? palette.textMuted : undefined,
+    iconColor: isDark ? palette.textMuted : undefined,
+    shadow: palette.shadowPopover,
+  };
+};
+
+// Extrae la configuración declarativa JSON desde `uiConfig`/`config` o desde
+// `daysSchema.ui` / `daysSchema['x-ui']`, sanitizando colores con `common/ui-config`.
+export const extractCalendarUiConfig = (rawUiConfig, rawDaysSchema) => {
+  const envelope = extractUiConfigEnvelope(rawUiConfig, rawDaysSchema);
+  const schemaUi = isPlainObject(rawDaysSchema)
+    ? {
+        ...(isPlainObject(rawDaysSchema.ui) ? rawDaysSchema.ui : {}),
+        ...(isPlainObject(rawDaysSchema['x-ui']) ? rawDaysSchema['x-ui'] : {}),
+      }
+    : {};
+  const cfg = isPlainObject(rawUiConfig) ? rawUiConfig : {};
+  const cfgUi = {
+    ...(isPlainObject(cfg.ui) ? cfg.ui : {}),
+    ...(isPlainObject(cfg['x-ui']) ? cfg['x-ui'] : {}),
+  };
+  const merged = { ...schemaUi, ...cfg, ...cfgUi };
+  const behavior = isPlainObject(merged.behavior) ? merged.behavior : {};
+  const footer = isPlainObject(merged.footer) ? merged.footer : {};
+  const rawColors = {
+    ...(isPlainObject(schemaUi.colors) ? schemaUi.colors : {}),
+    ...(isPlainObject(cfg.colors) ? cfg.colors : {}),
+    ...(isPlainObject(cfgUi.colors) ? cfgUi.colors : {}),
+  };
+
+  const extraColors = sanitizeColorMap({
+    ...rawColors,
+    ...(merged.selectedColor ? { selectedColor: merged.selectedColor } : {}),
+    ...(merged.selectedTextColor ? { selectedTextColor: merged.selectedTextColor } : {}),
+    ...(merged.rangeBgColor ? { rangeBgColor: merged.rangeBgColor } : {}),
+    ...(merged.rangeTextColor ? { rangeTextColor: merged.rangeTextColor } : {}),
+    ...(merged.todayColor ? { todayColor: merged.todayColor } : {}),
+    ...(merged.todayBgColor ? { todayBgColor: merged.todayBgColor } : {}),
+    ...(merged.weekdayColor ? { weekdayColor: merged.weekdayColor } : {}),
+    ...(merged.weekdayBgColor ? { weekdayBgColor: merged.weekdayBgColor } : {}),
+    ...(merged.dayTextColor ? { dayTextColor: merged.dayTextColor } : {}),
+    ...(merged.dayHoverTextColor ? { dayHoverTextColor: merged.dayHoverTextColor } : {}),
+    ...(merged.otherMonthColor ? { otherMonthColor: merged.otherMonthColor } : {}),
+    ...(merged.disabledDayColor ? { disabledDayColor: merged.disabledDayColor } : {}),
+    ...(merged.footerBorderColor ? { footerBorderColor: merged.footerBorderColor } : {}),
+    ...(merged.navButtonColor ? { navButtonColor: merged.navButtonColor } : {}),
+    ...(merged.navButtonBgColor ? { navButtonBgColor: merged.navButtonBgColor } : {}),
+    ...(merged.navButtonHoverBgColor ? { navButtonHoverBgColor: merged.navButtonHoverBgColor } : {}),
+    ...(merged.clearButtonColor ? { clearButtonColor: merged.clearButtonColor } : {}),
+    ...(merged.todayButtonColor ? { todayButtonColor: merged.todayButtonColor } : {}),
+    ...(merged.headerTextColor ? { headerTextColor: merged.headerTextColor } : {}),
+    ...(merged.mutedColor ? { mutedColor: merged.mutedColor } : {}),
+    ...(merged.mutedBgColor ? { mutedBgColor: merged.mutedBgColor } : {}),
+    ...(merged.hoverColor ? { hoverColor: merged.hoverColor } : {}),
+  });
+
+  const validVariants = Object.values(CALENDAR_VARIANTS);
+  const rawVariant = merged.variant ?? merged.layout?.variant;
+  const variant = validVariants.includes(rawVariant) ? rawVariant : undefined;
+
+  const uiLabels = isPlainObject(merged.labels) ? merged.labels : {};
+  const footerLabels = {
+    ...(footer.clearText ? { clear: String(footer.clearText) } : {}),
+    ...(footer.todayText ? { today: String(footer.todayText) } : {}),
+    ...(footer.confirmText ? { confirm: String(footer.confirmText) } : {}),
+  };
+
+  return {
+    theme: envelope.theme,
+    variant,
+    label: envelope.title ?? merged.label,
+    range: typeof (behavior.range ?? merged.range) === 'boolean' ? (behavior.range ?? merged.range) : undefined,
+    showFooter:
+      typeof (footer.show ?? behavior.showFooter ?? merged.showFooter) === 'boolean'
+        ? (footer.show ?? behavior.showFooter ?? merged.showFooter)
+        : undefined,
+    labels:
+      Object.keys(uiLabels).length > 0 || Object.keys(footerLabels).length > 0
+        ? { ...uiLabels, ...footerLabels }
+        : undefined,
+    months: Array.isArray(merged.months) ? merged.months : undefined,
+    monthsShort: Array.isArray(merged.monthsShort) ? merged.monthsShort : undefined,
+    weekdays: Array.isArray(merged.weekdays) ? merged.weekdays : undefined,
+    colors: {
+      ...envelope.colors,
+      ...extraColors,
+    },
+  };
+};
+
 export const resolveWeekdays = (weekdays, fallback = WEEKDAYS) =>
   Array.isArray(weekdays) && weekdays.length === 7 ? weekdays : fallback;
 
@@ -302,20 +449,31 @@ export const getAllowedMonths = (year, minDate, maxDate, months = MONTHS) =>
       return true;
     });
 
-export const getDaysForMonth = (currentDate, weekStartsOn = DEFAULT_WEEK_STARTS_ON) => {
+export const getDaysForMonth = (
+  currentDate,
+  weekStartsOn = DEFAULT_WEEK_STARTS_ON,
+  { trimTrailingWeek = false } = {}
+) => {
   const monthStart = startOfMonth(currentDate);
   const startDate = startOfWeek(monthStart, { weekStartsOn });
-  
+
   const days = [];
   let dayCursor = startDate;
   for (let i = 0; i < 42; i++) {
     days.push(dayCursor);
     dayCursor = addDays(dayCursor, 1);
   }
-  
+
+  // En la variante compacta se omite la 6.ª fila cuando todos sus 7 días ya
+  // pertenecen al mes siguiente (evita una fila fantasma al final del grid).
+  const finalDays =
+    trimTrailingWeek && days.slice(35).every((d) => d.getMonth() !== monthStart.getMonth())
+      ? days.slice(0, 35)
+      : days;
+
   return {
     monthStart,
-    days
+    days: finalDays,
   };
 };
 

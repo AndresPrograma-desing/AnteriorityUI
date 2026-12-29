@@ -1,0 +1,27 @@
+.bannerWrap {
+  padding: 10px 14px 4px;
+  background-color: var(--inbox-header-bg, var(--inbox-surface, #ffffff));
+}
+
+.bannerContent {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.bannerActionBtn {
+  padding: 1px 4px !important;
+  min-width: auto !important;
+  font-size: 0.8125rem !important;
+  font-weight: 600 !important;
+  text-transform: none !important;
+  color: var(--inbox-accent-text, #1d4ed8) !important;
+}
+
+.bannerActionBtn:hover:not(:disabled) {
+  text-decoration: underline !important;
+  background-color: transparent !important;
+}

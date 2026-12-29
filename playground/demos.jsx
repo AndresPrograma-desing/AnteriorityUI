@@ -1,10 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { FileSpreadsheet, Upload, Workflow, PanelRight, FilePlus, Box, Square, Image as ImageIcon, Braces, Table2, BookOpen } from 'lucide-react';
+import { FileSpreadsheet, Upload, Workflow, PanelRight, FilePlus, Box, Square, Image as ImageIcon, Braces, Table2, BookOpen, Inbox, CalendarDays, CheckCheck } from 'lucide-react';
+import { LIGHT_COLORS } from '../common/theme/colors';
 import logoUrl from '../assets/anteriorityUI/anteriority-logo.svg';
 import { sampleData, sampleSchema } from '../screens/components/MediaViewer/stories/jsonSample.js';
 import MediaViewer from '../screens/components/MediaViewer/index';
 import Container from '../screens/components/Container/index';
 import Table from '../screens/components/Table/index';
+import CalendarPicker from '../screens/components/CalendarPicker/index';
+import Checks from '../screens/components/Checks/index';
+import Chip from '../screens/components/Chip/index';
+import Text from '../screens/components/Text/index';
 import DrawPanel from '../screens/components/DrawPanel/index';
 import Callout from '../screens/components/Callout/index';
 import Frame from '../screens/components/Frame/index';
@@ -15,6 +20,21 @@ import ScrollBar from '../screens/components/ScrollBar/index';
 import JsonEditorDemo from '../screens/components/Container/stories/JsonEditorDemo';
 import JsonProgressDemo from '../screens/components/DrawPanel/stories/JsonProgressDemo';
 import MarkdownContent from '../screens/components/MarkdownContent/index';
+import {
+  Inbox as TableInboxStory,
+  InboxDark as TableInboxDarkStory,
+  InboxPersonalizadoIconosYTooltips as TableInboxCustomStory,
+  InboxPopoversCargando as TableInboxLoadingStory,
+  InboxUiConfigJson as TableInboxJsonStory,
+} from '../screens/components/Table/index.stories';
+import {
+  CompactInline as CalendarCompactInlineStory,
+  CompactPopover as CalendarCompactPopoverStory,
+  CompactDark as CalendarCompactDarkStory,
+  CompactRange as CalendarCompactRangeStory,
+  CompactUiConfigJson as CalendarCompactJsonStory,
+} from '../screens/components/CalendarPicker/index.stories';
+import { createStoriesShowcase } from './storyAdapter';
 import {
   APP_NAME,
   DEMO_GROUPS,
@@ -28,6 +48,7 @@ import {
   JSON_SHEET_TEXT,
   JSON_VIEW_TEXT,
   SAMPLE_SHEET,
+  STORY_SHOWCASE_TEXT,
   TASKS_COLUMN_TITLES,
   TASKS_COUNT,
   TASKS_KEY_PREFIX,
@@ -97,7 +118,22 @@ const DropZoneDemo = () => {
 };
 
 // --- Vista "Ver JSON": bloques con título, explicación y el JSON (compartida por varias demos) ---
-const toJson = (value) => JSON.stringify(value, (_, v) => (typeof v === 'function' ? JSON_VIEW_TEXT.functionPlaceholder : v), 2);
+const toJson = (value) => {
+  const seen = new WeakSet();
+  return JSON.stringify(
+    value,
+    (_, v) => {
+      if (typeof v === 'function') return JSON_VIEW_TEXT.functionPlaceholder;
+      if (React.isValidElement(v)) return '[ReactElement]';
+      if (v && typeof v === 'object') {
+        if (seen.has(v)) return '[Circular]';
+        seen.add(v);
+      }
+      return v;
+    },
+    2
+  );
+};
 
 const JsonBlocks = ({ blocks }) => (
   <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', paddingTop: '1rem' }}>
@@ -116,12 +152,21 @@ ${block.json}
 );
 
 // --- Tablero de tareas estilo Jira: Container + Table editable + DrawPanel ---
-const flatBadge = (value) => ({
-  variant: 'flat',
-  textColor: TASK_BADGE_COLORS[value][0],
-  iconColor: TASK_BADGE_COLORS[value][0],
-  bgColor: TASK_BADGE_COLORS[value][1],
-});
+const underlineSelectProps = (value) => {
+  const palette = TASK_BADGE_COLORS[value];
+  return {
+    variant: 'underline',
+    ...(palette ? { textColor: palette[0], iconColor: palette[0], lineFocusColor: palette[0] } : {}),
+    lineColor: LIGHT_COLORS.border,
+  };
+};
+
+const statusChipProps = (value) => {
+  const palette = TASK_BADGE_COLORS[value];
+  return palette
+    ? { variant: 'soft', textColor: palette[0], bgColor: palette[1], borderColor: 'transparent' }
+    : { variant: 'soft' };
+};
 
 const isoDay = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 
@@ -141,6 +186,7 @@ const TAREAS_SCHEMA = {
   items: {
     type: 'object',
     properties: {
+      selected: { type: 'boolean', title: TASKS_COLUMN_TITLES.selected },
       summary: { type: 'string', title: TASKS_COLUMN_TITLES.summary },
       status: { type: 'string', title: TASKS_COLUMN_TITLES.status, enum: TASK_STATUSES.map((e) => e.value), enumNames: TASK_STATUSES.map((e) => e.label) },
       priority: { type: 'string', title: TASKS_COLUMN_TITLES.priority, enum: TASK_PRIORITIES.map((e) => e.value), enumNames: TASK_PRIORITIES.map((e) => e.label) },
@@ -155,51 +201,160 @@ const ContainerDemo = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [selectedId, setSelectedId] = useState(null);
+  const [checkedIds, setCheckedIds] = useState([1, 2]);
+  const [statusFilter, setStatusFilter] = useState([]);
+  const [priorityFilter, setPriorityFilter] = useState([]);
+  const [assigneeFilter, setAssigneeFilter] = useState([]);
   const [showJson, setShowJson] = useState(false);
 
   const update = (id, changes) => setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...changes } : t)));
   const selected = tasks.find((t) => t.id === selectedId);
-  const rows = tasks.slice((page - 1) * pageSize, page * pageSize);
-  const abiertas = tasks.filter((t) => t.status !== 'done').length;
 
-  // Las columnas salen del JSON Schema: el `type` se deduce del schema (enum → options/etiquetas,
-  // format date → fecha) y el uiSchema agrega la edición inline, los badges y los handlers.
+  const filteredTasks = tasks.filter((t) => {
+    if (statusFilter.length > 0 && !statusFilter.includes(t.status)) return false;
+    if (priorityFilter.length > 0 && !priorityFilter.includes(t.priority)) return false;
+    if (assigneeFilter.length > 0 && !assigneeFilter.includes(t.assignee)) return false;
+    return true;
+  });
+
+  const rows = filteredTasks
+    .slice((page - 1) * pageSize, page * pageSize)
+    .map((t) => ({ ...t, selected: checkedIds.includes(t.id) }));
+
+  const pageIds = rows.map((r) => r.id);
+  const selectedOnPage = pageIds.filter((id) => checkedIds.includes(id));
+  const allPageChecked = pageIds.length > 0 && selectedOnPage.length === pageIds.length;
+  const somePageChecked = selectedOnPage.length > 0 && selectedOnPage.length < pageIds.length;
+
+  const toggleRowCheck = (rowId) => {
+    setCheckedIds((prev) => (prev.includes(rowId) ? prev.filter((id) => id !== rowId) : [...prev, rowId]));
+  };
+
+  const togglePageCheck = () => {
+    if (allPageChecked || somePageChecked) {
+      setCheckedIds((prev) => prev.filter((id) => !pageIds.includes(id)));
+    } else {
+      setCheckedIds((prev) => [...new Set([...prev, ...pageIds])]);
+    }
+  };
+
+  const markCheckedAsDone = () => {
+    setTasks((prev) => prev.map((t) => (checkedIds.includes(t.id) ? { ...t, status: 'done' } : t)));
+    setCheckedIds([]);
+  };
+
+  const abiertas = filteredTasks.filter((t) => t.status !== 'done').length;
+
+  // Las columnas salen del JSON Schema: `checkbox` para selección de filas, `popover-select` (MenuPopover)
+  // en Estado, `select` con `variant: 'underline'` en Prioridad y Responsable, `datepicker` compacto
+  // en Vence y `filter` por columna con chips activos.
   const uiSchema = {
-    'ui:order': ['summary', 'status', 'priority', 'assignee', 'due'],
+    'ui:order': ['selected', 'summary', 'status', 'priority', 'assignee', 'due'],
+    selected: {
+      'ui:widget': 'checkbox',
+      'ui:options': {
+        width: '44px',
+        align: 'center',
+        label: (
+          <Checks
+            iconOnly
+            size="small"
+            checked={allPageChecked}
+            indeterminate={somePageChecked}
+            checkColor={LIGHT_COLORS.accent}
+            uncheckedColor={LIGHT_COLORS.textMuted}
+            ariaLabel="Seleccionar tareas visibles"
+            onChange={togglePageCheck}
+          />
+        ),
+        ariaLabel: (row) => `Seleccionar ${row.key}`,
+        onChange: (row) => toggleRowCheck(row.id),
+      },
+    },
     summary: {
       'ui:options': {
         render: (row) => (
           <div>
-            <div style={{ fontSize: '0.75rem', opacity: 0.6 }}>{row.key}</div>
-            <div>{row.summary}</div>
+            <Text variant="caption" color={LIGHT_COLORS.textMuted}>{row.key}</Text>
+            <Text variant="body" style={{ fontSize: '0.9rem' }}>{row.summary}</Text>
           </div>
         ),
       },
     },
     status: {
-      'ui:widget': 'select',
-      'ui:options': { width: '150px', minInputWidth: 110, selectorProps: (row) => flatBadge(row.status), onChange: (row, v) => update(row.id, { status: v }) },
+      'ui:widget': 'popover-select',
+      'ui:options': {
+        width: '156px',
+        popoverTitle: 'Cambiar estado',
+        options: TASK_STATUSES.map((opt) => ({
+          ...opt,
+          textColor: TASK_BADGE_COLORS[opt.value][0],
+          bgColor: TASK_BADGE_COLORS[opt.value][1],
+        })),
+        chipProps: (row) => statusChipProps(row.status),
+        onChange: (row, v) => update(row.id, { status: v }),
+        filter: {
+          selectionMode: 'multiple',
+          value: statusFilter,
+          onChange: (next) => { setStatusFilter(next); setPage(1); },
+          options: TASK_STATUSES,
+        },
+      },
     },
     priority: {
       'ui:widget': 'select',
-      'ui:options': { width: '125px', minInputWidth: 90, selectorProps: (row) => flatBadge(row.priority), onChange: (row, v) => update(row.id, { priority: v }) },
+      'ui:options': {
+        width: '132px',
+        minInputWidth: 104,
+        selectorProps: (row) => underlineSelectProps(row.priority),
+        onChange: (row, v) => update(row.id, { priority: v }),
+        filter: {
+          selectionMode: 'multiple',
+          value: priorityFilter,
+          onChange: (next) => { setPriorityFilter(next); setPage(1); },
+          options: TASK_PRIORITIES,
+        },
+      },
     },
     assignee: {
       'ui:widget': 'select',
-      'ui:options': { width: '160px', minInputWidth: 120, selectorProps: { variant: 'flat' }, onChange: (row, v) => update(row.id, { assignee: v }) },
+      'ui:options': {
+        width: '164px',
+        minInputWidth: 130,
+        selectorProps: {
+          variant: 'underline',
+          lineColor: LIGHT_COLORS.border,
+          lineFocusColor: LIGHT_COLORS.accent,
+        },
+        onChange: (row, v) => update(row.id, { assignee: v }),
+        filter: {
+          selectionMode: 'multiple',
+          searchable: true,
+          value: assigneeFilter,
+          onChange: (next) => { setAssigneeFilter(next); setPage(1); },
+          options: TASK_ASSIGNEES.map((name) => ({ value: name, label: name })),
+        },
+      },
     },
     due: {
       'ui:widget': 'datepicker',
-      'ui:options': { width: '160px', minInputWidth: 110, onChange: (row, v) => update(row.id, { due: v }) },
+      'ui:options': {
+        width: '150px',
+        minInputWidth: 120,
+        calendarVariant: 'compact',
+        onChange: (row, v) => update(row.id, { due: v }),
+      },
     },
   };
 
-  // JSON que recibe la tabla, en tres bloques con su explicación (las funciones se muestran como texto).
-  const jsonBlocks = [
-    { ...TASKS_TEXT.schemaBlock, json: toJson(TAREAS_SCHEMA) },
-    { ...TASKS_TEXT.uiSchemaBlock, json: toJson(uiSchema) },
-    { ...TASKS_TEXT.dataBlock, json: toJson(tasks.slice(0, JSON_VIEW_TEXT.previewRows)) },
-  ];
+  // JSON que recibe la tabla, en tres bloques con su explicación (solo se serializa al abrir "Ver JSON").
+  const jsonBlocks = showJson
+    ? [
+        { ...TASKS_TEXT.schemaBlock, json: toJson(TAREAS_SCHEMA) },
+        { ...TASKS_TEXT.uiSchemaBlock, json: toJson(uiSchema) },
+        { ...TASKS_TEXT.dataBlock, json: toJson(tasks.slice(0, JSON_VIEW_TEXT.previewRows)) },
+      ]
+    : [];
 
   const detail = TASKS_TEXT.detail;
 
@@ -208,10 +363,30 @@ const ContainerDemo = () => {
       <Container
         wattermark={false}
         header={
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <strong>{TASKS_TITLE}</strong>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <Text variant="h3" style={{ fontSize: '1rem' }}>{TASKS_TITLE}</Text>
+              {checkedIds.length > 0 && (
+                <>
+                  <Chip
+                    label={TASKS_TEXT.selectedCount(checkedIds.length)}
+                    variant="soft"
+                    size="small"
+                    accentColor={LIGHT_COLORS.accent}
+                  />
+                  <Button variant="outline" size="small" icon={CheckCheck} onClick={markCheckedAsDone}>
+                    {TASKS_TEXT.markDoneAction}
+                  </Button>
+                  <Button variant="ghost" size="small" onClick={() => setCheckedIds([])}>
+                    {TASKS_TEXT.clearSelectionAction}
+                  </Button>
+                </>
+              )}
+            </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <span style={{ fontSize: '0.85rem', opacity: 0.7 }}>{TASKS_TEXT.openCount(abiertas, tasks.length)}</span>
+              <Text variant="caption" color={LIGHT_COLORS.textMuted}>
+                {TASKS_TEXT.openCount(abiertas, filteredTasks.length)}
+              </Text>
               <Button variant="ghost" size="small" icon={showJson ? Table2 : Braces} onClick={() => setShowJson((v) => !v)}>
                 {showJson ? JSON_VIEW_TEXT.backToTable : JSON_VIEW_TEXT.show}
               </Button>
@@ -219,7 +394,7 @@ const ContainerDemo = () => {
           </div>
         }
         showPagination
-        paginationCount={Math.ceil(tasks.length / pageSize)}
+        paginationCount={Math.max(1, Math.ceil(filteredTasks.length / pageSize))}
         paginationPage={page}
         onPaginationChange={(_, value) => setPage(value)}
         pageSize={pageSize}
@@ -238,7 +413,50 @@ const ContainerDemo = () => {
         {showJson ? (
           <JsonBlocks blocks={jsonBlocks} />
         ) : (
-          <Table variant="B" schema={TAREAS_SCHEMA} uiSchema={uiSchema} data={rows} rowKey="id" onRowClick={(row) => setSelectedId(row.id)} />
+          <Table
+            variant="B"
+            schema={TAREAS_SCHEMA}
+            uiSchema={uiSchema}
+            data={rows}
+            rowKey="id"
+            filterActiveColor={LIGHT_COLORS.accent}
+            onRowClick={(row) => setSelectedId(row.id)}
+            rowContextMenu={(row) => [
+              {
+                id: 'open-detail',
+                label: 'Ver detalle',
+                icon: 'Eye',
+                onClick: (r) => setSelectedId(r.id),
+              },
+              {
+                id: 'mark-done',
+                label: row.status === 'done' ? 'Reabrir tarea' : 'Marcar como hecha',
+                icon: 'CheckCircle2',
+                onClick: (r) => update(r.id, { status: r.status === 'done' ? 'todo' : 'done' }),
+              },
+              {
+                id: 'duplicate-task',
+                label: 'Duplicar tarea',
+                icon: 'Copy',
+                onClick: (r) =>
+                  setTasks((prev) => [
+                    { ...r, id: Date.now(), key: `${TASKS_KEY_PREFIX}${TASKS_KEY_START + prev.length}` },
+                    ...prev,
+                  ]),
+              },
+              {
+                id: 'delete-task',
+                label: 'Eliminar tarea',
+                icon: 'Trash2',
+                variant: 'danger',
+                dividerBefore: true,
+                onClick: (r) => {
+                  setTasks((prev) => prev.filter((t) => t.id !== r.id));
+                  setCheckedIds((prev) => prev.filter((id) => id !== r.id));
+                },
+              },
+            ]}
+          />
         )}
       </Container>
 
@@ -312,8 +530,35 @@ const IntroDemo = () => (
   </div>
 );
 
+// Showcases que reutilizan directamente las stories reales de cada componente (cero código duplicado).
+const TableInboxShowcase = createStoriesShowcase({
+  description: STORY_SHOWCASE_TEXT.tableInboxDesc,
+  Component: Table,
+  stories: [
+    { id: 'inbox', label: 'Inbox', story: TableInboxStory },
+    { id: 'custom', label: 'Íconos y Tooltips', story: TableInboxCustomStory },
+    { id: 'loading', label: 'Popovers Loading', story: TableInboxLoadingStory },
+    { id: 'dark', label: 'Oscuro', story: TableInboxDarkStory },
+    { id: 'json', label: 'JSON uiConfig', story: TableInboxJsonStory },
+  ],
+});
+
+const CalendarCompactShowcase = createStoriesShowcase({
+  description: STORY_SHOWCASE_TEXT.calendarCompactDesc,
+  Component: CalendarPicker,
+  stories: [
+    { id: 'inline', label: 'Inline', story: CalendarCompactInlineStory },
+    { id: 'popover', label: 'Popover', story: CalendarCompactPopoverStory },
+    { id: 'dark', label: 'Oscuro', story: CalendarCompactDarkStory },
+    { id: 'range', label: 'Rango', story: CalendarCompactRangeStory },
+    { id: 'json', label: 'JSON uiConfig', story: CalendarCompactJsonStory },
+  ],
+});
+
 export const DEMOS = [
   { id: 'intro', group: DEMO_GROUPS.intro, label: DEMO_LABELS.intro, icon: BookOpen, render: IntroDemo },
+  { id: 'table-inbox', group: DEMO_GROUPS.data, label: DEMO_LABELS.tableInbox, icon: Inbox, render: TableInboxShowcase },
+  { id: 'calendar-compact', group: DEMO_GROUPS.data, label: DEMO_LABELS.calendarCompact, icon: CalendarDays, render: CalendarCompactShowcase },
   { id: 'media-sheet', group: DEMO_GROUPS.mediaViewer, label: DEMO_LABELS.mediaSheet, icon: FileSpreadsheet, render: SampleSheet },
   { id: 'media-json', group: DEMO_GROUPS.mediaViewer, label: DEMO_LABELS.mediaJson, icon: FileSpreadsheet, ownContainer: true, render: () => <JsonSheetDemo /> },
   { id: 'media-upload', group: DEMO_GROUPS.mediaViewer, label: DEMO_LABELS.mediaUpload, icon: Upload, render: () => <MediaViewer droppable creatable xlsxEditable /> },
