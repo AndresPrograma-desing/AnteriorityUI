@@ -6,6 +6,8 @@ Al hacer un cambio visible para quien consume la librería, se agrega una línea
 
 ## [Sin publicar]
 
+## [1.29.0] - 2026-12-30
+
 ### Cambiado
 
 - `Container`: el bloque de paginación (`showPagination`) ahora solo se muestra cuando la cantidad de ítems alcanza o supera `pageSize` (ej. desde 5 filas con `pageSize=5`, desde 10 con `pageSize=10`; si hay menos, no se renderiza). Soporta `totalItems`/`itemCount` (calculando `paginationCount` automáticamente si no se pasa), inferencia automática desde un `Table`/listado hijo cuando no se pasa `totalItems` y opt-out con `hidePaginationBelowPageSize={false}`.
