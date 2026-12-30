@@ -3,7 +3,7 @@ import { Check, MoreHorizontal } from 'lucide-react';
 import MenuPopover from '../../../Material-UI/Components/MenuPopover';
 import Button from '../../../Button';
 import ScrollBar from '../../../ScrollBar';
-import { renderOptionIcon, renderPinIcon } from '../../utils';
+import { renderOptionBadge, renderOptionIcon, renderPinIcon } from '../../utils';
 import styles from './index.module.css';
 
 // Botón de tres puntos (`...`) + MenuPopover con las opciones que no entran en la pista
@@ -37,6 +37,7 @@ export default function OverflowOptionsMenu({
   overflowIconColor,
   activeTextColor,
   pinColor,
+  badgeDefaults,
   zIndex = 10600,
 }) {
   if (!options.length) return null;
@@ -144,6 +145,7 @@ export default function OverflowOptionsMenu({
                 const isPinned = pinnedSet?.has(option.value);
                 const isOptionDisabled = disabled || Boolean(option.disabled);
                 const iconNode = renderOptionIcon(option.icon, size);
+                const badgeNode = renderOptionBadge(option, badgeDefaults);
                 const pinNode = isPinned && showPinIndicator ? renderPinIcon(pinIcon, size) : null;
 
                 return (
@@ -188,8 +190,9 @@ export default function OverflowOptionsMenu({
                   >
                     <span className={styles.itemRow}>
                       <span className={styles.itemLabel}>{option.label}</span>
-                      {(pinNode || isActive) && (
+                      {(badgeNode || pinNode || isActive) && (
                         <span className={styles.itemMeta}>
+                          {badgeNode}
                           {pinNode && <span className={styles.pinIcon}>{pinNode}</span>}
                           {isActive && (
                             <span className={styles.activeCheck} aria-hidden="true">

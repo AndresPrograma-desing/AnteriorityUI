@@ -50,12 +50,16 @@
   height: 100%;
 }
 
-.mobileCloseBtn, .mobileBackdrop {
+.mobileCloseBtn {
+  display: none !important;
+}
+
+.mobileBackdrop {
   display: none;
 }
 
 .sidebarHeaderMobileOnly {
-  display: none;
+  display: none !important;
 }
 
 /* Responsive (Mobile Drawer) */
@@ -89,7 +93,7 @@
   }
 
   .sidebarHeaderMobileOnly {
-    display: flex;
+    display: flex !important;
   }
 
   /* Botón cerrar en móvil: vive dentro de .headerActions (flujo flex junto al filtro)
@@ -127,7 +131,7 @@
   }
 
   .sidebarWrapper .toggleBtn {
-    display: none;
+    display: none !important;
   }
 }
 

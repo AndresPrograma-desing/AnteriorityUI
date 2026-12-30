@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react';
 import { UiIcon } from '../../../../../../../common/ui-config/index';
-import Chip from '../../../../../Chip/index';
 import SegmentedControl from '../../../../../SegmentedControl/index';
 import Text from '../../../../../Text/index';
 import { DEFAULT_INBOX_ICON_SIZE } from '../../constants';
@@ -15,38 +14,26 @@ const InboxTabs = ({
 }) => {
   const segmentedOptions = useMemo(
     () =>
-      tabs.map((tab) => {
-        const hasBadge = tab.badge !== undefined && tab.badge !== null && tab.badge !== '';
-        return {
-          value: tab.id,
-          disabled: Boolean(tab.disabled),
-          pinned: Boolean(tab.pinned),
-          icon: tab.icon ? (
-            <UiIcon icon={tab.icon} size={DEFAULT_INBOX_ICON_SIZE} color="currentColor" />
-          ) : undefined,
-          label: hasBadge ? (
-            <span className={styles.tabLabelWrap}>
-              <Text variant="inherit" noWrap>
-                {tab.label}
-              </Text>
-              <Chip
-                label={String(tab.badge)}
-                variant="soft"
-                size="small"
-                radius="999px"
-                accentColor={tab.badgeColor ?? colors.accent}
-                bgColor={tab.badgeBgColor}
-                textColor={tab.badgeTextColor}
-                style={{ minHeight: 19, padding: '2px 7px', fontSize: '0.7rem', fontWeight: 600 }}
-              />
-            </span>
-          ) : (
-            <Text variant="inherit" noWrap>
-              {tab.label}
-            </Text>
-          ),
-        };
-      }),
+      tabs.map((tab) => ({
+        value: tab.id,
+        disabled: Boolean(tab.disabled),
+        pinned: Boolean(tab.pinned),
+        icon: tab.icon ? (
+          <UiIcon icon={tab.icon} size={DEFAULT_INBOX_ICON_SIZE} color="currentColor" />
+        ) : undefined,
+        label: (
+          <Text variant="inherit" noWrap>
+            {tab.label}
+          </Text>
+        ),
+        badge: tab.badge,
+        badgeColor: tab.badgeColor ?? colors.accent,
+        badgeBgColor: tab.badgeBgColor,
+        badgeTextColor: tab.badgeTextColor,
+        badgeBorderColor: tab.badgeBorderColor,
+        badgeVariant: tab.badgeVariant,
+        badgeProps: tab.badgeProps,
+      })),
     [tabs, colors.accent]
   );
 
@@ -69,6 +56,7 @@ const InboxTabs = ({
         textColor={colors.mutedText}
         hoverTextColor={colors.text}
         activeTextColor={colors.accentText}
+        badgeAccentColor={colors.accent}
         menuBgColor={colors.surface}
         menuBorderColor={colors.border}
         menuTextColor={colors.text}

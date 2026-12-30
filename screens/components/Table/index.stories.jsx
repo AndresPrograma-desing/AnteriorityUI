@@ -1001,7 +1001,6 @@ export const Inbox = {
     );
   },
 };
-
 export const InboxDark = {
   render: () => {
     const [rows, setRows] = useState(INITIAL_INBOX_ROWS.slice(0, 7));
@@ -1231,6 +1230,740 @@ export const InboxPopoversCargando = {
         <Text variant="caption">
           Abrí el menú ⋮, un filtro de columna o hacé clic derecho sobre una fila para probar los estados Cargando, Error (con ícono/color/reintento) y Vacío.
         </Text>
+      </div>
+    );
+  },
+};
+
+const INBOX_JSON_SCHEMA = {
+  type: 'array',
+  items: {
+    type: 'object',
+    properties: {
+      sender: { type: 'string', title: 'REMITENTE' },
+      subject: { type: 'string', title: 'ASUNTO Y MENSAJE' },
+      status: {
+        type: 'string',
+        title: 'ESTADO',
+        enum: ['pendiente', 'en_curso', 'resuelto'],
+        enumNames: ['Pendiente', 'En curso', 'Resuelto'],
+      },
+      assignee: {
+        type: 'string',
+        title: 'RESPONSABLE',
+        enum: ['Camila Ruiz', 'Mateo Silva', 'Sofía Paredes', 'Lucas Navarro'],
+      },
+      dueDate: { type: 'string', format: 'date', title: 'VENCE' },
+      escalated: { type: 'boolean', title: 'ESCALAR' },
+      rowButtons: { type: 'string', title: 'ACCIONES' },
+    },
+  },
+};
+
+const INITIAL_SCHEMA_INBOX_ROWS = [
+  {
+    id: 'tk-301',
+    sender: 'NubePulse',
+    threadCount: '[3]',
+    subject: 'Actualización de certificados en nodo oeste',
+    snippet: 'Se programó la ventana de renovación automática para esta noche.',
+    status: 'en_curso',
+    assignee: 'Camila Ruiz',
+    dueDate: '2026-12-30',
+    escalated: false,
+    unread: true,
+    starred: true,
+    important: true,
+  },
+  {
+    id: 'tk-302',
+    sender: 'Mesa de Operaciones',
+    subject: 'Aprobación de expediente técnico #7042',
+    snippet: 'Falta confirmar el responsable asignado antes del cierre diario.',
+    status: 'pendiente',
+    assignee: 'Mateo Silva',
+    dueDate: '2026-12-31',
+    escalated: true,
+    unread: true,
+    starred: false,
+    important: false,
+  },
+  {
+    id: 'tk-303',
+    sender: 'Vértice Hosting',
+    subject: 'Validación de cuota mensual de almacenamiento',
+    snippet: 'El consumo del entorno de pruebas volvió al umbral esperado.',
+    status: 'resuelto',
+    assignee: 'Sofía Paredes',
+    dueDate: '2027-01-03',
+    escalated: false,
+    unread: false,
+    starred: false,
+    important: false,
+  },
+  {
+    id: 'tk-304',
+    sender: 'Seguridad Interna',
+    threadCount: '[2]',
+    subject: 'Revisión de accesos temporales del equipo',
+    snippet: 'Dos credenciales de soporte vencen en las próximas 48 horas.',
+    status: 'pendiente',
+    assignee: 'Lucas Navarro',
+    dueDate: '2027-01-05',
+    escalated: true,
+    unread: false,
+    starred: true,
+    important: true,
+  },
+];
+
+const STATUS_STYLE_MAP = {
+  pendiente: { bgColor: '#fffbeb', textColor: '#b45309', borderColor: '#fde68a', color: '#d97706' },
+  en_curso: { bgColor: '#eff6ff', textColor: '#1d4ed8', borderColor: '#bfdbfe', color: '#2563eb' },
+  resuelto: { bgColor: '#f0fdf4', textColor: '#15803d', borderColor: '#bbf7d0', color: '#16a34a' },
+};
+
+// `variant="inbox"` alimentada completamente desde JSON Schema + uiSchema (mismo contrato que
+// variantes A y B): soporta `popover-select`, `select` (`underline`), `datepicker` compacto,
+// `switch`, `actions`/`button` inline, filtros por columna y menú contextual con clic derecho.
+export const InboxDesdeJsonSchema = {
+  render: () => {
+    const [rows, setRows] = useState(INITIAL_SCHEMA_INBOX_ROWS);
+    const [selectedIds, setSelectedIds] = useState(['tk-301']);
+    const [statusFilter, setStatusFilter] = useState([]);
+    const [lastEvent, setLastEvent] = useState('Editá el estado, responsable, fecha, switch o tocá los botones de cada fila.');
+
+    const filteredRows = rows.filter((row) => {
+      if (statusFilter.length > 0 && !statusFilter.includes(row.status)) return false;
+      return true;
+    });
+
+    const handleCellChange = (row, fieldKey, nextValue) => {
+      setRows((prev) => prev.map((item) => (item.id === row.id ? { ...item, [fieldKey]: nextValue } : item)));
+      setLastEvent(`Actualizado ${fieldKey} de "${row.sender}" → ${String(nextValue)}`);
+    };
+
+    const uiSchema = {
+      'ui:order': ['sender', 'subject', 'status', 'assignee', 'dueDate', 'escalated', 'rowButtons'],
+      status: {
+        'ui:widget': 'popover-select',
+        'ui:options': {
+          width: 132,
+          popoverTitle: 'Cambiar estado',
+          options: [
+            { value: 'pendiente', label: 'Pendiente', ...STATUS_STYLE_MAP.pendiente },
+            { value: 'en_curso', label: 'En curso', ...STATUS_STYLE_MAP.en_curso },
+            { value: 'resuelto', label: 'Resuelto', ...STATUS_STYLE_MAP.resuelto },
+          ],
+          filter: {
+            selectionMode: 'multiple',
+            value: statusFilter,
+            onChange: setStatusFilter,
+            options: [
+              { value: 'pendiente', label: 'Pendiente' },
+              { value: 'en_curso', label: 'En curso' },
+              { value: 'resuelto', label: 'Resuelto' },
+            ],
+          },
+        },
+      },
+      assignee: {
+        'ui:widget': 'select',
+        'ui:options': {
+          width: 152,
+          minInputWidth: 132,
+          selectorProps: { variant: 'underline' },
+        },
+      },
+      dueDate: {
+        'ui:widget': 'datepicker',
+        'ui:options': { width: 136 },
+      },
+      escalated: {
+        'ui:widget': 'switch',
+        'ui:options': { width: 78, align: 'center' },
+      },
+      rowButtons: {
+        'ui:widget': 'actions',
+        'ui:options': {
+          width: 172,
+          align: 'right',
+          actions: [
+            {
+              id: 'open',
+              label: 'Abrir',
+              icon: 'ExternalLink',
+              variant: 'outlined',
+              color: 'primary',
+            },
+            {
+              id: 'resolve',
+              label: 'Listo',
+              icon: 'Check',
+              color: 'green',
+              disabled: (row) => row.status === 'resuelto',
+              onClick: (row) => {
+                setRows((prev) =>
+                  prev.map((item) => (item.id === row.id ? { ...item, status: 'resuelto', unread: false } : item))
+                );
+              },
+            },
+          ],
+        },
+      },
+    };
+
+    const previewUiSchema = {
+      'ui:order': uiSchema['ui:order'],
+      status: { 'ui:widget': 'popover-select', 'ui:options': { popoverTitle: 'Cambiar estado' } },
+      assignee: { 'ui:widget': 'select', 'ui:options': { selectorProps: { variant: 'underline' } } },
+      dueDate: { 'ui:widget': 'datepicker' },
+      escalated: { 'ui:widget': 'switch' },
+      rowButtons: {
+        'ui:widget': 'actions',
+        'ui:options': {
+          actions: [
+            { id: 'open', label: 'Abrir', icon: 'ExternalLink', variant: 'outlined', color: 'primary' },
+            { id: 'resolve', label: 'Listo', icon: 'Check', color: 'green' },
+          ],
+        },
+      },
+    };
+
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+        <JsonSchemaPreview
+          schema={INBOX_JSON_SCHEMA}
+          uiSchema={previewUiSchema}
+          data={rows.slice(0, 2)}
+          title="Table (variant='inbox') — JSON Schema + uiSchema"
+          description="Selectores (MenuPopover y Selector underline), DatePicker compacto, Switch y botones por fila declarados desde JSON Schema"
+        />
+        <Table
+          variant="inbox"
+          schema={INBOX_JSON_SCHEMA}
+          uiSchema={uiSchema}
+          rows={filteredRows}
+          selectedIds={selectedIds}
+          onSelectionChange={setSelectedIds}
+          inboxTabs={INBOX_TABS}
+          bulkActions={buildInboxBulkActions((msg) => setLastEvent(msg))}
+          rowContextMenu={(row) => [
+            { id: 'ctx-open', label: 'Abrir hilo', icon: MailOpen },
+            { id: 'ctx-resolve', label: 'Marcar resuelto', icon: Archive },
+            { id: 'ctx-delete', label: 'Eliminar', icon: Trash2, variant: 'danger', dividerBefore: true },
+          ]}
+          onCellChange={handleCellChange}
+          onAction={(actionId, ctx) => {
+            if (ctx?.row) {
+              setLastEvent(`Acción "${actionId}" en fila "${ctx.row.sender}"`);
+            } else {
+              setLastEvent(`Acción masiva "${actionId}" (${ctx?.selectedIds?.length ?? 0} filas)`);
+            }
+          }}
+          onStarToggle={(row, next) =>
+            setRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, starred: next } : r)))
+          }
+          onImportantToggle={(row, next) =>
+            setRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, important: next } : r)))
+          }
+          pagination={{ label: `1–${filteredRows.length} de 48`, hasPrev: false, hasNext: true }}
+        />
+        <Text variant="caption">{lastEvent}</Text>
+      </div>
+    );
+  },
+};
+// Modo híbrido: filas clásicas de Inbox + columnas extra explícitas (`columns`) con
+// `Selector` (`underline`), `popover-select` y botón de acción inline sin perder remitente ni asunto.
+export const InboxConSelectoresYBotones = {
+  render: () => {
+    const [rows, setRows] = useState(() =>
+      INITIAL_INBOX_ROWS.slice(0, 6).map((row, idx) => ({
+        ...row,
+        status: idx % 3 === 0 ? 'en_curso' : idx % 3 === 1 ? 'pendiente' : 'resuelto',
+        assignee: ['Camila Ruiz', 'Mateo Silva', 'Sofía Paredes'][idx % 3],
+      }))
+    );
+    const [selectedIds, setSelectedIds] = useState(['conv-101']);
+    const [lastEvent, setLastEvent] = useState('Modo híbrido: conserva remitente/asunto/fecha y agrega selectores y botón por fila.');
+
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+        <Table
+          variant="inbox"
+          rows={rows}
+          selectedIds={selectedIds}
+          onSelectionChange={setSelectedIds}
+          bulkActions={buildInboxBulkActions((msg) => setLastEvent(msg))}
+          showInboxTagsColumn={false}
+          showInboxAttachments={false}
+          onCellChange={(row, key, val) => {
+            setRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, [key]: val } : r)));
+            setLastEvent(`Campo ${key} actualizado en "${row.sender}" → ${val}`);
+          }}
+          columns={[
+            {
+              key: 'status',
+              label: 'ESTADO',
+              type: 'popover-select',
+              width: 132,
+              popoverTitle: 'Estado del hilo',
+              options: [
+                { value: 'pendiente', label: 'Pendiente', ...STATUS_STYLE_MAP.pendiente },
+                { value: 'en_curso', label: 'En curso', ...STATUS_STYLE_MAP.en_curso },
+                { value: 'resuelto', label: 'Resuelto', ...STATUS_STYLE_MAP.resuelto },
+              ],
+            },
+            {
+              key: 'assignee',
+              label: 'ASIGNADO',
+              type: 'select',
+              width: 148,
+              minInputWidth: 128,
+              selectorProps: { variant: 'underline' },
+              options: [
+                { value: 'Camila Ruiz', label: 'Camila Ruiz' },
+                { value: 'Mateo Silva', label: 'Mateo Silva' },
+                { value: 'Sofía Paredes', label: 'Sofía Paredes' },
+              ],
+            },
+            {
+              key: 'reply',
+              label: 'ACCIÓN',
+              type: 'button',
+              width: 118,
+              align: 'right',
+              text: 'Responder',
+              icon: 'Send',
+              buttonProps: { variant: 'outlined', color: 'primary' },
+              onClick: (row) => setLastEvent(`Responder a "${row.sender}" — ${row.subject}`),
+            },
+          ]}
+          onStarToggle={(row, next) =>
+            setRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, starred: next } : r)))
+          }
+          onImportantToggle={(row, next) =>
+            setRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, important: next } : r)))
+          }
+          pagination={{ label: '1–6 de 32', hasPrev: false, hasNext: true }}
+        />
+        <Text variant="caption">{lastEvent}</Text>
+      </div>
+    );
+  },
+};
+
+const MOBILE_PHONE_FRAME_STYLE = {
+  width: 375,
+  maxWidth: '100%',
+  borderRadius: 20,
+  border: '1px solid #cbd5e1',
+  backgroundColor: '#f8fafc',
+  padding: 12,
+  boxSizing: 'border-box',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 8,
+};
+
+const MOBILE_RECORDS_DATA = [
+  { id: 'reg-1', nombre: 'Boby', categoria: 'Canino', estado: 'Activo' },
+  { id: 'reg-2', nombre: 'Nala', categoria: 'Felino', estado: 'Inactivo' },
+  { id: 'reg-3', nombre: 'Kiko', categoria: 'Ave', estado: 'Activo' },
+];
+
+const MOBILE_RESULTS_DATA = [
+  { id: 1, lote: 'Agua de ingreso', codigo: 'LAB-204', pureza: 98.4, ph: 7.1, concentracion: 11.8, evaluacion: 'Óptimo' },
+  { id: 2, lote: 'Módulo de carbón', codigo: 'LAB-205', pureza: 86.9, ph: 6.3, concentracion: 23.5, evaluacion: 'Revisar' },
+  { id: 3, lote: 'Salida tratada', codigo: 'LAB-206', pureza: 99.1, ph: 7.0, concentracion: 3.9, evaluacion: 'Óptimo' },
+];
+
+const MOBILE_RESULTS_SCHEMA = {
+  type: 'array',
+  items: {
+    type: 'object',
+    properties: {
+      lote: { type: 'string', title: 'Muestra analizada' },
+      pureza: { type: 'number', title: 'Pureza' },
+      ph: { type: 'number', title: 'Nivel de pH' },
+      concentracion: { type: 'number', title: 'Concentración' },
+      evaluacion: { type: 'string', title: 'Evaluación' },
+    },
+  },
+};
+
+const MOBILE_RESULTS_UI_SCHEMA = {
+  lote: { 'ui:options': { secondaryKey: 'codigo', action: { icon: Info, label: 'Ver detalle', onClick: () => {} } } },
+  pureza: { 'ui:options': { formatValue: (v) => `${v}%`, cellColor: (row) => (row.pureza < 90 ? '#b45309' : '#047857') } },
+  ph: { 'ui:options': { formatValue: (v) => Number(v).toFixed(1) } },
+  concentracion: { 'ui:options': { formatValue: (v) => `${v} mg/L`, action: { icon: RefreshCw, label: 'Repetir', onClick: () => {} } } },
+  evaluacion: {
+    'ui:options': {
+      cellBgColor: (row) => (row.evaluacion === 'Revisar' ? '#fff7e9' : '#edfaf4'),
+      cellColor: (row) => (row.evaluacion === 'Revisar' ? '#9a5b12' : '#087551'),
+    },
+  },
+};
+
+// Vista móvil unificada de las 4 variantes (`inbox`, `A`, `B` y `results`) simuladas en marcos
+// de 375 px (`mobileLayout="cards"`). En un celular real (`<= 640px`), `mobileLayout="auto"`
+// activa estos diseños automáticamente sin configuración extra.
+export const MobileTodasLasVariantes = {
+  render: () => {
+    const [view, setView] = useState('all');
+    const [inboxRows, setInboxRows] = useState(INITIAL_INBOX_ROWS.slice(0, 6));
+    const [selectedIds, setSelectedIds] = useState(['conv-101', 'conv-102', 'conv-103']);
+    const [activeTab, setActiveTab] = useState('primary');
+
+    const show = (id) => view === 'all' || view === id;
+
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <SegmentedControl
+          size="small"
+          value={view}
+          onChange={setView}
+          options={[
+            { value: 'all', label: 'Las 4 variantes' },
+            { value: 'inbox', label: 'V Inbox' },
+            { value: 'A', label: 'V Table A' },
+            { value: 'B', label: 'V Table B' },
+            { value: 'results', label: 'V Resume' },
+          ]}
+        />
+
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'flex-start' }}>
+          {show('inbox') && (
+            <div style={MOBILE_PHONE_FRAME_STYLE}>
+              <Text variant="caption" style={{ fontWeight: 700, textTransform: 'uppercase' }}>
+                V Inbox (375px)
+              </Text>
+              <Table
+                variant="inbox"
+                mobileLayout="cards"
+                rows={inboxRows}
+                selectedIds={selectedIds}
+                onSelectionChange={setSelectedIds}
+                inboxTabs={INBOX_TABS}
+                activeTabId={activeTab}
+                onTabChange={setActiveTab}
+                bulkActions={buildInboxBulkActions(() => {})}
+                rowContextMenu={() => [
+                  { id: 'read', label: 'Marcar leída', icon: MailOpen },
+                  { id: 'archive', label: 'Archivar', icon: Archive },
+                  { id: 'del', label: 'Eliminar', icon: Trash2, variant: 'danger', dividerBefore: true },
+                ]}
+                selectionBanner={{
+                  visible: selectedIds.length === inboxRows.length,
+                  text: `Todas las ${inboxRows.length} conversaciones seleccionadas.`,
+                  actionLabel: 'Seleccionar las 420 en Principal',
+                }}
+                pagination={{ label: '1–25 de 420', hasPrev: false, hasNext: true }}
+                inboxFooter="Mostrando 1–6 de 420 • Sincronizado hace 2 min"
+                onStarToggle={(row, next) =>
+                  setInboxRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, starred: next } : r)))
+                }
+              />
+            </div>
+          )}
+
+          {show('A') && (
+            <div style={MOBILE_PHONE_FRAME_STYLE}>
+              <Text variant="caption" style={{ fontWeight: 700, textTransform: 'uppercase' }}>
+                V Table A (375px)
+              </Text>
+              <Table
+                variant="A"
+                mobileLayout="cards"
+                data={MOBILE_RECORDS_DATA}
+                rowContextMenu={() => [
+                  { id: 'ver', label: 'Ver detalle', icon: Info },
+                  { id: 'del', label: 'Eliminar', icon: Trash2, variant: 'danger', dividerBefore: true },
+                ]}
+                columns={[
+                  { header: 'Nombre', accessor: 'nombre' },
+                  { header: 'Especie', accessor: 'categoria' },
+                  {
+                    header: 'Estado',
+                    accessor: 'estado',
+                    type: 'badge',
+                    badgeType: (row) => (row.estado === 'Activo' ? 'success' : 'danger'),
+                  },
+                ]}
+              />
+            </div>
+          )}
+
+          {show('B') && (
+            <div style={MOBILE_PHONE_FRAME_STYLE}>
+              <Text variant="caption" style={{ fontWeight: 700, textTransform: 'uppercase' }}>
+                V Table B (375px)
+              </Text>
+              <Table
+                variant="B"
+                mobileLayout="cards"
+                data={MOBILE_RECORDS_DATA}
+                mobileCountLabel={(n) => `${n} REGISTROS — VARIANTE B (CÓMODA)`}
+                columns={[
+                  { key: 'nombre', label: 'Nombre' },
+                  { key: 'categoria', label: 'Especie' },
+                  {
+                    key: 'estado',
+                    label: 'Estado',
+                    type: 'badge',
+                    badgeType: (row) => (row.estado === 'Activo' ? 'success' : 'warning'),
+                  },
+                  {
+                    key: 'acciones',
+                    label: 'Acciones',
+                    type: 'actions',
+                    actions: [{ label: 'Editar', icon: 'Pencil', onClick: () => {} }],
+                  },
+                ]}
+              />
+            </div>
+          )}
+
+          {show('results') && (
+            <div style={MOBILE_PHONE_FRAME_STYLE}>
+              <Text variant="caption" style={{ fontWeight: 700, textTransform: 'uppercase' }}>
+                V Resume / Results (375px)
+              </Text>
+              <Table
+                variant="results"
+                mobileLayout="cards"
+                schema={MOBILE_RESULTS_SCHEMA}
+                uiSchema={MOBILE_RESULTS_UI_SCHEMA}
+                data={MOBILE_RESULTS_DATA}
+                mobileSectionTitle={(n) => `DETALLE DE MUESTRAS (${n})`}
+                mobileFooter={(n) => `Mostrando ${n} de ${n} muestras • Actualizado hace 1 min`}
+                summary={{
+                  lote: 'Resumen del lote',
+                  pureza: 94.8,
+                  ph: 6.8,
+                  concentracion: 13.1,
+                  evaluacion: '3 muestras',
+                }}
+              />
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  },
+};
+
+export const InboxEnCelular = {
+  ...Inbox,
+  parameters: { viewport: { defaultViewport: 'mobile1' } },
+};
+
+export const VarianteAEnCelular = {
+  ...VarianteA,
+  parameters: { viewport: { defaultViewport: 'mobile1' } },
+};
+
+export const VarianteBEnCelular = {
+  ...VarianteB,
+  parameters: { viewport: { defaultViewport: 'mobile1' } },
+};
+
+export const ResultadosEnCelular = {
+  ...ResultadosDesdeSchema,
+  parameters: { viewport: { defaultViewport: 'mobile1' } },
+};
+
+// Estado de carga directo de `variant="inbox"` con filas Skeleton y altura preservada.
+export const InboxCargando = {
+  args: {
+    variant: 'inbox',
+    loading: true,
+    skeletonRows: 8,
+    inboxTabs: INBOX_TABS,
+    activeTabId: 'primary',
+    bulkActions: buildInboxBulkActions(() => {}),
+    pagination: { label: 'Cargando...', hasPrev: false, hasNext: false },
+    inboxFooter: 'Sincronizando conversaciones...',
+  },
+};
+
+// Demuestra los estados de `variant="inbox"` (Cargando, 10 filas, 2 filas, Vacía y Error)
+// conservando el tamaño del contenedor sin saltos (`preserveHeight` + `minHeight`) y con
+// transición suave al vaciarse.
+export const InboxEstados = {
+  render: () => {
+    const [mode, setMode] = useState('loading');
+    const [activeTab, setActiveTab] = useState('primary');
+
+    const currentRows =
+      mode === 'full'
+        ? INITIAL_INBOX_ROWS
+        : mode === 'few'
+          ? INITIAL_INBOX_ROWS.slice(0, 2)
+          : [];
+
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+        <SegmentedControl
+          size="small"
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: 'loading', label: 'Cargando' },
+            { value: 'full', label: '10 filas' },
+            { value: 'few', label: '2 filas' },
+            { value: 'empty', label: 'Vacía' },
+            { value: 'error', label: 'Error' },
+          ]}
+        />
+        <Table
+          variant="inbox"
+          rows={currentRows}
+          loading={mode === 'loading'}
+          skeletonRows={8}
+          error={
+            mode === 'error'
+              ? [
+                  { type: 'icon', icon: 'CloudOff', color: '#dc2626', size: 28 },
+                  { type: 'title', text: 'No se pudo sincronizar la bandeja' },
+                  {
+                    type: 'description',
+                    text: [
+                      'Ocurrió una interrupción temporal al consultar el servidor de mensajería.',
+                      'Verificá tu red o volvé a intentar en unos segundos.',
+                    ],
+                  },
+                  { type: 'code', text: 'Código de error: ERR_SYNC_TIMEOUT_504' },
+                  {
+                    type: 'actions',
+                    items: [
+                      {
+                        id: 'retry',
+                        label: 'Volver a intentar',
+                        icon: 'RefreshCw',
+                        variant: 'primary',
+                        onClick: () => setMode('loading'),
+                      },
+                      {
+                        id: 'diagnostics',
+                        label: 'Abrir diagnóstico',
+                        variant: 'outline',
+                        onClick: () => setMode('full'),
+                      },
+                    ],
+                  },
+                ]
+              : null
+          }
+          inboxTabs={INBOX_TABS}
+          activeTabId={activeTab}
+          onTabChange={setActiveTab}
+          bulkActions={buildInboxBulkActions(() => {})}
+          pagination={{
+            label:
+              mode === 'loading'
+                ? 'Cargando...'
+                : `1–${currentRows.length} de ${currentRows.length}`,
+            hasPrev: false,
+            hasNext: mode === 'full',
+          }}
+          inboxFooter={
+            mode === 'loading'
+              ? 'Actualizando bandeja...'
+              : `Mostrando ${currentRows.length} conversaciones`
+          }
+        />
+        <Text variant="caption">
+          Alterná entre Cargando, 10 filas, 2 filas, Vacía y Error para comprobar que el contenedor conserva su altura y transiciona sin saltos.
+        </Text>
+      </div>
+    );
+  },
+};
+
+// Estado de error declarativo mediante array (`error` / `errorItems`) con todos los bloques
+// y colores opcionales (`icon`, `title`, `description`, `code`, `actions`).
+export const ErrorDesdeArrayConColores = {
+  render: () => {
+    const [variant, setVariant] = useState('inbox');
+    const [lastAction, setLastAction] = useState('Probá alternar la variante de tabla o disparar las acciones del error.');
+
+    const errorBlocks = [
+      {
+        type: 'icon',
+        icon: 'CloudOff',
+        size: 28,
+        color: '#b91c1c',
+        bgColor: '#fef2f2',
+        borderColor: '#fecaca',
+        ringColor: '#fee2e2',
+      },
+      {
+        type: 'title',
+        text: 'No se pudo sincronizar la bandeja',
+        color: '#0f172a',
+      },
+      {
+        type: 'description',
+        color: '#64748b',
+        text: [
+          'Ocurrió una interrupción temporal al consultar el servidor de mensajería.',
+          'Verificá tu red o intentá recargar nuevamente.',
+        ],
+      },
+      {
+        type: 'code',
+        text: 'Código de error: ERR_SYNC_TIMEOUT_504',
+        bgColor: '#f8fafc',
+        color: '#64748b',
+        borderColor: '#e2e8f0',
+      },
+      {
+        type: 'actions',
+        items: [
+          {
+            id: 'retry',
+            label: 'Volver a intentar',
+            icon: 'RefreshCw',
+            variant: 'primary',
+            bgColor: '#2563eb',
+            textColor: '#ffffff',
+            onClick: () => setLastAction('Acción: Volver a intentar'),
+          },
+          {
+            id: 'diag',
+            label: 'Abrir diagnóstico',
+            variant: 'outline',
+            bgColor: '#ffffff',
+            textColor: '#334155',
+            borderColor: '#cbd5e1',
+            onClick: () => setLastAction('Acción: Abrir diagnóstico'),
+          },
+        ],
+      },
+    ];
+
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+        <SegmentedControl
+          size="small"
+          value={variant}
+          onChange={setVariant}
+          options={[
+            { value: 'inbox', label: 'Inbox' },
+            { value: 'A', label: 'Variante A' },
+            { value: 'B', label: 'Variante B' },
+            { value: 'results', label: 'Results' },
+          ]}
+        />
+        <Table
+          variant={variant}
+          columns={columnsA}
+          error={errorBlocks}
+          inboxFooter="Mostrando 0 conversaciones"
+        />
+        <Text variant="caption">{lastAction}</Text>
       </div>
     );
   },

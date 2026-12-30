@@ -6,6 +6,32 @@ Al hacer un cambio visible para quien consume la librería, se agrega una línea
 
 ## [Sin publicar]
 
+## [1.29.0] - 2026-12-30
+
+### Cambiado
+
+- `Container`: el bloque de paginación (`showPagination`) ahora solo se muestra cuando la cantidad de ítems alcanza o supera `pageSize` (ej. desde 5 filas con `pageSize=5`, desde 10 con `pageSize=10`; si hay menos, no se renderiza). Soporta `totalItems`/`itemCount` (calculando `paginationCount` automáticamente si no se pasa), inferencia automática desde un `Table`/listado hijo cuando no se pasa `totalItems` y opt-out con `hidePaginationBelowPageSize={false}`.
+
+### Agregado
+
+- `SegmentedControl`: soporte nativo de `Chip` por opción mediante `option.badge` / `option.chip` (string, número, JSX u objeto de `Chip` + overrides `badgeColor`, `badgeBgColor`, `badgeTextColor`, `badgeBorderColor`, `badgeVariant`, `badgeIcon`, `badgeProps`, y defaults globales `badge*` en el componente), renderizado tanto en la pista como en la medición de ancho y el menú de desborde (`...`); además acepta íconos por nombre string vía `UiIcon` y configuración declarativa JSON (`uiConfig`/`config`), reutilizado directamente por `Table` (`InboxTabs`).
+- `Table` (todas las variantes: `A`, `B`, `responsive`, `results`, `inbox`/`mail`, escritorio y móvil): nuevo subcomponente compartido `TableErrorState` (anillo circular suave con ícono `UiIcon`, título, descripción multilínea, píldora monospace de código de error y fila de botones `Button`), donde cada pieza y sus colores son totalmente opcionales y configurables como **array declarativo** (`error` o `errorItems` con bloques `'icon' | 'title' | 'description' | 'code' | 'actions' | 'action'`), como objeto estructurado o por props planas (`errorIcon*`, `errorTitle*`, `errorDescription*`, `errorCode*`, `errorActions`, `errorBgColor`, `errorPrimary*Color`, `errorSecondary*Color`).
+- `Table` (`variant="inbox"` / `"mail"`): nuevas props `stickyToolbar` (default `true`) y `stickyToolbarOffset` (default `0`) para mantener la toolbar superior fija (`position: sticky`, usando `overflow: clip` en el contenedor raíz) incluso al hacer scroll en la página o en contenedores padre como `AppShell`.
+- `Table` (todas las variantes: `A`, `B`, `responsive`, `results`, `inbox`/`mail`, escritorio y móvil): nuevas props `minHeight` (default `'360px'`, desactivable con `0`/`'auto'`) y `preserveHeight` (default `true`, mediante `useStableTableHeight`) para que el contenedor de la tabla mantenga intacto su tamaño aunque carguen 0, 1 o 2 filas o al vaciarse tras filtrar, conservando el espacio restante limpio en el color de superficie; además se añaden transiciones suaves de `min-height` y entrada animada para los estados vacío, error y carga de `InboxTable` (respetando `prefers-reduced-motion`).
+- `Table` (diseño responsive móvil para todas las variantes: `inbox`/`mail`, `A`, `B` y `results`): detección automática por viewport y ancho de contenedor vía `useIsMobileTable` (`mobileLayout="auto"|"cards"|"table"`, `mobileBreakpoint={640}`), incorporando:
+  - **`variant="inbox"` / `"mail"`**: toolbar móvil compacta con acciones rápidas solo-ícono (y promoción automática del excedente al menú `⋮`), barra móvil de filtros por columna (`ColumnFilterPopover`), y filas apiladas con `Checks`, estrella, `Avatar` circular inicial (`showInboxMobileAvatar`), remitente/fecha, asunto, extracto, chips/adjuntos, `⋮` y controles de JSON Schema.
+  - **`variant="A"` y `"B"` (`MobileTableCards`)**: tarjetas limpias con `ScrollBar` vertical, filtros móviles + `ActiveFiltersBar`, filas clave-valor (`renderTableCell` para todos los tipos editables), menú contextual `⋮` (`A`), badge promovido a la esquina superior derecha + footer de botones de acción (`B`), filas expandibles y contador/pie configurables (`showMobileCount`, `mobileCountLabel`, `mobileFooter`, `showMobileFooter`).
+  - **`variant="results"` (`ResultsMobileView`)**: tarjeta superior de resumen con banda superior de acento y grilla KPI 2×2 + tarjetas de detalle con subtítulo `secondaryKey`, pill de evaluación superior derecha y métricas separadas verticalmente con sus acciones inline (`mobileSectionTitle`, `mobileFooter`).
+- `Table` (`variant="inbox"` / `"mail"`): soporte completo de **`schema` + `uiSchema` (JSON Schema)**, **`columns`** personalizadas/híbridas (`inboxColumnsMode="auto"|"append"|"replace"`) y todas las celdas interactivas compartidas con `variant="A"`/`"B"` vía `renderTableCell` (`select` con `Selector` `underline`/`flat`/`outlined`, `popover-select` con `MenuPopover` + `Chip`, `button`, `actions` con botones e íconos Lucide/`UiIcon`, `datepicker` compacto, `switch`, `checkbox`, `input`, `link` sanitizado con `sanitizeUiUrl`, `badge`, `date`, `number` y `render` personalizado), además de `ScrollBar` horizontal automático con encabezado sticky alineado y callback unificado `onCellChange(row, colKey, nextValue, col)` + disparo de `onAction` desde celdas `button`/`actions` en todas las variantes.
+
+### Corregido
+
+- `Sidebar`: corregida la visibilidad duplicada del botón `×` (`.mobileCloseBtn`) junto al botón `<` (`.toggleBtn`) en escritorio y de `.toggleBtn` en móvil cuando ambos usan `Button` de MUI, asegurando que en escritorio solo aparezca el botón de colapsar (`<`) y en móvil solo el de cerrar drawer (`×`).
+- `Button`: los botones solo-ícono (sin `children` visibles y sin `circle`) ahora renderizan el ícono centrado como contenido en lugar de usar `startIcon` de MUI, eliminando el desplazamiento hacia la izquierda (`margin-right: 8px`) en botones cuadrados/rectangulares de barra de herramientas, paginación y acciones.
+- `Table` (`InboxSelectionBanner`): habilitado el salto de línea en el botón de acción del banner de selección masiva para evitar desbordes horizontales en pantallas móviles angostas.
+- `Table` (`variant="inbox"`): el checkbox maestro de la toolbar y del encabezado ya no se marca en estado `indeterminate` al seleccionar filas individuales (solo se marca al seleccionar todas; el modo `indeterminate` queda opt-in con `showInboxIndeterminate={true}`), y se amplió el ancho de la columna `ADJUNTOS` (`108px`) para evitar que el título se trunque.
+- `Table`: corregido el orden de hooks (`useMemo` y `useColumnWidthTransition` antes de los `return` anticipados de `inbox`/`results`) para permitir cambiar `variant` dinámicamente sin errores de React.
+
 ## [1.28.0] - 2026-12-29
 
 ### Agregado

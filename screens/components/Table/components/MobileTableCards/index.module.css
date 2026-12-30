@@ -1,0 +1,226 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif);
+  color: var(--mtc-text);
+}
+
+.topBar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.countLabel {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--mtc-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.filtersBar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filterPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--mtc-border);
+  background-color: var(--mtc-surface);
+  color: var(--mtc-text);
+  font-size: 0.76rem;
+}
+
+.filterPillBtn {
+  width: 22px !important;
+  min-width: 22px !important;
+  height: 22px !important;
+  padding: 0 !important;
+}
+
+.bodyArea {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  transition: min-height 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bodyArea {
+    transition: none;
+  }
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px;
+  box-sizing: border-box;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--mtc-surface);
+  border: 1px solid var(--mtc-border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  box-sizing: border-box;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.cardClickable {
+  cursor: pointer;
+}
+
+.cardClickable:hover {
+  background-color: var(--mtc-hover);
+}
+
+.cardContextActive {
+  outline: 1.5px dashed var(--mtc-accent);
+  outline-offset: -1.5px;
+  background-color: var(--mtc-accent-soft);
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cardHeaderA {
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--mtc-divider);
+}
+
+.cardHeaderB {
+  margin-bottom: 10px;
+}
+
+.cardHeaderLeft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.cardTitle {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--mtc-heading);
+  min-width: 0;
+}
+
+.cardHeaderRight {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.moreBtn {
+  width: 30px !important;
+  min-width: 30px !important;
+  height: 30px !important;
+  padding: 0 !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--mtc-border) !important;
+  background-color: var(--mtc-surface) !important;
+  color: var(--mtc-muted) !important;
+}
+
+.moreBtn:hover:not(:disabled) {
+  background-color: var(--mtc-hover) !important;
+  color: var(--mtc-text) !important;
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kvRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 26px;
+}
+
+.kvLabel {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mtc-muted);
+  flex-shrink: 0;
+  max-width: 44%;
+}
+
+.kvValue {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  flex: 1;
+  font-size: 0.86rem;
+  color: var(--mtc-text);
+  text-align: right;
+}
+
+.cardFooter {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--mtc-divider);
+}
+
+.expandedSection {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--mtc-divider);
+  font-size: 0.84rem;
+  color: var(--mtc-text);
+}
+
+.stateBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 28px 16px;
+  text-align: center;
+  background-color: var(--mtc-surface);
+  border: 1px solid var(--mtc-border);
+  border-radius: 12px;
+  color: var(--mtc-muted);
+}
+
+.footerNote {
+  font-size: 0.78rem;
+  color: var(--mtc-muted);
+  padding: 2px 2px 0;
+  font-variant-numeric: tabular-nums;
+}

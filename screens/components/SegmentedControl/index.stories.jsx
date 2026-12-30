@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import SegmentedControl from './index';
 import Text from '../Text/index';
+import JsonSchemaPreview from '../../../.storybook/components/JsonSchemaPreview/index';
 
 export default {
   title: 'Components/SegmentedControl',
@@ -381,6 +382,56 @@ export const DesbordeMenuYScroll = {
             {...darkPalette}
           />
         </div>
+      </div>
+    );
+  },
+};
+
+const SEGMENTED_BADGE_UI_CONFIG = {
+  size: 'small',
+  options: [
+    { value: 'primary', label: 'Principal', icon: 'Inbox' },
+    { value: 'labels', label: 'Etiquetas', icon: 'Tag', badge: 4 },
+    {
+      value: 'notifications',
+      label: 'Notificaciones',
+      icon: 'Bell',
+      badge: { label: '18 nuevas', accentColor: '#2563eb' },
+    },
+    {
+      value: 'alerts',
+      label: 'Alertas',
+      icon: 'AlertTriangle',
+      badge: '3 críticas',
+      badgeColor: '#dc2626',
+      badgeBgColor: '#fef2f2',
+      badgeTextColor: '#b91c1c',
+      badgeBorderColor: '#fecaca',
+    },
+  ],
+};
+
+// Soporte nativo de `Chip` / `badge` por opción (string, número u objeto) y por `uiConfig` JSON.
+export const ConChipsYBadges = {
+  render: () => {
+    const [tab, setTab] = useState('primary');
+
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 14 }}>
+        <JsonSchemaPreview
+          schema={{ uiConfig: SEGMENTED_BADGE_UI_CONFIG }}
+          data={{ value: tab }}
+          title="SegmentedControl — Chips nativos y uiConfig"
+          description="Opciones con `badge` (string, número u objeto Chip), colores por opción e íconos string"
+        />
+        <SegmentedControl
+          uiConfig={SEGMENTED_BADGE_UI_CONFIG}
+          value={tab}
+          onChange={setTab}
+        />
+        <Text variant="caption">
+          Pestaña seleccionada: {tab}
+        </Text>
       </div>
     );
   },

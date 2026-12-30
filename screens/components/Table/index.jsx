@@ -1,16 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import stylesA from './tableA.module.css';
 import stylesB from './tableB.module.css';
-import { ResultsTable, InboxTable, RowContextMenu, useRowContextMenu, ColumnFilterPopover, ActiveFiltersBar, OverflowColumnsPopover } from './components';
+import { ResultsTable, InboxTable, MobileTableCards, TableErrorState, RowContextMenu, useRowContextMenu, ColumnFilterPopover, ActiveFiltersBar, OverflowColumnsPopover } from './components';
 import { isInboxVariant } from './components/InboxTable/utils';
-import { AlertCircle, Inbox, ChevronDown, ChevronUp } from 'lucide-react';
-import Barnner from '../Barnner';
+import { Inbox, ChevronDown, ChevronUp } from 'lucide-react';
 import Button from '../Button';
 import Loading from '../Loading/index';
 import Skeleton from '../Skeleton/index';
 import ScrollBar from '../ScrollBar';
 import TableScrollFooter from '../../../common/table/TableScrollFooter';
 import useColumnWidthTransition from './useColumnWidthTransition';
+import useIsMobileTable from './useIsMobileTable';
+import useStableTableHeight from './useStableTableHeight';
 import {
   columnsFromSchema,
   collectActiveFilterChips,
@@ -18,7 +19,7 @@ import {
   clearColumnFilterValue,
   resolveFilterBehavior,
 } from './utils';
-import { LinkCell, ButtonCell, SwitchCell, CheckCell, DateCell, NumberCell, InputCell, SelectCell, PopoverSelectCell, DatePickerCell } from './cells';
+import { renderTableCell } from './cells';
 import {
   DEFAULT_VARIANT,
   DEFAULT_FILTER_MODE,
@@ -39,6 +40,7 @@ import {
   DEFAULT_FILTER_SEARCH_PLACEHOLDER,
   DEFAULT_FILTER_EMPTY_OPTIONS_LABEL,
   DEFAULT_MAX_HEIGHT,
+  DEFAULT_MIN_HEIGHT,
   DEFAULT_SKELETON_ROWS,
   DEFAULT_SCROLL_LEFT_LABEL,
   DEFAULT_SCROLL_RIGHT_LABEL,
@@ -46,10 +48,12 @@ import {
   DEFAULT_RESPONSIVE_VISIBLE_COLUMNS,
   DEFAULT_RESPONSIVE_MOBILE_VISIBLE_COLUMNS,
   DEFAULT_RESPONSIVE_BREAKPOINT,
+  DEFAULT_MOBILE_BREAKPOINT,
   DEFAULT_MORE_OPTIONS_LABEL,
   DEFAULT_MORE_OPTIONS_MAX_HEIGHT,
   FILTER_MODES,
   FILTER_SELECTION_MODES,
+  MOBILE_LAYOUT_MODES,
   VARIANT_CONFIG,
 } from './constants';
 
@@ -133,7 +137,9 @@ const Table = ({
   pagination,
   onStarToggle,
   onImportantToggle,
+  onCellChange,
   onAction,
+  inboxColumnsMode,
   rowContextMenu,
   rowContextMenuLoading,
   rowContextMenuLoadingVariant,
@@ -201,6 +207,29 @@ const Table = ({
   loading = false,
   skeletonRows = DEFAULT_SKELETON_ROWS,
   error = null,
+  errorItems,
+  errorBgColor,
+  errorIcon,
+  errorIconSize,
+  errorIconColor,
+  errorIconBgColor,
+  errorIconBorderColor,
+  errorIconRingColor,
+  errorTitle,
+  errorTitleColor,
+  errorDescription,
+  errorDescriptionColor,
+  errorCode,
+  errorCodeBgColor,
+  errorCodeTextColor,
+  errorCodeBorderColor,
+  errorPrimaryBgColor,
+  errorPrimaryTextColor,
+  errorSecondaryBgColor,
+  errorSecondaryTextColor,
+  errorSecondaryBorderColor,
+  errorActions,
+  errorRetryLabel,
   onRetry,
   errorLoadingProps = {},
   emptyIcon: EmptyIcon = Inbox,
@@ -274,7 +303,11 @@ const Table = ({
   clearFiltersButtonProps,
   stickyFirstColumn = false,
   stickyHeader = true,
+  stickyToolbar = true,
+  stickyToolbarOffset = 0,
   maxHeight = DEFAULT_MAX_HEIGHT,
+  minHeight = DEFAULT_MIN_HEIGHT,
+  preserveHeight = true,
   width,
   scrollFooter = false,
   scrollFooterBgColor,
@@ -286,6 +319,15 @@ const Table = ({
   responsiveVisibleColumns = DEFAULT_RESPONSIVE_VISIBLE_COLUMNS,
   responsiveMobileVisibleColumns = DEFAULT_RESPONSIVE_MOBILE_VISIBLE_COLUMNS,
   responsiveBreakpoint = DEFAULT_RESPONSIVE_BREAKPOINT,
+  mobileLayout,
+  mobileBreakpoint = DEFAULT_MOBILE_BREAKPOINT,
+  showMobileCount = true,
+  mobileCountLabel,
+  mobileSectionTitle,
+  mobileFooter,
+  showMobileFooter = true,
+  showInboxMobileAvatar = true,
+  showInboxIndeterminate = false,
   moreOptionsLabel = DEFAULT_MORE_OPTIONS_LABEL,
   moreOptionsIcon,
   moreOptionsMaxHeight = DEFAULT_MORE_OPTIONS_MAX_HEIGHT,
@@ -309,13 +351,124 @@ const Table = ({
   const [isResponsiveMobile, setIsResponsiveMobile] = useState(false);
   const scrollAreaRef = useRef(null);
   const tableRef = useRef(null);
+  const mobileContainerRef = useRef(null);
   const isResponsive = variant === 'responsive';
+  const effectiveMobileLayout =
+    mobileLayout ?? (isResponsive ? MOBILE_LAYOUT_MODES.TABLE : MOBILE_LAYOUT_MODES.AUTO);
+  const isMobileCards = useIsMobileTable(
+    isInboxVariant(variant) || variant === 'results' ? MOBILE_LAYOUT_MODES.TABLE : effectiveMobileLayout,
+    mobileBreakpoint,
+    mobileContainerRef
+  );
+  const resolvedDesktopMinHeight = useStableTableHeight(scrollAreaRef, {
+    enabled: preserveHeight && !isInboxVariant(variant) && variant !== 'results' && !isMobileCards,
+    minHeight,
+    rowCount: Array.isArray(data) ? data.length : 0,
+    loading,
+    error,
+  });
   const rowMenu = useRowContextMenu(
     rowContextMenu,
     rowContextMenuLoading,
     rowContextMenuError,
     rowContextMenuEmpty
   );
+
+  const hasError = Boolean(error || (Array.isArray(errorItems) && errorItems.length > 0));
+  const sharedErrorProps = {
+    errorItems,
+    errorBgColor,
+    errorIcon,
+    errorIconSize,
+    errorIconColor,
+    errorIconBgColor,
+    errorIconBorderColor,
+    errorIconRingColor,
+    errorTitle,
+    errorTitleColor,
+    errorDescription,
+    errorDescriptionColor,
+    errorCode,
+    errorCodeBgColor,
+    errorCodeTextColor,
+    errorCodeBorderColor,
+    errorPrimaryBgColor,
+    errorPrimaryTextColor,
+    errorSecondaryBgColor,
+    errorSecondaryTextColor,
+    errorSecondaryBorderColor,
+    errorActions,
+    errorRetryLabel,
+  };
+
+  const isB = variant === 'B';
+  const isSpecialVariant = isInboxVariant(variant) || variant === 'results';
+  const config = VARIANT_CONFIG[isB ? 'B' : isResponsive ? 'responsive' : 'A'];
+  const styles = isB ? stylesB : stylesA;
+  const colHeader = (col) => col.header ?? col.label;
+  const visibleColumnCount = Math.max(
+    1,
+    Number(isResponsiveMobile ? responsiveMobileVisibleColumns : responsiveVisibleColumns) || 1
+  );
+  const visibleColumns = isResponsive ? columns.slice(0, visibleColumnCount) : columns;
+  const overflowColumns = isResponsive ? columns.slice(visibleColumnCount) : [];
+  const hasOverflowColumns = overflowColumns.length > 0;
+
+  const filterDefaults = {
+    filterMode,
+    filterSelectionMode,
+    filterShowChecks,
+    filterIcon,
+    filterChipIcon,
+    showFilterChipIcon,
+  };
+
+  const activeFilterChips = useMemo(
+    () =>
+      !isSpecialVariant && showFilterChips
+        ? collectActiveFilterChips(columns, colHeader, formatFilterChipLabel, filterDefaults)
+        : [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      isSpecialVariant,
+      showFilterChips,
+      columns,
+      formatFilterChipLabel,
+      filterMode,
+      filterSelectionMode,
+      filterShowChecks,
+      filterIcon,
+      filterChipIcon,
+      showFilterChipIcon,
+    ]
+  );
+
+  const columnSignature = [
+    ...visibleColumns.map((col, idx) => String(col.key ?? col.accessor ?? idx)),
+    ...(hasOverflowColumns ? ['__moreOptions'] : []),
+    ...(expandable ? ['__expandable'] : []),
+  ].join('|');
+
+  const declaredWidths = [
+    ...visibleColumns.map((col) => col.width ?? ''),
+    ...(hasOverflowColumns ? [''] : []),
+    ...(expandable ? [''] : []),
+  ];
+
+  const freezeColumnWidths = Boolean(isSpecialVariant || loading || hasError || !data || data.length === 0);
+
+  useColumnWidthTransition({
+    tableRef,
+    scrollAreaRef,
+    columnSignature,
+    declaredWidths,
+    explicitTableWidth: width,
+    freezeWidths: freezeColumnWidths,
+    data,
+    loading,
+    error: hasError ? error : null,
+    transitionClassName: styles.columnsTransitioning,
+  });
 
   useEffect(() => {
     if (!isResponsive || typeof window === 'undefined' || !window.matchMedia) return undefined;
@@ -371,7 +524,9 @@ const Table = ({
         onRowClick={onRowClick}
         onStarToggle={onStarToggle}
         onImportantToggle={onImportantToggle}
+        onCellChange={onCellChange}
         onAction={onAction}
+        linkColor={linkColor}
         rowContextMenu={rowContextMenu}
         rowContextMenuLoading={rowContextMenuLoading}
         rowContextMenuLoadingVariant={rowContextMenuLoadingVariant}
@@ -385,7 +540,16 @@ const Table = ({
         showColumnHeader={showInboxColumnHeader}
         columnLabels={inboxColumnLabels}
         columnFilters={inboxColumnFilters}
-        columns={columns}
+        columns={columnsProp}
+        uiSchema={uiSchema}
+        inboxColumnsMode={inboxColumnsMode}
+        mobileLayout={mobileLayout ?? MOBILE_LAYOUT_MODES.AUTO}
+        mobileBreakpoint={mobileBreakpoint}
+        showMobileAvatar={showInboxMobileAvatar}
+        showIndeterminate={showInboxIndeterminate}
+        stickyToolbar={stickyToolbar}
+        stickyToolbarOffset={stickyToolbarOffset}
+        stickyHeader={stickyHeader}
         showFilterChips={showFilterChips}
         filterDefaults={{
           filterMode,
@@ -483,11 +647,14 @@ const Table = ({
         schema={schema}
         loading={loading}
         skeletonRows={skeletonRows}
-        error={error}
+        error={hasError ? (error || true) : null}
+        errorStateProps={sharedErrorProps}
         onRetry={onRetry}
         emptyIcon={EmptyIcon}
         emptyMessage={emptyMessage}
         maxHeight={maxHeight}
+        minHeight={minHeight}
+        preserveHeight={preserveHeight}
         width={width}
         labels={inboxLabels}
         surfaceColor={surfaceColor}
@@ -528,7 +695,8 @@ const Table = ({
       accentColor={accentColor}
       surfaceColor={surfaceColor} headerColor={headerColor} textColor={textColor}
       headingColor={headingColor} mutedTextColor={mutedTextColor} borderColor={borderColor}
-      hoverColor={hoverColor} loading={loading} error={error} onRetry={onRetry}
+      hoverColor={hoverColor} loading={loading} error={hasError ? (error || true) : null}
+      errorStateProps={sharedErrorProps} onRetry={onRetry}
       emptyIcon={EmptyIcon} emptyMessage={emptyMessage} skeletonRows={skeletonRows}
       skeletonProps={resultsSkeletonProps} scrollBarProps={resultsScrollBarProps}
       keyExtractor={keyExtractor} rowClassName={rowClassName}
@@ -553,50 +721,20 @@ const Table = ({
       popoverEmptyTextColor={popoverEmptyTextColor}
       onRowContextAction={onRowContextAction}
       rowContextMenuProps={rowContextMenuProps} theme={theme} onAction={onAction}
+      mobileLayout={mobileLayout ?? MOBILE_LAYOUT_MODES.AUTO}
+      mobileBreakpoint={mobileBreakpoint}
+      mobileSectionTitle={mobileSectionTitle}
+      mobileFooter={mobileFooter}
+      showMobileFooter={showMobileFooter}
       stickyHeader={stickyHeader}
-      maxHeight={maxHeight} width={width} className={className} style={style}
+      maxHeight={maxHeight}
+      minHeight={minHeight}
+      preserveHeight={preserveHeight}
+      width={width} className={className} style={style}
     />;
   }
-  const isB = variant === 'B';
-  const config = VARIANT_CONFIG[isB ? 'B' : isResponsive ? 'responsive' : 'A'];
-  const styles = isB ? stylesB : stylesA;
   const p = config.prefix;
   const resolvedEmptyMessage = emptyMessage ?? config.emptyMessage;
-
-  const colHeader = (col) => col.header ?? col.label;
-  const colValue = (col, row) => row[col.accessor ?? col.key];
-  const visibleColumnCount = Math.max(
-    1,
-    Number(isResponsiveMobile ? responsiveMobileVisibleColumns : responsiveVisibleColumns) || 1
-  );
-  const visibleColumns = isResponsive ? columns.slice(0, visibleColumnCount) : columns;
-  const overflowColumns = isResponsive ? columns.slice(visibleColumnCount) : [];
-  const hasOverflowColumns = overflowColumns.length > 0;
-
-  const filterDefaults = {
-    filterMode,
-    filterSelectionMode,
-    filterShowChecks,
-    filterIcon,
-    filterChipIcon,
-    showFilterChipIcon,
-  };
-
-  const activeFilterChips = useMemo(
-    () => (showFilterChips ? collectActiveFilterChips(columns, colHeader, formatFilterChipLabel, filterDefaults) : []),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [
-      showFilterChips,
-      columns,
-      formatFilterChipLabel,
-      filterMode,
-      filterSelectionMode,
-      filterShowChecks,
-      filterIcon,
-      filterChipIcon,
-      showFilterChipIcon,
-    ]
-  );
 
   const handleRemoveFilterChip = (chipItem) => {
     removeSingleFilterValue(chipItem.filter, chipItem.value, chipItem.isMultiple);
@@ -660,110 +798,48 @@ const Table = ({
   const wrapperClassName = `${styles[config.wrapper]} ${stickyFirstColumn ? styles.stickyFirstColumn : ''} ${stickyHeader ? styles.stickyHeader : ''} ${scrollFooter ? styles.withFooter : ''} ${needsRootWrapper ? '' : className}`.trim();
   const colSpan = visibleColumns.length + (hasOverflowColumns ? 1 : 0) + (expandable ? 1 : 0);
 
-  const columnSignature = [
-    ...visibleColumns.map((col, idx) => String(col.key ?? col.accessor ?? idx)),
-    ...(hasOverflowColumns ? ['__moreOptions'] : []),
-    ...(expandable ? ['__expandable'] : []),
-  ].join('|');
+  const renderCell = (col, row, rowIndex) =>
+    renderTableCell(col, row, rowIndex, {
+      linkColor,
+      theme,
+      onCellChange,
+      onAction,
+      getBadgeOverrideClass,
+      actionButtonsClassName: styles.actionButtons,
+      actionIconClassName: styles.actionIcon,
+      actionIconInvertClassName: styles.actionIconInvert,
+    });
 
-  const declaredWidths = [
-    ...visibleColumns.map((col) => col.width ?? ''),
-    ...(hasOverflowColumns ? [''] : []),
-    ...(expandable ? [''] : []),
-  ];
-
-  const freezeColumnWidths = Boolean(loading || error || !data || data.length === 0);
-
-  useColumnWidthTransition({
-    tableRef,
-    scrollAreaRef,
-    columnSignature,
-    declaredWidths,
-    explicitTableWidth: width,
-    freezeWidths: freezeColumnWidths,
-    data,
-    loading,
-    error,
-    transitionClassName: styles.columnsTransitioning,
-  });
-
-  const renderCell = (col, row, rowIndex) => {
-    if (col.type === 'actions' && col.actions) {
-      return (
-        <div className={styles.actionButtons} style={{ justifyContent: col.align || 'flex-start' }}>
-          {col.actions.map((act, actIdx) => (
-            <Button
-              key={actIdx}
-              variant={Button.VARIANTS.PRIMARY}
-              size={act.size || Button.SIZES.SMALL}
-              color={Button.COLORS.GREEN}
-              onClick={(e) => { e.stopPropagation(); act.onClick(row); }}
-              disabled={act.disabled ? act.disabled(row) : false}
-            >
-              {act.label}
-              {act.icon && <img src={act.icon} alt={act.label} className={`${styles.actionIcon} ${act.invertIcon ? styles.actionIconInvert : ''}`} />}
-            </Button>
-          ))}
-        </div>
-      );
-    }
-    if (col.type === 'badge') {
-      const type = col.badgeType ? col.badgeType(row) : undefined;
-      return (
-        <Barnner type={type} className={`${getBadgeOverrideClass(type)} ${col.badgeClass ? col.badgeClass(row) : ''}`}>
-          {col.render ? col.render(row, rowIndex) : colValue(col, row)}
-        </Barnner>
-      );
-    }
-    const value = colValue(col, row);
-    if (col.render) return col.render(row, rowIndex);
-    switch (col.type) {
-      case 'link': return <LinkCell col={col} row={row} value={value} linkColor={linkColor} />;
-      case 'button': return <ButtonCell col={col} row={row} />;
-      case 'switch': return <SwitchCell col={col} row={row} value={value} />;
-      case 'checkbox': return <CheckCell col={col} row={row} value={value} />;
-      case 'input': return <InputCell col={col} row={row} value={value} />;
-      case 'select': return <SelectCell col={col} row={row} value={value} />;
-      case 'popover-select': return <PopoverSelectCell col={col} row={row} value={value} />;
-      case 'datepicker': return <DatePickerCell col={col} row={row} value={value} />;
-      case 'date': return <DateCell col={col} value={value} />;
-      case 'number': return <NumberCell col={col} value={value} />;
-      default: return value;
-    }
-  };
+  const hasCustomErrorLoading =
+    isB && errorLoadingProps && Object.keys(errorLoadingProps).length > 0;
 
   const renderError = () => (
     <tr>
       <td colSpan={colSpan} style={{ padding: 0 }}>
-        <div className={styles.centerSection}>
-          {isB ? (
+        {hasCustomErrorLoading ? (
+          <div className={styles.centerSection}>
             <div style={{ marginBottom: '16px' }}>
               <Loading
                 size="large"
-                phrases={[error, 'Revisando conexión', 'Por favor, intenta de nuevo']}
+                phrases={[
+                  typeof error === 'string' ? error : (errorTitle || 'Error al cargar'),
+                  'Revisando conexión',
+                  'Por favor, intenta de nuevo',
+                ]}
                 {...errorLoadingProps}
               />
             </div>
-          ) : (
-            <>
-              <div className={styles.errorMessage}>
-                <AlertCircle size={32} />
-                <span>{error}</span>
-              </div>
-              {onRetry && (
-                <Button
-                  type="button"
-                  variant={Button.VARIANTS.PRIMARY}
-                  size={Button.SIZES.LARGE}
-                  color={Button.COLORS.GREEN}
-                  onClick={onRetry}
-                >
-                  Reintentar
-                </Button>
-              )}
-            </>
-          )}
-        </div>
+          </div>
+        ) : (
+          <TableErrorState
+            error={error}
+            onRetry={onRetry}
+            onAction={onAction}
+            theme={theme}
+            accentColor={accentColor}
+            {...sharedErrorProps}
+          />
+        )}
       </td>
     </tr>
   );
@@ -849,7 +925,10 @@ const Table = ({
       scrollAreaRef={scrollAreaRef}
       hideHorizontalTrack={scrollFooter}
       className={wrapperClassName}
-      style={themeVars}
+      style={{
+        ...themeVars,
+        ...(resolvedDesktopMinHeight ? { minHeight: resolvedDesktopMinHeight } : {}),
+      }}
     >
       <table ref={tableRef} className={styles[config.table]} style={width ? { width } : undefined}>
         <thead>
@@ -931,7 +1010,7 @@ const Table = ({
                 {expandable && <td className={styles.expandCell} />}
               </tr>
             ))
-          ) : error ? (
+          ) : hasError ? (
             renderError()
           ) : (!data || data.length === 0) ? (
             <tr>
@@ -987,17 +1066,124 @@ const Table = ({
     />
   );
 
+  if (isMobileCards) {
+    return (
+      <div ref={mobileContainerRef} style={{ width: width || '100%' }}>
+        <MobileTableCards
+          variant={isB ? 'B' : 'A'}
+          columns={columns}
+          data={data}
+          renderCell={renderCell}
+          keyExtractor={keyExtractor}
+          rowKey={rowKey}
+          rowClassName={rowClassName}
+          loading={loading}
+          skeletonRows={skeletonRows}
+          error={hasError ? (error || true) : null}
+          errorStateProps={sharedErrorProps}
+          onRetry={onRetry}
+          onAction={onAction}
+          errorLoadingProps={errorLoadingProps}
+          emptyIcon={EmptyIcon}
+          emptyMessage={resolvedEmptyMessage}
+          expandable={expandable}
+          expandedKeys={expandedKeys}
+          onToggleExpand={toggleExpand}
+          onRowClick={onRowClick}
+          rowMenu={rowMenu}
+          activeFilterChips={activeFilterChips}
+          showFilterChips={showFilterChips}
+          onRemoveFilterChip={handleRemoveFilterChip}
+          onClearAllFilters={handleClearAllFilters}
+          filterDefaults={filterDefaults}
+          filterProps={{
+            filterIcon,
+            filterIconColor,
+            filterActiveColor,
+            showFilterCount,
+            showFilterSelectAll,
+            filterCountBgColor,
+            filterCountTextColor,
+            filterSearchable,
+            filterCloseOnSelect,
+            showFilterChipIcon,
+            filterChipIcon,
+            filterChipSize,
+            filterChipVariant,
+            clearFiltersLabel,
+            clearFiltersIcon,
+            clearColumnFilterLabel,
+            selectAllFilterLabel,
+            filterSearchPlaceholder,
+            filterEmptyOptionsLabel,
+            filterPopoverMaxHeight,
+            filterPopoverZIndex,
+            filterPopoverBgColor,
+            filterPopoverBorderColor,
+            filterPopoverTextColor,
+            filterPopoverMutedColor,
+            filterPopoverFooterBgColor,
+            filterPopoverFooterBorderColor,
+            filterOptionHoverBgColor,
+            filterOptionSelectedBgColor,
+            filterOptionSelectedTextColor,
+            filterCheckBgColor,
+            filterSelectAllColor,
+            filterClearColumnColor,
+            filterChipBgColor,
+            filterChipTextColor,
+            filterChipIconColor,
+            filterChipBorderColor,
+            filterChipDeleteIcon,
+            filterChipDeleteIconColor,
+            clearFiltersColor,
+            filterButtonProps,
+            filterPopoverProps,
+            filterScrollBarProps,
+            filterCheckProps,
+            filterOptionButtonProps,
+            filterSearchInputProps,
+            filterSelectAllButtonProps,
+            filterClearColumnButtonProps,
+            filterChipProps,
+            clearFiltersButtonProps,
+          }}
+          showMobileCount={showMobileCount}
+          mobileCountLabel={mobileCountLabel}
+          mobileFooter={mobileFooter}
+          showMobileFooter={showMobileFooter}
+          maxHeight={stickyHeader ? maxHeight : undefined}
+          minHeight={minHeight}
+          preserveHeight={preserveHeight}
+          theme={theme}
+          surfaceColor={surfaceColor}
+          headerColor={headerColor}
+          textColor={textColor}
+          headingColor={headingColor}
+          mutedTextColor={mutedTextColor}
+          borderColor={borderColor}
+          rowBorderColor={rowBorderColor}
+          hoverColor={hoverColor}
+          accentColor={accentColor}
+          className={className}
+          style={style}
+        />
+        {contextMenuNode}
+      </div>
+    );
+  }
+
   if (!needsRootWrapper) {
     return (
-      <>
+      <div ref={mobileContainerRef} style={{ width: width || '100%' }}>
         {table}
         {contextMenuNode}
-      </>
+      </div>
     );
   }
 
   return (
-    <div className={`${styles.root} ${className}`.trim()} style={themeVars}>
+    <div ref={mobileContainerRef} className={`${styles.root} ${className}`.trim()} style={themeVars}>
       {hasFilterChipsBar && (
         <ActiveFiltersBar
           chips={activeFilterChips}

@@ -39,6 +39,54 @@ export const WithPagination = {
   },
 };
 
+// Demuestra el umbral automático: con `pageSize={5}` el paginador solo aparece desde 5 ítems
+// en adelante; con `pageSize={10}`, desde 10 en adelante. Si hay menos, no se muestra nada.
+export const PaginationByItemThreshold = {
+  render: () => {
+    const [total, setTotal] = useState(4);
+    const [pageSize, setPageSize] = useState(5);
+    const [page, setPage] = useState(1);
+
+    const items = Array.from({ length: total }, (_, idx) => `Registro #${idx + 1}`);
+    const visible = items.slice((page - 1) * pageSize, page * pageSize);
+
+    return (
+      <Container
+        header={
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+            <Text variant="subtitle">{`${total} ítems (umbral pageSize = ${pageSize})`}</Text>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {[3, 4, 5, 9, 10, 14].map((n) => (
+                <Button
+                  key={n}
+                  size="small"
+                  variant={total === n ? 'primary' : 'outline'}
+                  onClick={() => { setTotal(n); setPage(1); }}
+                >
+                  {`${n} ítems`}
+                </Button>
+              ))}
+            </div>
+          </div>
+        }
+        showPagination
+        totalItems={total}
+        paginationPage={page}
+        onPaginationChange={(_, next) => setPage(next)}
+        pageSize={pageSize}
+        pageSizeOptions={[5, 10, 20]}
+        onPageSizeChange={(nextSize) => { setPageSize(nextSize); setPage(1); }}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 0' }}>
+          {visible.map((item) => (
+            <Text key={item} variant="body">{item}</Text>
+          ))}
+        </div>
+      </Container>
+    );
+  },
+};
+
 export const WithStepper = {
   render: () => {
     const [step, setStep] = useState(1);

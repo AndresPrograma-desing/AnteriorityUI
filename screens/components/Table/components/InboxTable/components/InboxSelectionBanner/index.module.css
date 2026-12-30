@@ -4,17 +4,26 @@
 }
 
 .bannerContent {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 4px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   font-size: 0.8125rem;
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .bannerActionBtn {
   padding: 1px 4px !important;
-  min-width: auto !important;
+  min-width: 0 !important;
+  max-width: 100%;
+  white-space: normal !important;
+  text-align: left !important;
+  justify-content: flex-start !important;
+  line-height: 1.35 !important;
   font-size: 0.8125rem !important;
   font-weight: 600 !important;
   text-transform: none !important;
