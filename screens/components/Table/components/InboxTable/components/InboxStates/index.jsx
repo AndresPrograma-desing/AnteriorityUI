@@ -1,9 +1,8 @@
 import React from 'react';
 import { Inbox } from 'lucide-react';
-import Button from '../../../../../Button/index';
-import Callout from '../../../../../Callout/index';
 import Skeleton from '../../../../../Skeleton/index';
 import Text from '../../../../../Text/index';
+import TableErrorState from '../../../TableErrorState/index';
 import styles from './index.module.css';
 
 export const InboxLoadingState = ({
@@ -28,24 +27,24 @@ export const InboxLoadingState = ({
   </div>
 );
 
-export const InboxErrorState = ({ error, themeMode, onRetry, retryLabel }) => (
-  <div className={styles.errorWrap}>
-    <Callout
-      variant="danger"
-      theme={themeMode}
-      actions={
-        onRetry ? (
-          <Button variant="outline" size="small" onClick={onRetry}>
-            <Text variant="inherit" noWrap>
-              {retryLabel}
-            </Text>
-          </Button>
-        ) : undefined
-      }
-    >
-      {String(error)}
-    </Callout>
-  </div>
+export const InboxErrorState = ({
+  error,
+  themeMode,
+  onRetry,
+  onAction,
+  retryLabel,
+  accentColor,
+  errorStateProps = {},
+}) => (
+  <TableErrorState
+    error={error}
+    theme={themeMode}
+    onRetry={onRetry}
+    onAction={onAction}
+    errorRetryLabel={retryLabel}
+    accentColor={accentColor}
+    {...errorStateProps}
+  />
 );
 
 export const InboxEmptyState = ({ emptyIcon: EmptyIcon = Inbox, message, mutedColor }) => (

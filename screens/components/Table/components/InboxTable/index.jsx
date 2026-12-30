@@ -1,8 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Inbox } from 'lucide-react';
 import { THEME_MODES } from '../../../../../common/theme/colors';
 import ScrollBar from '../../../ScrollBar/index';
 import Text from '../../../Text/index';
+import useIsMobileTable from '../../useIsMobileTable';
+import useStableTableHeight from '../../useStableTableHeight';
+import { DEFAULT_MIN_HEIGHT, DEFAULT_MOBILE_BREAKPOINT, MOBILE_LAYOUT_MODES } from '../../constants';
+import ColumnFilterPopover from '../ColumnFilterPopover/index';
 import {
   DEFAULT_INBOX_COLUMN_LABELS,
   DEFAULT_INBOX_EMPTY_MESSAGE,
@@ -11,6 +15,7 @@ import {
   DEFAULT_INBOX_SKELETON_ROWS,
   DEFAULT_INBOX_TOOLTIP_POSITION,
   DEFAULT_QUICK_SELECT_OPTIONS,
+  INBOX_COLUMNS_MODES,
 } from './constants';
 import {
   collectActiveFilterChips,
@@ -24,12 +29,14 @@ import {
   extractInboxUiConfig,
   getInboxRowId,
   normalizeInboxRows,
+  resolveInboxColumns,
   resolveInboxLabels,
   resolveInboxTheme,
   splitBulkActions,
 } from './utils';
 import RowContextMenu, { useRowContextMenu } from '../RowContextMenu/index';
 import {
+  InboxActiveFiltersSlot,
   InboxColumnHeader,
   InboxEmptyState,
   InboxErrorState,
@@ -91,7 +98,9 @@ const InboxTable = ({
   onRowClick,
   onStarToggle,
   onImportantToggle,
+  onCellChange,
   onAction,
+  linkColor,
   rowContextMenu,
   rowContextMenuLoading,
   rowContextMenuLoadingVariant,
@@ -106,6 +115,15 @@ const InboxTable = ({
   columnLabels,
   columnFilters,
   columns: columnsProp,
+  uiSchema,
+  inboxColumnsMode = INBOX_COLUMNS_MODES.AUTO,
+  mobileLayout = MOBILE_LAYOUT_MODES.AUTO,
+  mobileBreakpoint = DEFAULT_MOBILE_BREAKPOINT,
+  showMobileAvatar = true,
+  showIndeterminate = false,
+  stickyToolbar = true,
+  stickyToolbarOffset = 0,
+  stickyHeader = true,
   showFilterChips = true,
   filterDefaults,
   filterProps,
@@ -146,10 +164,13 @@ const InboxTable = ({
   loading = false,
   skeletonRows = DEFAULT_INBOX_SKELETON_ROWS,
   error = null,
+  errorStateProps = {},
   onRetry,
   emptyIcon = Inbox,
   emptyMessage,
   maxHeight = DEFAULT_INBOX_MAX_HEIGHT,
+  minHeight = DEFAULT_MIN_HEIGHT,
+  preserveHeight = true,
   width,
   labels,
   surfaceColor,
@@ -180,6 +201,10 @@ const InboxTable = ({
   className = '',
   style,
 }) => {
+  const containerRef = useRef(null);
+  const bodyAreaRef = useRef(null);
+  const isMobile = useIsMobileTable(mobileLayout, mobileBreakpoint, containerRef);
+
   const uiCfg = useMemo(
     () => extractInboxUiConfig(uiConfig ?? config, schema),
     [uiConfig, config, schema]
@@ -190,6 +215,14 @@ const InboxTable = ({
   const resolvedTabs = inboxTabs ?? uiCfg.tabs ?? [];
   const resolvedBulkActions = bulkActions ?? uiCfg.bulkActions ?? [];
   const resolvedEmptyMessage = emptyMessage ?? uiCfg.emptyMessage ?? DEFAULT_INBOX_EMPTY_MESSAGE;
+  const resolvedBodyMinHeight = useStableTableHeight(bodyAreaRef, {
+    enabled: preserveHeight,
+    minHeight,
+    rowCount: resolvedRows.length,
+    loading,
+    error,
+  });
+
   const resolvedLabels = useMemo(
     () => resolveInboxLabels(uiCfg.labels ? { ...uiCfg.labels, ...(labels || {}) } : labels),
     [uiCfg.labels, labels]
@@ -198,29 +231,50 @@ const InboxTable = ({
     () => ({ ...DEFAULT_INBOX_COLUMN_LABELS, ...(columnLabels || {}) }),
     [columnLabels]
   );
-  const resolvedColumnFilters = useMemo(() => {
-    const merged = { ...(columnFilters || {}) };
-    if (Array.isArray(columnsProp)) {
-      columnsProp.forEach((col) => {
-        const key = col?.key ?? col?.accessor;
-        if (key && col?.filter && !merged[key]) {
-          merged[key] = col.filter;
-        }
-      });
-    }
-    return merged;
-  }, [columnFilters, columnsProp]);
+
+  const {
+    displayColumns,
+    hasCustomColumns,
+    hasTagsColumn,
+    mergedColumnFilters: resolvedColumnFilters,
+  } = useMemo(
+    () =>
+      resolveInboxColumns({
+        columnsProp,
+        schema,
+        uiSchema,
+        rows: resolvedRows,
+        columnLabels: resolvedColumnLabels,
+        columnFilters,
+        showTagsColumn,
+        showAttachments,
+        showColumnHeader,
+        inboxColumnsMode,
+      }),
+    [
+      columnsProp,
+      schema,
+      uiSchema,
+      resolvedRows,
+      resolvedColumnLabels,
+      columnFilters,
+      showTagsColumn,
+      showAttachments,
+      showColumnHeader,
+      inboxColumnsMode,
+    ]
+  );
 
   const filterColumnsList = useMemo(
     () =>
-      Object.entries(resolvedColumnFilters)
-        .filter(([, f]) => Boolean(f))
-        .map(([key, filter]) => ({
-          key,
-          label: resolvedColumnLabels[key] ?? key,
-          filter,
+      displayColumns
+        .filter((entry) => Boolean(entry.col?.filter ?? resolvedColumnFilters[entry.key]))
+        .map((entry) => ({
+          key: entry.key,
+          label: entry.label,
+          filter: entry.col?.filter ?? resolvedColumnFilters[entry.key],
         })),
-    [resolvedColumnFilters, resolvedColumnLabels]
+    [displayColumns, resolvedColumnFilters]
   );
 
   const activeFilterChips = useMemo(
@@ -258,28 +312,12 @@ const InboxTable = ({
     rowContextMenuEmpty
   );
 
-  const shouldShowTagsColumn = useMemo(
-    () =>
-      showTagsColumn !== undefined
-        ? Boolean(showTagsColumn)
-        : Boolean(resolvedColumnFilters.tags) ||
-          (showColumnHeader && resolvedRows.some((r) => Array.isArray(r?.tags) && r.tags.length > 0)),
-    [showTagsColumn, resolvedColumnFilters.tags, showColumnHeader, resolvedRows]
-  );
-
-  const shouldShowAttachmentsColumn = useMemo(
-    () =>
-      showAttachments !== undefined
-        ? Boolean(showAttachments)
-        : Boolean(resolvedColumnFilters.attachments) ||
-          resolvedRows.some((r) => r?.attachments !== undefined),
-    [showAttachments, resolvedColumnFilters.attachments, resolvedRows]
-  );
-
   const shouldShowActionsColumn = useMemo(
     () => (showRowActions !== undefined ? Boolean(showRowActions) : rowMenu.enabled),
     [showRowActions, rowMenu.enabled]
   );
+
+  const needsHorizontalScroll = !isMobile && (hasCustomColumns || displayColumns.length > 5);
   const resolvedTooltips = useMemo(
     () => ({ ...(uiCfg.tooltips || {}), ...(tooltips || {}) }),
     [uiCfg.tooltips, tooltips]
@@ -444,7 +482,7 @@ const InboxTable = ({
   );
 
   const handleMasterToggle = () => {
-    if (selectionState.allSelected || selectionState.someSelected) {
+    if (selectionState.allSelected || (showIndeterminate && selectionState.someSelected)) {
       emitSelectionChange([], 'master-clear');
     } else {
       const allIds = resolvedRows.map((row, idx) => getInboxRowId(row, idx, rowKey, keyExtractor));
@@ -523,18 +561,36 @@ const InboxTable = ({
     '--inbox-btn-bg': colors.buttonBg,
     '--inbox-btn-text': colors.buttonText,
     '--inbox-btn-border': colors.buttonBorder,
+    '--inbox-sticky-top':
+      typeof stickyToolbarOffset === 'number'
+        ? `${stickyToolbarOffset}px`
+        : String(stickyToolbarOffset || '0px'),
     ...(width ? { width } : {}),
     ...style,
   };
 
   return (
     <div
+      ref={containerRef}
       className={`${styles.inboxRoot} ${className}`.trim()}
       style={themeVars}
       data-theme={resolvedThemeMode}
     >
+      {isMobile && (
+        <InboxTabs
+          tabs={resolvedTabs}
+          activeTabId={currentTabId}
+          onTabChange={handleTabSelect}
+          colors={colors}
+          segmentedControlProps={segmentedControlProps}
+        />
+      )}
+
       {hasToolbar && (
         <InboxToolbar
+          isMobile={isMobile}
+          sticky={stickyToolbar}
+          showIndeterminate={showIndeterminate}
           loading={loading}
           rowsCount={resolvedRows.length}
           selectionState={selectionState}
@@ -590,109 +646,275 @@ const InboxTable = ({
         />
       )}
 
-      <InboxTabs
-        tabs={resolvedTabs}
-        activeTabId={currentTabId}
-        onTabChange={handleTabSelect}
-        colors={colors}
-        segmentedControlProps={segmentedControlProps}
-      />
-
-      {showColumnHeader && (
-        <InboxColumnHeader
-          selectionState={selectionState}
-          onMasterToggle={handleMasterToggle}
-          loading={loading}
-          rowsCount={resolvedRows.length}
-          showStar={shouldShowStar}
-          showImportant={shouldShowImportant}
-          showTagsColumn={shouldShowTagsColumn}
-          showAttachmentsColumn={shouldShowAttachmentsColumn}
-          showActionsColumn={shouldShowActionsColumn}
-          columnLabels={resolvedColumnLabels}
-          columnFilters={resolvedColumnFilters}
-          activeFilterChips={activeFilterChips}
-          onRemoveFilterChip={handleRemoveFilterChip}
-          onClearAllFilters={handleClearAllFilters}
-          filterDefaults={filterDefaults}
-          filterProps={filterProps}
-          labels={resolvedLabels}
-          tooltips={resolvedTooltips}
-          showTooltips={resolvedShowTooltips}
-          tooltipPosition={tooltipPosition}
-          tooltipDelay={tooltipDelay}
-          tooltipProps={tooltipProps}
+      {!isMobile && (
+        <InboxTabs
+          tabs={resolvedTabs}
+          activeTabId={currentTabId}
+          onTabChange={handleTabSelect}
           colors={colors}
-          checkProps={checkProps}
+          segmentedControlProps={segmentedControlProps}
         />
       )}
 
-      {error ? (
-        <InboxErrorState
-          error={error}
-          themeMode={resolvedThemeMode}
-          onRetry={onRetry}
-          retryLabel={resolvedLabels.retry}
-        />
-      ) : loading ? (
-        <InboxLoadingState
-          skeletonRows={skeletonRows}
-          showStar={shouldShowStar}
-          showImportant={shouldShowImportant}
-          skeletonProps={skeletonProps}
-        />
-      ) : resolvedRows.length === 0 ? (
-        <InboxEmptyState
-          emptyIcon={emptyIcon}
-          message={resolvedEmptyMessage}
-          mutedColor={colors.mutedText}
-        />
-      ) : (
-        <ScrollBar vertical horizontal={false} maxHeight={maxHeight} {...scrollBarProps}>
-          <div className={styles.rowsList} role="list">
-            {resolvedRows.map((row, rowIndex) => {
-              const id = getInboxRowId(row, rowIndex, rowKey, keyExtractor);
-              return (
-                <InboxRow
-                  key={id}
-                  row={row}
-                  rowIndex={rowIndex}
-                  rowId={id}
-                  isSelected={selectedIdSet.has(id)}
-                  isContextActive={rowMenu.contextState?.rowKeyId === id}
-                  shouldShowStar={shouldShowStar}
-                  shouldShowImportant={shouldShowImportant}
-                  showTagsColumn={shouldShowTagsColumn}
-                  showAttachmentsColumn={shouldShowAttachmentsColumn}
+      {isMobile && filterColumnsList.length > 0 && (
+        <div className={styles.mobileFiltersBar}>
+          {filterColumnsList.map((col) => (
+            <div key={col.key} className={styles.mobileFilterPill}>
+              <Text variant="caption" noWrap>{col.label}</Text>
+              <ColumnFilterPopover
+                columnLabel={col.label}
+                filter={col.filter}
+                tableDefaults={filterDefaults}
+                filterIcon={filterProps?.filterIcon}
+                filterIconColor={filterProps?.filterIconColor ?? colors.mutedText}
+                filterActiveColor={filterProps?.filterActiveColor ?? colors.accent}
+                showFilterCount={filterProps?.showFilterCount}
+                showFilterSelectAll={filterProps?.showFilterSelectAll}
+                filterCountBgColor={filterProps?.filterCountBgColor ?? colors.accent}
+                filterCountTextColor={filterProps?.filterCountTextColor}
+                filterSearchable={filterProps?.filterSearchable}
+                filterCloseOnSelect={filterProps?.filterCloseOnSelect}
+                popoverBgColor={filterProps?.filterPopoverBgColor ?? colors.surface}
+                popoverBorderColor={filterProps?.filterPopoverBorderColor ?? colors.border}
+                popoverTextColor={filterProps?.filterPopoverTextColor ?? colors.text}
+                popoverMutedColor={filterProps?.filterPopoverMutedColor ?? colors.mutedText}
+                popoverFooterBgColor={filterProps?.filterPopoverFooterBgColor}
+                popoverFooterBorderColor={filterProps?.filterPopoverFooterBorderColor}
+                optionHoverBgColor={filterProps?.filterOptionHoverBgColor ?? colors.hoverBg}
+                optionSelectedBgColor={filterProps?.filterOptionSelectedBgColor}
+                optionSelectedTextColor={filterProps?.filterOptionSelectedTextColor}
+                checkBgColor={filterProps?.filterCheckBgColor}
+                selectAllColor={filterProps?.filterSelectAllColor ?? colors.accent}
+                clearColor={filterProps?.filterClearColumnColor ?? filterProps?.clearFiltersColor}
+                clearColumnLabel={filterProps?.clearColumnFilterLabel}
+                selectAllLabel={filterProps?.selectAllFilterLabel}
+                searchPlaceholder={filterProps?.filterSearchPlaceholder}
+                emptyOptionsLabel={filterProps?.filterEmptyOptionsLabel}
+                popoverMaxHeight={filterProps?.filterPopoverMaxHeight}
+                popoverZIndex={filterProps?.filterPopoverZIndex}
+                buttonClassName={styles.mobileFilterBtn}
+                buttonProps={filterProps?.filterButtonProps}
+                popoverProps={filterProps?.filterPopoverProps}
+                scrollBarProps={filterProps?.filterScrollBarProps}
+                checkProps={filterProps?.filterCheckProps}
+                optionButtonProps={filterProps?.filterOptionButtonProps}
+                searchInputProps={filterProps?.filterSearchInputProps}
+                selectAllButtonProps={filterProps?.filterSelectAllButtonProps}
+                clearButtonProps={filterProps?.filterClearColumnButtonProps}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+
+      <InboxActiveFiltersSlot
+        activeFilterChips={activeFilterChips}
+        onRemoveFilterChip={handleRemoveFilterChip}
+        onClearAllFilters={handleClearAllFilters}
+        filterProps={filterProps}
+        colors={colors}
+      />
+
+      <div
+        ref={bodyAreaRef}
+        className={styles.bodyArea}
+        style={resolvedBodyMinHeight ? { minHeight: resolvedBodyMinHeight } : undefined}
+      >
+        {error ? (
+          <>
+            {showColumnHeader && !isMobile && (
+              <InboxColumnHeader
+                showIndeterminate={showIndeterminate}
+                selectionState={selectionState}
+                onMasterToggle={handleMasterToggle}
+                loading={loading}
+                rowsCount={resolvedRows.length}
+                showStar={shouldShowStar}
+                showImportant={shouldShowImportant}
+                displayColumns={displayColumns}
+                showActionsColumn={shouldShowActionsColumn}
+                columnLabels={resolvedColumnLabels}
+                columnFilters={resolvedColumnFilters}
+                renderActiveFilters={false}
+                filterDefaults={filterDefaults}
+                filterProps={filterProps}
+                labels={resolvedLabels}
+                tooltips={resolvedTooltips}
+                showTooltips={resolvedShowTooltips}
+                tooltipPosition={tooltipPosition}
+                tooltipDelay={tooltipDelay}
+                tooltipProps={tooltipProps}
+                colors={colors}
+                checkProps={checkProps}
+              />
+            )}
+            <InboxErrorState
+              error={error}
+              themeMode={resolvedThemeMode}
+              onRetry={onRetry}
+              onAction={onAction}
+              retryLabel={errorStateProps.errorRetryLabel ?? resolvedLabels.retry}
+              accentColor={colors.accent}
+              errorStateProps={errorStateProps}
+            />
+          </>
+        ) : loading ? (
+          <>
+            {showColumnHeader && !isMobile && (
+              <InboxColumnHeader
+                showIndeterminate={showIndeterminate}
+                selectionState={selectionState}
+                onMasterToggle={handleMasterToggle}
+                loading={loading}
+                rowsCount={resolvedRows.length}
+                showStar={shouldShowStar}
+                showImportant={shouldShowImportant}
+                displayColumns={displayColumns}
+                showActionsColumn={shouldShowActionsColumn}
+                columnLabels={resolvedColumnLabels}
+                columnFilters={resolvedColumnFilters}
+                renderActiveFilters={false}
+                filterDefaults={filterDefaults}
+                filterProps={filterProps}
+                labels={resolvedLabels}
+                tooltips={resolvedTooltips}
+                showTooltips={resolvedShowTooltips}
+                tooltipPosition={tooltipPosition}
+                tooltipDelay={tooltipDelay}
+                tooltipProps={tooltipProps}
+                colors={colors}
+                checkProps={checkProps}
+              />
+            )}
+            <InboxLoadingState
+              skeletonRows={skeletonRows}
+              showStar={shouldShowStar}
+              showImportant={shouldShowImportant}
+              skeletonProps={skeletonProps}
+            />
+          </>
+        ) : resolvedRows.length === 0 ? (
+          <>
+            {showColumnHeader && !isMobile && (
+              <InboxColumnHeader
+                showIndeterminate={showIndeterminate}
+                selectionState={selectionState}
+                onMasterToggle={handleMasterToggle}
+                loading={loading}
+                rowsCount={resolvedRows.length}
+                showStar={shouldShowStar}
+                showImportant={shouldShowImportant}
+                displayColumns={displayColumns}
+                showActionsColumn={shouldShowActionsColumn}
+                columnLabels={resolvedColumnLabels}
+                columnFilters={resolvedColumnFilters}
+                renderActiveFilters={false}
+                filterDefaults={filterDefaults}
+                filterProps={filterProps}
+                labels={resolvedLabels}
+                tooltips={resolvedTooltips}
+                showTooltips={resolvedShowTooltips}
+                tooltipPosition={tooltipPosition}
+                tooltipDelay={tooltipDelay}
+                tooltipProps={tooltipProps}
+                colors={colors}
+                checkProps={checkProps}
+              />
+            )}
+            <InboxEmptyState
+              emptyIcon={emptyIcon}
+              message={resolvedEmptyMessage}
+              mutedColor={colors.mutedText}
+            />
+          </>
+        ) : (
+          <ScrollBar
+            vertical
+            horizontal={needsHorizontalScroll}
+            maxHeight={maxHeight}
+            {...scrollBarProps}
+          >
+            <div className={`${styles.tableTrack} ${needsHorizontalScroll ? styles.tableTrackScrollable : ''}`.trim()}>
+              {showColumnHeader && !isMobile && (
+                <InboxColumnHeader
+                  sticky={stickyHeader}
+                  showIndeterminate={showIndeterminate}
+                  selectionState={selectionState}
+                  onMasterToggle={handleMasterToggle}
+                  loading={loading}
+                  rowsCount={resolvedRows.length}
+                  showStar={shouldShowStar}
+                  showImportant={shouldShowImportant}
+                  displayColumns={displayColumns}
                   showActionsColumn={shouldShowActionsColumn}
-                  onToggleSelect={handleRowToggle}
-                  onRowClick={onRowClick}
-                  onRowContextMenu={rowMenu.openAtPosition}
-                  onRowActionsClick={rowMenu.openAtElement}
-                  onStarToggle={onStarToggle}
-                  onImportantToggle={onImportantToggle}
+                  columnLabels={resolvedColumnLabels}
+                  columnFilters={resolvedColumnFilters}
+                  renderActiveFilters={false}
+                  filterDefaults={filterDefaults}
+                  filterProps={filterProps}
                   labels={resolvedLabels}
                   tooltips={resolvedTooltips}
-                  starTooltip={starTooltip}
-                  starActiveTooltip={starActiveTooltip}
-                  importantTooltip={importantTooltip}
-                  importantActiveTooltip={importantActiveTooltip}
                   showTooltips={resolvedShowTooltips}
                   tooltipPosition={tooltipPosition}
                   tooltipDelay={tooltipDelay}
                   tooltipProps={tooltipProps}
-                  icons={resolvedIcons}
-                  starIconSize={starIconSize}
-                  importantIconSize={importantIconSize}
                   colors={colors}
                   checkProps={checkProps}
-                  extraClassName={typeof rowClassName === 'function' ? rowClassName(row, rowIndex) : ''}
                 />
-              );
-            })}
-          </div>
-        </ScrollBar>
-      )}
+              )}
+              <div className={styles.rowsList} role="list">
+                {resolvedRows.map((row, rowIndex) => {
+                  const id = getInboxRowId(row, rowIndex, rowKey, keyExtractor);
+                  return (
+                    <InboxRow
+                      key={id}
+                      isMobile={isMobile}
+                      showMobileAvatar={showMobileAvatar}
+                      row={row}
+                      rowIndex={rowIndex}
+                      rowId={id}
+                      isSelected={selectedIdSet.has(id)}
+                      isContextActive={rowMenu.contextState?.rowKeyId === id}
+                      shouldShowStar={shouldShowStar}
+                      shouldShowImportant={shouldShowImportant}
+                      displayColumns={displayColumns}
+                      hasTagsColumn={hasTagsColumn}
+                      hasCustomColumns={hasCustomColumns}
+                      showActionsColumn={shouldShowActionsColumn}
+                      onToggleSelect={handleRowToggle}
+                      onRowClick={onRowClick}
+                      onRowContextMenu={rowMenu.openAtPosition}
+                      onRowActionsClick={rowMenu.openAtElement}
+                      onStarToggle={onStarToggle}
+                      onImportantToggle={onImportantToggle}
+                      onCellChange={onCellChange}
+                      onAction={onAction}
+                      linkColor={linkColor}
+                      themeMode={resolvedThemeMode}
+                      labels={resolvedLabels}
+                      tooltips={resolvedTooltips}
+                      starTooltip={starTooltip}
+                      starActiveTooltip={starActiveTooltip}
+                      importantTooltip={importantTooltip}
+                      importantActiveTooltip={importantActiveTooltip}
+                      showTooltips={resolvedShowTooltips}
+                      tooltipPosition={tooltipPosition}
+                      tooltipDelay={tooltipDelay}
+                      tooltipProps={tooltipProps}
+                      icons={resolvedIcons}
+                      starIconSize={starIconSize}
+                      importantIconSize={importantIconSize}
+                      colors={colors}
+                      checkProps={checkProps}
+                      extraClassName={typeof rowClassName === 'function' ? rowClassName(row, rowIndex) : ''}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          </ScrollBar>
+        )}
+      </div>
 
       {inboxFooter && (
         <div className={styles.footerBar}>

@@ -22,10 +22,14 @@ import JsonProgressDemo from '../screens/components/DrawPanel/stories/JsonProgre
 import MarkdownContent from '../screens/components/MarkdownContent/index';
 import {
   Inbox as TableInboxStory,
+  InboxConSelectoresYBotones as TableInboxControlsStory,
   InboxDark as TableInboxDarkStory,
+  InboxDesdeJsonSchema as TableInboxSchemaStory,
+  InboxEstados as TableInboxStatesStory,
   InboxPersonalizadoIconosYTooltips as TableInboxCustomStory,
   InboxPopoversCargando as TableInboxLoadingStory,
   InboxUiConfigJson as TableInboxJsonStory,
+  MobileTodasLasVariantes as TableMobileShowcaseStory,
 } from '../screens/components/Table/index.stories';
 import {
   CompactInline as CalendarCompactInlineStory,
@@ -394,6 +398,7 @@ const ContainerDemo = () => {
           </div>
         }
         showPagination
+        totalItems={filteredTasks.length}
         paginationCount={Math.max(1, Math.ceil(filteredTasks.length / pageSize))}
         paginationPage={page}
         onPaginationChange={(_, value) => setPage(value)}
@@ -536,6 +541,10 @@ const TableInboxShowcase = createStoriesShowcase({
   Component: Table,
   stories: [
     { id: 'inbox', label: 'Inbox', story: TableInboxStory },
+    { id: 'states', label: 'Loading / Estados', story: TableInboxStatesStory },
+    { id: 'mobile', label: 'Móvil (4 variantes)', story: TableMobileShowcaseStory },
+    { id: 'schema', label: 'JSON Schema', story: TableInboxSchemaStory },
+    { id: 'controls', label: 'Selectores y Botones', story: TableInboxControlsStory },
     { id: 'custom', label: 'Íconos y Tooltips', story: TableInboxCustomStory },
     { id: 'loading', label: 'Popovers Loading', story: TableInboxLoadingStory },
     { id: 'dark', label: 'Oscuro', story: TableInboxDarkStory },

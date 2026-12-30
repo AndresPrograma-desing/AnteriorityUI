@@ -5,6 +5,13 @@
   border-radius: 6px;
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
   border: 1px solid var(--tableA-border, #e2e8f0);
+  transition: min-height 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tableWrapper {
+    transition: none;
+  }
 }
 
 .table {

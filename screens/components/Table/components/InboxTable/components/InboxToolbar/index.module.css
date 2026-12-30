@@ -9,6 +9,24 @@
   flex-wrap: wrap;
 }
 
+.toolbarSticky {
+  position: sticky;
+  top: var(--inbox-sticky-top, 0px);
+  z-index: 6;
+}
+
+.toolbarMobile {
+  padding: 8px 10px;
+  gap: 6px;
+}
+
+.toolbarActionIconOnly {
+  width: 30px !important;
+  min-width: 30px !important;
+  height: 30px !important;
+  padding: 0 !important;
+}
+
 .toolbarLeft {
   display: flex;
   align-items: center;

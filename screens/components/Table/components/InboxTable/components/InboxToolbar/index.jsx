@@ -23,6 +23,9 @@ import { InboxTooltip, renderInboxIcon } from '../InboxTooltip/index';
 import styles from './index.module.css';
 
 const InboxToolbar = ({
+  isMobile = false,
+  sticky = true,
+  showIndeterminate = false,
   loading,
   rowsCount,
   selectionState,
@@ -75,8 +78,26 @@ const InboxToolbar = ({
 
   const resolvedSubmenuIcon = icons?.submenu ?? ChevronRight;
 
+  // En móvil mantenemos hasta 4 acciones rápidas solo-ícono para conservar una sola barra limpia;
+  // el resto pasa automáticamente al menú overflow (⋮).
+  const maxMobileInline = 4;
+  const effectiveToolbarActions = isMobile
+    ? visibleToolbarActions.slice(0, maxMobileInline)
+    : visibleToolbarActions;
+  const promotedToOverflow = isMobile
+    ? visibleToolbarActions.slice(maxMobileInline)
+    : [];
+  const effectiveOverflowActions =
+    promotedToOverflow.length > 0
+      ? [...promotedToOverflow, ...(overflowActions || [])]
+      : overflowActions;
+
   return (
-    <div className={styles.toolbar} role="toolbar" aria-label={labels.moreActions}>
+    <div
+      className={`${styles.toolbar} ${sticky ? styles.toolbarSticky : ''} ${isMobile ? styles.toolbarMobile : ''}`.trim()}
+      role="toolbar"
+      aria-label={labels.moreActions}
+    >
       <div className={styles.toolbarLeft}>
         <div className={styles.selectSplit}>
           <InboxTooltip
@@ -90,7 +111,7 @@ const InboxToolbar = ({
               iconOnly
               size="small"
               checked={selectionState.allSelected}
-              indeterminate={selectionState.someSelected}
+              indeterminate={showIndeterminate && selectionState.someSelected}
               onChange={onMasterToggle}
               disabled={loading || rowsCount === 0}
               checkColor={colors.accent}
@@ -182,10 +203,11 @@ const InboxToolbar = ({
           )}
         </div>
 
-        {visibleToolbarActions.map((action) => {
+        {effectiveToolbarActions.map((action) => {
+          const renderIconOnly = Boolean(action.iconOnly || (isMobile && action.icon));
           const actionTooltip = resolveInboxTooltipText(
             action.tooltip,
-            action.iconOnly ? action.label : ''
+            renderIconOnly ? action.label : ''
           );
           return (
             <InboxTooltip key={action.id} {...tooltipConfig} text={actionTooltip}>
@@ -194,7 +216,10 @@ const InboxToolbar = ({
                 size="small"
                 loading={Boolean(action.loading)}
                 disabled={Boolean(action.disabled)}
+                aria-label={renderIconOnly ? action.label : undefined}
                 className={`${styles.toolbarActionBtn} ${
+                  renderIconOnly ? styles.toolbarActionIconOnly : ''
+                } ${
                   action.variant === 'danger' ? styles.toolbarActionDanger : ''
                 }`.trim()}
                 onClick={() => onBulkActionTrigger(action)}
@@ -210,7 +235,7 @@ const InboxToolbar = ({
                     : undefined
                 }
               >
-                {!action.iconOnly && action.label && (
+                {!renderIconOnly && action.label && (
                   <Text variant="inherit" noWrap>
                     {action.label}
                   </Text>
@@ -220,7 +245,7 @@ const InboxToolbar = ({
           );
         })}
 
-        {(overflowActions.length > 0 || overflowLoading || Boolean(overflowError)) && (
+        {(effectiveOverflowActions.length > 0 || overflowLoading || Boolean(overflowError)) && (
           <MenuPopover
             open={isOverflowOpen}
             onOpenChange={onOverflowOpenChange}
@@ -241,7 +266,7 @@ const InboxToolbar = ({
             errorTextColor={popoverErrorTextColor ?? colors.text}
             onRetry={onPopoverRetry}
             retryLabel={popoverRetryLabel}
-            empty={!overflowLoading && !overflowError && overflowActions.length === 0}
+            empty={!overflowLoading && !overflowError && effectiveOverflowActions.length === 0}
             emptyIcon={popoverEmptyIcon}
             emptyIconColor={popoverEmptyIconColor ?? colors.mutedText}
             emptyText={popoverEmptyText}
@@ -285,7 +310,7 @@ const InboxToolbar = ({
                 maxHeight={DEFAULT_INBOX_OVERFLOW_MAX_HEIGHT}
               >
                 <div className={styles.menuList}>
-                  {overflowActions.map((action, idx) => {
+                  {effectiveOverflowActions.map((action, idx) => {
                     if (action.type === 'divider') {
                       return (
                         <div

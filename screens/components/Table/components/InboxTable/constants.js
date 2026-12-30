@@ -3,6 +3,34 @@ export const INBOX_VARIANTS = {
   MAIL: 'mail',
 };
 
+export const INBOX_COLUMNS_MODES = {
+  AUTO: 'auto',
+  APPEND: 'append',
+  REPLACE: 'replace',
+};
+
+export const INBOX_BUILTIN_COLUMN_KEYS = ['sender', 'subject', 'tags', 'attachments', 'timestamp'];
+
+export const INBOX_COLUMN_DEFAULT_WIDTHS = {
+  sender: 176,
+  tags: 168,
+  attachments: 108,
+  timestamp: 78,
+  select: 152,
+  'popover-select': 136,
+  datepicker: 134,
+  input: 148,
+  button: 112,
+  actions: 148,
+  switch: 74,
+  checkbox: 68,
+  badge: 124,
+  date: 108,
+  number: 96,
+  link: 148,
+  text: 148,
+};
+
 export const DEFAULT_INBOX_MAX_HEIGHT = '70vh';
 export const DEFAULT_INBOX_SKELETON_ROWS = 8;
 export const DEFAULT_INBOX_EMPTY_MESSAGE = 'No hay conversaciones en esta bandeja.';

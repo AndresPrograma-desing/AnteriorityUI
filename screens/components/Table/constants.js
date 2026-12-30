@@ -38,6 +38,7 @@ export const DEFAULT_FILTER_SEARCH_PLACEHOLDER = 'Buscar opción...';
 export const DEFAULT_FILTER_EMPTY_OPTIONS_LABEL = 'Sin opciones';
 
 export const DEFAULT_MAX_HEIGHT = '70vh';
+export const DEFAULT_MIN_HEIGHT = '360px';
 export const DEFAULT_SKELETON_ROWS = 6;
 export const DEFAULT_SCROLL_LEFT_LABEL = 'Desplazar tabla a la izquierda';
 export const DEFAULT_SCROLL_RIGHT_LABEL = 'Desplazar tabla a la derecha';
@@ -45,6 +46,13 @@ export const DEFAULT_SCROLL_SLIDER_LABEL = 'Posición horizontal de la tabla';
 export const DEFAULT_RESPONSIVE_VISIBLE_COLUMNS = 3;
 export const DEFAULT_RESPONSIVE_MOBILE_VISIBLE_COLUMNS = 1;
 export const DEFAULT_RESPONSIVE_BREAKPOINT = 640;
+export const DEFAULT_MOBILE_BREAKPOINT = 640;
+
+export const MOBILE_LAYOUT_MODES = {
+  AUTO: 'auto',
+  CARDS: 'cards',
+  TABLE: 'table',
+};
 export const DEFAULT_MORE_OPTIONS_LABEL = 'Más opciones';
 export const DEFAULT_MORE_OPTIONS_MAX_HEIGHT = 320;
 

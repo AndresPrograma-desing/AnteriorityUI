@@ -27,11 +27,13 @@ import {
 import {
   normalizeSize,
   normalizeOptions,
+  renderOptionBadge,
   renderOptionIcon,
   renderPinIcon,
   orderOptionsWithPins,
   findNextEnabledIndex,
 } from './utils';
+import { extractUiConfigEnvelope, isPlainObject } from '../../../common/ui-config/index';
 
 const useIsomorphicLayoutEffect =
   typeof window !== 'undefined' ? useLayoutEffect : useEffect;
@@ -57,15 +59,15 @@ function findWidthConstrainingAncestor(node) {
 }
 
 function SegmentedControl({
-  options = [],
+  options: optionsProp,
   value,
   defaultValue,
   onChange,
-  size = DEFAULT_SIZE,
-  fullWidth = DEFAULT_FULL_WIDTH,
-  disabled = DEFAULT_DISABLED,
-  ariaLabel,
-  overflowMode = DEFAULT_OVERFLOW_MODE,
+  size: sizeProp,
+  fullWidth: fullWidthProp,
+  disabled: disabledProp,
+  ariaLabel: ariaLabelProp,
+  overflowMode: overflowModeProp,
   overflowIcon = MoreHorizontal,
   overflowLabel = DEFAULT_OVERFLOW_LABEL,
   overflowIconColor,
@@ -92,13 +94,22 @@ function SegmentedControl({
   contextMenuProps,
   menuButtonProps,
   menuZIndex,
-  bgColor,
-  borderColor,
-  activeBgColor,
-  activeBorderColor,
-  textColor,
-  hoverTextColor,
-  activeTextColor,
+  badgeVariant,
+  badgeAccentColor,
+  badgeBgColor,
+  badgeTextColor,
+  badgeBorderColor,
+  badgeIconColor,
+  badgeProps,
+  uiConfig,
+  config,
+  bgColor: bgColorProp,
+  borderColor: borderColorProp,
+  activeBgColor: activeBgColorProp,
+  activeBorderColor: activeBorderColorProp,
+  textColor: textColorProp,
+  hoverTextColor: hoverTextColorProp,
+  activeTextColor: activeTextColorProp,
   rippleColor,
   pinColor,
   menuBgColor,
@@ -115,6 +126,47 @@ function SegmentedControl({
   style,
   ...props
 }) {
+  const uiRaw = uiConfig ?? config;
+  const uiEnvelope = useMemo(() => extractUiConfigEnvelope(uiRaw), [uiRaw]);
+  const uiObj = isPlainObject(uiRaw) ? uiRaw : {};
+  const options = optionsProp ?? (Array.isArray(uiObj.options) ? uiObj.options : []);
+  const size = sizeProp ?? uiObj.size ?? DEFAULT_SIZE;
+  const fullWidth = fullWidthProp ?? uiObj.fullWidth ?? DEFAULT_FULL_WIDTH;
+  const disabled = disabledProp ?? uiObj.disabled ?? DEFAULT_DISABLED;
+  const ariaLabel = ariaLabelProp ?? uiObj.ariaLabel;
+  const overflowMode = overflowModeProp ?? uiObj.overflowMode ?? DEFAULT_OVERFLOW_MODE;
+  const bgColor = bgColorProp ?? uiEnvelope.colors?.bgColor;
+  const borderColor = borderColorProp ?? uiEnvelope.colors?.borderColor;
+  const activeBgColor = activeBgColorProp ?? uiEnvelope.colors?.activeBgColor;
+  const activeBorderColor = activeBorderColorProp ?? uiEnvelope.colors?.activeBorderColor;
+  const textColor = textColorProp ?? uiEnvelope.colors?.textColor;
+  const hoverTextColor = hoverTextColorProp ?? uiEnvelope.colors?.hoverTextColor;
+  const activeTextColor = activeTextColorProp ?? uiEnvelope.colors?.activeTextColor ?? uiEnvelope.colors?.accentColor;
+
+  const badgeDefaults = useMemo(
+    () => ({
+      badgeVariant: badgeVariant ?? uiObj.badgeVariant,
+      badgeAccentColor: badgeAccentColor ?? activeTextColor,
+      badgeBgColor: badgeBgColor ?? uiEnvelope.colors?.badgeBgColor,
+      badgeTextColor: badgeTextColor ?? uiEnvelope.colors?.badgeTextColor,
+      badgeBorderColor: badgeBorderColor ?? uiEnvelope.colors?.badgeBorderColor,
+      badgeIconColor: badgeIconColor ?? uiEnvelope.colors?.badgeIconColor,
+      badgeProps,
+    }),
+    [
+      badgeVariant,
+      uiObj.badgeVariant,
+      badgeAccentColor,
+      activeTextColor,
+      badgeBgColor,
+      badgeTextColor,
+      badgeBorderColor,
+      badgeIconColor,
+      uiEnvelope.colors,
+      badgeProps,
+    ]
+  );
+
   const rawNormalizedOptions = useMemo(() => normalizeOptions(options), [options]);
   const resolvedSize = normalizeSize(size);
   const resolvedOverflowMode = VALID_OVERFLOW_MODES.includes(overflowMode)
@@ -708,6 +760,7 @@ function SegmentedControl({
             <span className={styles.optionContent}>
               {iconNode && <span className={styles.icon}>{iconNode}</span>}
               <span>{option.label}</span>
+              {renderOptionBadge(option, badgeDefaults)}
               {pinNode && <span className={styles.pinBadge}>{pinNode}</span>}
             </span>
           </button>
@@ -744,6 +797,7 @@ function SegmentedControl({
           overflowIconColor={overflowIconColor}
           activeTextColor={activeTextColor}
           pinColor={pinColor ?? activeTextColor}
+          badgeDefaults={badgeDefaults}
           zIndex={menuZIndex}
         />
       )}
@@ -771,6 +825,7 @@ function SegmentedControl({
                     <span className={styles.optionContent}>
                       {iconNode && <span className={styles.icon}>{iconNode}</span>}
                       <span>{option.label}</span>
+                      {renderOptionBadge(option, badgeDefaults)}
                       {pinNode && <span className={styles.pinBadge}>{pinNode}</span>}
                     </span>
                   </span>

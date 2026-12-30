@@ -37,7 +37,7 @@ const InboxSelectionBanner = ({
               className={styles.bannerActionBtn}
               onClick={() => banner.onAction?.()}
             >
-              <Text variant="inherit" noWrap>
+              <Text variant="inherit">
                 {banner.actionLabel}
               </Text>
             </Button>

@@ -16,6 +16,13 @@
   color: var(--results-text);
   border-radius: 14px;
   padding: 12px;
+  transition: min-height 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wrapper {
+    transition: none;
+  }
 }
 
 .table {

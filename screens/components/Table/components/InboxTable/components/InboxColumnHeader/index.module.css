@@ -10,6 +10,12 @@
   user-select: none;
 }
 
+.headerRowSticky {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+
 .colLeading {
   display: inline-flex;
   align-items: center;
@@ -59,7 +65,7 @@
 }
 
 .colAttachments {
-  width: 86px;
+  width: 108px;
   flex-shrink: 0;
   justify-content: center;
 }

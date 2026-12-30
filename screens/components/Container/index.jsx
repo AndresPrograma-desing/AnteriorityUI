@@ -16,7 +16,7 @@ import {
   DEFAULT_HEADER_COLLAPSE_LABEL,
   DEFAULT_HEADER_EXPAND_LABEL,
 } from './constants';
-import { pickSchemaFields, renderHeaderToggleIcon } from './utils';
+import { pickSchemaFields, renderHeaderToggleIcon, shouldRenderPagination } from './utils';
 import SchemaFormLoader from '../../../common/schema-form/SchemaFormLoader/index';
 
 export default function Container({ 
@@ -27,7 +27,10 @@ export default function Container({
   className = '', 
   borderColor,
   showPagination = false,
-  paginationCount = 10,
+  paginationCount,
+  totalItems,
+  itemCount,
+  hidePaginationBelowPageSize = true,
   paginationPage = 1,
   onPaginationChange,
   paginationProps = {},
@@ -122,6 +125,25 @@ export default function Container({
     }
     stepperRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [activeStep]);
+
+  const resolvedTotalItems = totalItems ?? itemCount;
+  const effectivePageSize = Math.max(1, Number(pageSize) || 1);
+  const resolvedPaginationCount =
+    paginationCount !== undefined
+      ? paginationCount
+      : typeof resolvedTotalItems === 'number' && Number.isFinite(resolvedTotalItems)
+        ? Math.max(1, Math.ceil(resolvedTotalItems / effectivePageSize))
+        : 10;
+
+  const canShowPagination = shouldRenderPagination({
+    showPagination,
+    totalItems: resolvedTotalItems,
+    paginationCount: resolvedPaginationCount,
+    paginationPage,
+    pageSize: effectivePageSize,
+    children,
+    hidePaginationBelowPageSize,
+  });
 
   // Con `loadingVariant="skeleton"` (default) y algo estructurado por venir (Stepper y/o formulario)
   // se muestra un esqueleto con esa forma; si no, el Loading genérico de esa variante.
@@ -233,10 +255,10 @@ export default function Container({
           loadingProps={loadingProps}
         />
       )}
-      {!loading && showPagination && (
+      {!loading && canShowPagination && (
         <div className={styles.paginationContainer}>
           <Paginador 
-            count={paginationCount} 
+            count={resolvedPaginationCount} 
             page={paginationPage} 
             onChange={onPaginationChange} 
             pageSize={pageSize}

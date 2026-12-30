@@ -183,6 +183,13 @@ const Button = React.forwardRef(({
   const resolvedShortcutText = shortcutLabel ?? (shortcut ? formatShortcut(shortcut) : '');
   const shouldShowShortcut = Boolean(!circle && showShortcut && resolvedShortcutText);
 
+  // Cuando el botón solo tiene ícono (sin children visibles ni atajo), renderizamos el ícono
+  // como hijo centrado igual que en `circle`, evitando el `margin-right: 8px` de MUI startIcon.
+  const hasVisibleChildren = React.Children.toArray(children).some(
+    (child) => child !== null && child !== undefined && child !== false && child !== ''
+  );
+  const isIconOnly = Boolean(Icon && !hasVisibleChildren && !shouldShowShortcut);
+
   const renderIcon = () => {
     if (!Icon) return null;
     if (React.isValidElement(Icon)) {
@@ -208,7 +215,7 @@ const Button = React.forwardRef(({
       disabled={isButtonDisabled}
       onClick={handleClick}
       className={className}
-      startIcon={!circle && Icon ? <span style={{ display: 'inline-flex' }}>{renderIcon()}</span> : undefined}
+      startIcon={!circle && !isIconOnly && Icon ? <span style={{ display: 'inline-flex' }}>{renderIcon()}</span> : undefined}
       sx={{
         textTransform: 'none',
         borderRadius: '8px',
@@ -223,8 +230,8 @@ const Button = React.forwardRef(({
       }}
       {...props}
     >
-      {/* If it's a circle button with an icon, we render the icon inside as children, without startIcon spacing */}
-      {circle && Icon ? (
+      {/* If it's a circle or icon-only button, render the icon centered as children without startIcon spacing */}
+      {(circle || isIconOnly) && Icon ? (
         <span style={{ display: 'inline-flex' }}>{renderIcon()}</span>
       ) : shouldShowShortcut ? (
         <span className={styles.contentWithShortcut}>

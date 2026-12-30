@@ -184,27 +184,53 @@ function inferColumnType(prop = {}) {
 
 // Convierte un JSON Schema (objeto con `properties`, o array cuyo `items` lo sea) + uiSchema en
 // definición de columnas. uiSchema por campo: { 'ui:widget': <type de columna>, 'ui:options': {...props de columna} }.
-// `ui:widget: 'input'` / `'select'` hacen editable la celda; un enum con 'ui:widget': 'select' toma sus options del schema.
-export function columnsFromSchema(schema, uiSchema = {}) {
+// `ui:widget: 'input'` / `'select'` / `'popover-select'` hacen editable la celda; un enum o oneOf toma sus options del schema.
+export function columnsFromSchema(schema, uiSchemaArg) {
   const objectSchema = schema?.type === 'array' ? schema.items : schema;
   const properties = objectSchema?.properties || {};
+  const embeddedUiSchema =
+    schema?.['x-ui']?.uiSchema ??
+    schema?.ui?.uiSchema ??
+    objectSchema?.['x-ui']?.uiSchema ??
+    objectSchema?.ui?.uiSchema;
+  const uiSchema = uiSchemaArg || embeddedUiSchema || {};
   const order = uiSchema['ui:order'];
   const keys = Array.isArray(order)
     ? [...order.filter((k) => k in properties), ...Object.keys(properties).filter((k) => !order.includes(k))]
     : Object.keys(properties);
 
   return keys.map((key) => {
-    const prop = properties[key];
+    const prop = properties[key] || {};
     const ui = uiSchema[key] || {};
     const type = ui['ui:widget'] || inferColumnType(prop);
-    const enumLabels = Array.isArray(prop.enum)
-      ? Object.fromEntries(prop.enum.map((v, i) => [v, prop.enumNames?.[i] ?? v]))
+
+    let schemaOptions;
+    if (Array.isArray(prop.enum)) {
+      schemaOptions = prop.enum.map((v, i) => ({ value: v, label: prop.enumNames?.[i] ?? String(v) }));
+    } else if (Array.isArray(prop.oneOf) && prop.oneOf.length > 0) {
+      schemaOptions = prop.oneOf
+        .filter((item) => item && item.const !== undefined)
+        .map((item) => ({ value: item.const, label: item.title ?? String(item.const) }));
+    } else if (Array.isArray(prop.anyOf) && prop.anyOf.length > 0) {
+      schemaOptions = prop.anyOf
+        .filter((item) => item && item.const !== undefined)
+        .map((item) => ({ value: item.const, label: item.title ?? String(item.const) }));
+    }
+
+    const enumLabels = schemaOptions
+      ? Object.fromEntries(schemaOptions.map((opt) => [opt.value, opt.label]))
       : undefined;
-    const column = { key, label: prop.title ?? key, type, ...(type === 'number' ? { align: 'right' } : {}) };
+
+    const column = {
+      key,
+      label: prop.title ?? key,
+      type,
+      ...(type === 'number' ? { align: 'right' } : {}),
+    };
     if (type === 'input' && (prop.type === 'number' || prop.type === 'integer')) column.inputType = 'number';
-    if ((type === 'select' || type === 'popover-select') && Array.isArray(prop.enum)) {
-      column.options = prop.enum.map((v, i) => ({ value: v, label: prop.enumNames?.[i] ?? String(v) }));
-    } else if (enumLabels) {
+    if ((type === 'select' || type === 'popover-select') && schemaOptions) {
+      column.options = schemaOptions;
+    } else if (enumLabels && type === 'text') {
       column.render = (row) => enumLabels[row[key]] ?? row[key];
     }
     return { ...column, ...ui['ui:options'] };
